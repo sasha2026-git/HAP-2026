@@ -348,7 +348,7 @@ footer .copy{font-size:13px;color:var(--txt-v)}
           <span class="zh"><?php echo esc_html( $ci_case_slots[0]['desc_zh'] ); ?></span>
           <span class="en" style="display:none"><?php echo esc_html( $ci_case_slots[0]['desc_en'] ); ?></span>
         </p>
-        <span class="case__cta">查看案例 →</span>
+        <span class="case__cta"><span class="zh">查看案例 →</span><span class="en" style="display:none">View Case →</span></span>
       </div>
     </a>
     <a class="case <?php echo esc_attr( $ci_case_layout[1] ); ?>" href="<?php echo esc_url( $ci_case_slots[1]['href'] ); ?>">
@@ -370,7 +370,7 @@ footer .copy{font-size:13px;color:var(--txt-v)}
           <span class="zh"><?php echo esc_html( $ci_case_slots[1]['desc_zh'] ); ?></span>
           <span class="en" style="display:none"><?php echo esc_html( $ci_case_slots[1]['desc_en'] ); ?></span>
         </p>
-        <span class="case__cta">查看案例 →</span>
+        <span class="case__cta"><span class="zh">查看案例 →</span><span class="en" style="display:none">View Case →</span></span>
       </div>
     </a>
     <a class="case <?php echo esc_attr( $ci_case_layout[2] ); ?>" href="<?php echo esc_url( $ci_case_slots[2]['href'] ); ?>">
@@ -392,7 +392,7 @@ footer .copy{font-size:13px;color:var(--txt-v)}
           <span class="zh"><?php echo esc_html( $ci_case_slots[2]['desc_zh'] ); ?></span>
           <span class="en" style="display:none"><?php echo esc_html( $ci_case_slots[2]['desc_en'] ); ?></span>
         </p>
-        <span class="case__cta">查看案例 →</span>
+        <span class="case__cta"><span class="zh">查看案例 →</span><span class="en" style="display:none">View Case →</span></span>
       </div>
     </a>
     <a class="case <?php echo esc_attr( $ci_case_layout[3] ); ?>" href="<?php echo esc_url( $ci_case_slots[3]['href'] ); ?>">
@@ -414,7 +414,7 @@ footer .copy{font-size:13px;color:var(--txt-v)}
           <span class="zh"><?php echo esc_html( $ci_case_slots[3]['desc_zh'] ); ?></span>
           <span class="en" style="display:none"><?php echo esc_html( $ci_case_slots[3]['desc_en'] ); ?></span>
         </p>
-        <span class="case__cta">查看案例 →</span>
+        <span class="case__cta"><span class="zh">查看案例 →</span><span class="en" style="display:none">View Case →</span></span>
       </div>
     </a>
   </div>
@@ -540,7 +540,7 @@ footer .copy{font-size:13px;color:var(--txt-v)}
             <span class="zh"><?php echo esc_html( $ci_a['rt_zh'] ); ?></span>
             <span class="en" style="display:none"><?php echo esc_html( $ci_a['rt_en'] ); ?></span>
           </span>
-          <span class="art-card__cta">阅读全文 →</span>
+          <span class="art-card__cta"><span class="zh">阅读全文 →</span><span class="en" style="display:none">Read More →</span></span>
         </div>
       </a>
     <?php endforeach; ?>

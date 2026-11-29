@@ -5068,6 +5068,8 @@ add_action('acf/init', function () {
         ['name' => 'footer_refund_url', 'label' => '页脚 · 退换政策 链接', 'type' => 'text', 'zh' => '/refund-policy/', 'en' => '/refund-policy/'],
         ['name' => 'footer_legal_label', 'label' => '页脚 · 法律声明 文字', 'type' => 'text', 'zh' => '法律声明', 'en' => 'Legal Notice'],
         ['name' => 'footer_legal_url', 'label' => '页脚 · 法律声明 链接', 'type' => 'text', 'zh' => '/legal/', 'en' => '/legal/'],
+        ['name' => 'footer_license_label', 'label' => '页脚 · 版权与转载 文字', 'type' => 'text', 'zh' => '版权与转载', 'en' => 'Copyright & Reuse'],
+        ['name' => 'footer_license_url', 'label' => '页脚 · 版权与转载 链接', 'type' => 'text', 'zh' => '/copyright/', 'en' => '/copyright/'],
         ['name' => 'footer_social_public_aria', 'label' => '页脚 · 社交图标 1 aria', 'type' => 'text', 'zh' => '公开', 'en' => 'Public'],
         ['name' => 'footer_social_diamond_aria', 'label' => '页脚 · 社交图标 2 aria', 'type' => 'text', 'zh' => '钻石', 'en' => 'Diamond'],
         ['name' => 'footer_social_token_aria', 'label' => '页脚 · 社交图标 3 aria', 'type' => 'text', 'zh' => '代币', 'en' => 'Token'],
@@ -8317,3 +8319,66 @@ function hireai_invoice_admin_detail($invoice_id) {
     echo '</form>';
     echo '</div>';
 }
+
+// ===== 版权体系（v3.11.30）=====
+/**
+ * 解析版权与转载页 URL。
+ * 只在页面已发布时返回链接，避免把 404 输出到全站。
+ */
+function hireai_copyright_license_url() {
+    $page = get_page_by_path('copyright');
+    if ($page instanceof WP_Post && $page->post_status === 'publish') {
+        $url = get_permalink($page);
+        if ($url) {
+            return $url;
+        }
+    }
+
+    $page = get_post(2967);
+    if ($page instanceof WP_Post && $page->post_status === 'publish') {
+        $url = get_permalink(2967);
+        if ($url) {
+            return $url;
+        }
+    }
+
+    return '';
+}
+
+/**
+ * 中文站单页 <head> 输出 <link rel="license">。
+ */
+function hireai_output_license_link() {
+    static $done = false;
+    if ($done || is_admin() || is_feed() || !is_singular()) {
+        return;
+    }
+    if (hireai_lang_suffix() === '_en') {
+        return;
+    }
+
+    $url = hireai_copyright_license_url();
+    if ($url === '') {
+        return;
+    }
+
+    $done = true;
+    echo '<link rel="license" href="' . esc_url($url) . '">' . "\n";
+}
+add_action('wp_head', 'hireai_output_license_link', 5);
+
+/**
+ * RSS2 feed 版权字段。
+ * 页面未发布时 license 指向 /zh/copyright/ 占位（字段保留，发布后自动切换为真实 permalink）。
+ */
+function hireai_rss_copyright_fields() {
+    echo '<copyright>© ' . esc_html(date_i18n('Y')) . ' 聘AI（Hire AI People）。保留所有权利。</copyright>' . "\n";
+
+    $url = hireai_copyright_license_url();
+    if ($url === '') {
+        $url = home_url('/zh/copyright/');
+    }
+    echo '<atom:link rel="license" href="' . esc_url($url) . '" />' . "\n";
+}
+add_action('rss2_head', 'hireai_rss_copyright_fields');
+// ===== 版权体系结束（v3.11.30）=====

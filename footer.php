@@ -40,7 +40,7 @@ foreach ($social_urls as $icon => $url) {
     }
 }
 
-/* 4 个法务链接的 label + url（hireai_field_lang 中英文 fallback） */
+/* 页脚法务链接的 label + url（hireai_field_lang 中英文 fallback） */
 $fallback_links = [
     'privacy-policy' => [
         'label' => function_exists('hireai_field_lang')
@@ -83,6 +83,20 @@ $fallback_links = [
             : '/legal/',
     ],
 ];
+
+/* 版权与转载：仅中文站显示（英文站不加入渲染数组） */
+if (!$is_en) {
+    $fallback_links['copyright'] = [
+        'label' => function_exists('hireai_field_lang')
+            ? hireai_field_lang('footer_license_label', $is_en ? 'en' : 'zh',
+                $is_en ? 'Copyright & Reuse' : '版权与转载', 'option')
+            : ($is_en ? 'Copyright & Reuse' : '版权与转载'),
+        'url'   => function_exists('hireai_field_lang')
+            ? hireai_field_lang('footer_license_url', $is_en ? 'en' : 'zh',
+                $is_en ? '/copyright/' : '/copyright/', 'option')
+            : '/copyright/',
+    ];
+}
 
 /* 用 hireai_link_lang 解析（如果有自定义链接则优先 ACF） */
 function hireai_footer_resolve_link($slug, $fallback_url) {
