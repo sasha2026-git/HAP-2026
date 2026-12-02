@@ -4,7 +4,7 @@ Theme URI:    https://github.com/sasha2026-git/HAP-2026
 Template:     hello-elementor
 Description:  聘AI (Hire AI People) — AI 数字员工与 AI 解决方案平台。Aether Luxe AI — Minimalist Luxury。
 Author:       sasha
-Version: 3.11.34
+Version: 3.11.35
 Text Domain:  hireaipeople
 */
 
@@ -2417,7 +2417,7 @@ mark {
   color: var(--gold-leaf);
 }
 
-.product-feature h4 {
+.hireai-wc-scope .product-feature h3 {
   margin-bottom: 4px;
   font-family: var(--font-serif);
   font-size: var(--fs-h4);
@@ -6133,4 +6133,112 @@ body.woocommerce-account .hireai-account .hireai-invoice__pagination .button {
   background: #5C4A00;
   border-color: #5C4A00;
   color: #FFFFFF;
+}
+
+/* ==========================================================================
+   WC single product — v3.11.35 semantic and detail fixes
+   All additions stay inside .hireai-wc-scope.
+   ========================================================================== */
+.hireai-wc-scope .product-single__title {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 1024px) {
+  .hireai-wc-scope .product-single__title,
+  html[lang^="zh"] .hireai-wc-scope .product-single__title {
+    font-size: clamp(40px, 4vw, 52px);
+  }
+}
+
+.hireai-wc-scope .product-breadcrumb {
+  margin-block: clamp(20px, 2.5vw, 32px) 0;
+  font-family: var(--font-label);
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--on-surface-variant);
+}
+
+.hireai-wc-scope .product-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hireai-wc-scope .product-breadcrumb li {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.hireai-wc-scope .product-breadcrumb li + li::before {
+  content: "/";
+  margin-right: 8px;
+  color: var(--outline-variant);
+}
+
+.hireai-wc-scope .product-breadcrumb a {
+  color: var(--on-surface-variant);
+  border-bottom: 1px solid transparent;
+  transition: color var(--transition), border-color var(--transition);
+}
+
+.hireai-wc-scope .product-breadcrumb a:hover,
+.hireai-wc-scope .product-breadcrumb a:focus-visible {
+  color: #775a19;
+  border-bottom-color: #e9c176;
+}
+
+.hireai-wc-scope .product-breadcrumb li[aria-current="page"] {
+  color: var(--on-surface);
+  font-weight: 500;
+}
+
+.hireai-wc-scope .product-breadcrumb li[aria-current="page"] span {
+  display: block;
+  max-width: min(70vw, 520px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hireai-wc-scope .product-single__scroll-hint {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .hireai-wc-scope .product-single__table-scroll {
+    position: relative;
+  }
+
+  .hireai-wc-scope .product-single__table-scroll--scrollable::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 44px;
+    pointer-events: none;
+    background: linear-gradient(
+      to left,
+      rgba(249, 249, 249, 0.98) 0%,
+      rgba(249, 249, 249, 0.72) 45%,
+      rgba(249, 249, 249, 0) 100%
+    );
+  }
+
+  .hireai-wc-scope .product-single__scroll-hint {
+    display: block;
+    margin: 8px 0 0;
+    font-family: var(--font-label);
+    font-size: 12px;
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+    color: var(--on-surface-variant);
+  }
 }

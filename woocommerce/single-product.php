@@ -47,10 +47,81 @@ while (have_posts()) :
 	$feature_2_text  = hireai_field('product_feature_2_text', $suffix === '_en' ? 'Real-time sentiment analysis triggering automated draft protocols.' : '实时情绪分析并触发自动草拟协议。', get_the_ID());
 	$retainer_label  = hireai_field('product_retainer_label', $suffix === '_en' ? 'Starting Retainer' : '起步档', get_the_ID());
 
+	$is_en = $suffix === '_en';
+	$home_label = $is_en ? 'Home' : '首页';
+	$products_label = $is_en ? 'Products' : '产品';
+	$home_url = hireai_language_home_url(hireai_current_lang());
+	$shop_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink('shop') : home_url('/shop/');
+	if (!$shop_url) {
+		$shop_url = home_url('/shop/');
+	}
+	if ($is_en) {
+		$shop_url = add_query_arg('lang', 'en', $shop_url);
+	}
+	$product_url = get_permalink($product->get_id());
+	$product_title = wp_strip_all_tags(get_the_title($product->get_id()));
+
+	$product_terms = get_the_terms($product->get_id(), 'product_cat');
+	$primary_term = null;
+	if (!is_wp_error($product_terms) && !empty($product_terms)) {
+		foreach ($product_terms as $term) {
+			if (in_array($term->slug, ['uncategorized', 'uncategorized-en'], true)) {
+				continue;
+			}
+			$primary_term = $term;
+			break;
+		}
+	}
+
+	$breadcrumb_items = [
+		['name' => $home_label, 'url' => $home_url],
+		['name' => $products_label, 'url' => $shop_url],
+	];
+	if ($primary_term instanceof WP_Term) {
+		$term_url = get_term_link($primary_term);
+		if (!is_wp_error($term_url)) {
+			$breadcrumb_items[] = ['name' => $primary_term->name, 'url' => $term_url];
+		}
+	}
+	$breadcrumb_items[] = ['name' => $product_title, 'url' => $product_url];
+
 	do_action('woocommerce_before_single_product');
 	?>
 
 	<div class="container">
+		<nav class="product-breadcrumb" aria-label="<?php echo esc_attr($is_en ? 'Breadcrumb' : '面包屑导航'); ?>">
+			<ol>
+				<?php foreach ($breadcrumb_items as $index => $item) : ?>
+					<?php $is_last = $index === count($breadcrumb_items) - 1; ?>
+					<li<?php echo $is_last ? ' aria-current="page"' : ''; ?>>
+						<?php if ($is_last) : ?>
+							<span><?php echo esc_html($item['name']); ?></span>
+						<?php else : ?>
+							<a href="<?php echo esc_url($item['url']); ?>"><?php echo esc_html($item['name']); ?></a>
+						<?php endif; ?>
+					</li>
+				<?php endforeach; ?>
+			</ol>
+		</nav>
+		<?php
+		$breadcrumb_schema = [
+			'@context' => 'https://schema.org',
+			'@type' => 'BreadcrumbList',
+			'itemListElement' => [],
+		];
+		foreach ($breadcrumb_items as $index => $item) {
+			$entry = [
+				'@type' => 'ListItem',
+				'position' => $index + 1,
+				'name' => $item['name'],
+			];
+			if (!empty($item['url'])) {
+				$entry['item'] = $item['url'];
+			}
+			$breadcrumb_schema['itemListElement'][] = $entry;
+		}
+		?>
+		<script type="application/ld+json"><?php echo wp_json_encode($breadcrumb_schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?></script>
 		<div class="product-single">
 			<div class="product-single__gallery" data-reveal>
 				<?php woocommerce_show_product_images(); ?>
@@ -66,25 +137,40 @@ while (have_posts()) :
 				<div class="product-single__divider" aria-hidden="true"></div>
 
 				<?php
-				$render_retainer_with_price = function () use ($retainer_label) {
-					echo '<div class="product-single__price-line"><span class="product-single__retainer">' . esc_html($retainer_label) . '</span>';
+				$render_retainer_with_price = function () use ($retainer_label, $suffix) {
+					ob_start();
 					woocommerce_template_single_price();
-					echo '</div>';
+					$price_html = ob_get_clean();
+					$has_price_range = (bool) preg_match('/<span aria-hidden="true">\s*(?:&ndash;|&#8211;|–|-)\s*<\/span>/u', $price_html)
+						&& (bool) preg_match('/<span class="screen-reader-text">[^<]*(?:Price range|价格范围)/u', $price_html);
+					if ($has_price_range) {
+						$price_html = preg_replace('/<span class="screen-reader-text">[^<]*(?:Price range|价格范围).*?<\/span>\s*/su', '', $price_html, 1);
+						$price_html = preg_replace('/(<span class="[^"]*woocommerce-Price-amount[^"]*"[^>]*?) aria-hidden="true"/u', '$1', $price_html);
+						$range_separator = $suffix === '_en' ? 'to' : '至';
+						$price_html = preg_replace(
+							'/(<span aria-hidden="true">\s*(?:&ndash;|&#8211;|–|-)\s*<\/span>)/u',
+							'$1<span class="screen-reader-text">' . esc_html($range_separator) . '</span>',
+							$price_html,
+							1
+						);
+					}
+					echo '<div class="product-single__price-line"><span class="product-single__retainer">' . esc_html($retainer_label) . '</span>' . $price_html . '</div>';
 				};
-				$render_product_features = function () use ($feature_1_title, $feature_1_text, $feature_2_title, $feature_2_text) {
+				$render_product_features = function () use ($suffix, $feature_1_title, $feature_1_text, $feature_2_title, $feature_2_text) {
 					?>
 					<div class="product-single__features">
+						<h2 class="screen-reader-text"><?php echo esc_html($suffix === '_en' ? 'Key Features' : '核心特性'); ?></h2>
 						<div class="product-feature">
 							<span class="product-feature__icon" aria-hidden="true"></span>
 							<div>
-								<h4 class="product-feature__title"><?php echo esc_html($feature_1_title); ?></h4>
+								<h3 class="product-feature__title"><?php echo esc_html($feature_1_title); ?></h3>
 								<p class="product-feature__text"><?php echo esc_html($feature_1_text); ?></p>
 							</div>
 						</div>
 						<div class="product-feature">
 							<span class="product-feature__icon" aria-hidden="true"></span>
 							<div>
-								<h4 class="product-feature__title"><?php echo esc_html($feature_2_title); ?></h4>
+								<h3 class="product-feature__title"><?php echo esc_html($feature_2_title); ?></h3>
 								<p class="product-feature__text"><?php echo esc_html($feature_2_text); ?></p>
 							</div>
 						</div>
@@ -108,6 +194,24 @@ while (have_posts()) :
 				// 优先级 10 注册价格。必须用同一优先级移除，否则原生标题/价格会与模板输出重复。
 				remove_action('woocommerce_single_product_summary', 'woocommerce_template_single_title', 5);
 				remove_action('woocommerce_single_product_summary', 'woocommerce_template_single_price', 10);
+				$meta_buffer_state = ['active' => false];
+				$start_meta_sku_buffer = function () use ($product, &$meta_buffer_state) {
+					if ($product instanceof WC_Product && '' === (string) $product->get_sku()) {
+						$meta_buffer_state['active'] = true;
+						ob_start();
+					}
+				};
+				$end_meta_sku_buffer = function () use (&$meta_buffer_state) {
+					if (empty($meta_buffer_state['active'])) {
+						return;
+					}
+					$meta_html = ob_get_clean();
+					$meta_buffer_state['active'] = false;
+					$meta_html = preg_replace('/<span class="sku_wrapper">.*?<\/span>\s*<\/span>\s*/su', '', $meta_html);
+					echo $meta_html;
+				};
+				add_action('woocommerce_product_meta_start', $start_meta_sku_buffer, 1);
+				add_action('woocommerce_product_meta_end', $end_meta_sku_buffer, 99);
 				add_action('woocommerce_single_product_summary', $render_retainer_with_price, 30);
 				add_action('woocommerce_single_product_summary', $render_product_features, 45);
 				add_action('woocommerce_single_product_summary', $render_product_actions, 55);
@@ -115,6 +219,8 @@ while (have_posts()) :
 				remove_action('woocommerce_single_product_summary', $render_retainer_with_price, 30);
 				remove_action('woocommerce_single_product_summary', $render_product_features, 45);
 				remove_action('woocommerce_single_product_summary', $render_product_actions, 55);
+				remove_action('woocommerce_product_meta_start', $start_meta_sku_buffer, 1);
+				remove_action('woocommerce_product_meta_end', $end_meta_sku_buffer, 99);
 				?>
 			</div>
 		</div>
@@ -122,8 +228,19 @@ while (have_posts()) :
 
 	<div class="container">
 		<div class="product-single__description hireai-prose">
-			<div class="product-single__description-body">
-				<?php the_content(); ?>
+			<?php
+			ob_start();
+			the_content();
+			$description_html = ob_get_clean();
+			$has_description_table = (bool) preg_match('/<table\b/i', $description_html);
+			?>
+			<?php if ($has_description_table) : ?>
+				<p class="product-single__scroll-hint"><?php echo esc_html($is_en ? 'Swipe to view' : '左右滑动查看'); ?></p>
+			<?php endif; ?>
+			<div class="product-single__table-scroll<?php echo $has_description_table ? ' product-single__table-scroll--scrollable' : ''; ?>">
+				<div class="product-single__description-body">
+					<?php echo $description_html; ?>
+				</div>
 			</div>
 		</div>
 
