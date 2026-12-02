@@ -4,7 +4,7 @@ Theme URI:    https://github.com/sasha2026-git/HAP-2026
 Template:     hello-elementor
 Description:  聘AI (Hire AI People) — AI 数字员工与 AI 解决方案平台。Aether Luxe AI — Minimalist Luxury。
 Author:       sasha
-Version: 3.11.33
+Version: 3.11.34
 Text Domain:  hireaipeople
 */
 
@@ -6100,4 +6100,37 @@ body.woocommerce-account .hireai-account .hireai-invoice__pagination .button {
   body.woocommerce-account .hireai-account .hireai-invoice__form-wrap {
     padding: 20px 14px;
   }
+}
+
+/* ==========================================================================
+   WC single product — override WooCommerce default link / button colors
+   (v3.11.34: #CC3366 links, #7F54B3 add-to-cart)
+   ========================================================================== */
+.hireai-wc-scope .product-single__cat a,
+.hireai-wc-scope .product_meta a,
+.hireai-wc-scope .product-single__summary a:not(.btn) {
+  color: var(--primary);
+  border-bottom-color: transparent;
+}
+
+.hireai-wc-scope .product-single__cat a:hover,
+.hireai-wc-scope .product_meta a:hover,
+.hireai-wc-scope .product-single__summary a:not(.btn):hover {
+  color: var(--gold-leaf);
+}
+
+.hireai-wc-scope .product_meta {
+  color: var(--on-surface-variant);
+}
+
+.hireai-wc-scope .single_add_to_cart_button {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.hireai-wc-scope .single_add_to_cart_button:hover {
+  background: #5C4A00;
+  border-color: #5C4A00;
+  color: #FFFFFF;
 }
