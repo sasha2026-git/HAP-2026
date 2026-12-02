@@ -122,7 +122,9 @@ while (have_posts()) :
 
 	<div class="container">
 		<div class="product-single__description hireai-prose">
-			<?php the_content(); ?>
+			<div class="product-single__description-body">
+				<?php the_content(); ?>
+			</div>
 		</div>
 
 		<?php

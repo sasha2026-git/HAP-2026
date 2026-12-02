@@ -4,7 +4,7 @@ Theme URI:    https://github.com/sasha2026-git/HAP-2026
 Template:     hello-elementor
 Description:  聘AI (Hire AI People) — AI 数字员工与 AI 解决方案平台。Aether Luxe AI — Minimalist Luxury。
 Author:       sasha
-Version: 3.11.31
+Version: 3.11.32
 Text Domain:  hireaipeople
 */
 
@@ -2469,6 +2469,223 @@ mark {
 .product-single__meta a,
 .product-single .summary .product_meta a {
   color: var(--primary);
+}
+
+/* --------------------------------------------------------------------------
+   17.1 WooCommerce single — scoped containment, prose table, related grid
+   v3.11.32: keep the product page inside a 1280px gutter without touching
+   the global .container used by every other template.
+   -------------------------------------------------------------------------- */
+.hireai-wc-scope {
+  width: 100%;
+  max-width: 100%;
+}
+
+.hireai-wc-scope .container {
+  width: 100%;
+  max-width: min(100%, 1280px);
+  margin-inline: auto;
+  padding-inline: clamp(20px, 4vw, 48px);
+  box-sizing: border-box;
+}
+
+.hireai-wc-scope .product-single__summary {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.hireai-wc-scope .product-single__summary > * {
+  max-width: 100%;
+}
+
+.hireai-wc-scope .product-single__summary .woocommerce-product-details__short-description {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.hireai-wc-scope .product-single__summary .woocommerce-product-details__short-description p {
+  margin-bottom: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.hireai-wc-scope .product-single__description {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.hireai-wc-scope .product-single__description > * {
+  max-width: 100%;
+}
+
+.hireai-wc-scope .product-single__description-body {
+  max-width: 100%;
+}
+
+.hireai-wc-scope .product-single__description-body > :first-child {
+  margin-top: 0;
+}
+
+.hireai-wc-scope .product-single__description-body > :last-child {
+  margin-bottom: 0;
+}
+
+.hireai-wc-scope .product-single__description h2,
+.hireai-wc-scope .product-single__description h3 {
+  position: relative;
+  margin: 40px 0 18px;
+  padding-left: 16px;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  line-height: var(--lh-heading);
+  letter-spacing: 0;
+  color: var(--on-surface);
+}
+
+.hireai-wc-scope .product-single__description h2 {
+  font-size: clamp(26px, 2vw, 28px);
+}
+
+.hireai-wc-scope .product-single__description h3 {
+  font-size: clamp(20px, 1.6vw, 24px);
+}
+
+.hireai-wc-scope .product-single__description h2::before,
+.hireai-wc-scope .product-single__description h3::before {
+  content: "";
+  position: absolute;
+  top: 0.18em;
+  bottom: 0.18em;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: #e9c176;
+}
+
+.hireai-wc-scope .product-single__description p,
+.hireai-wc-scope .product-single__description li,
+.hireai-wc-scope .product-single__description a {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.hireai-wc-scope .product-single__description img {
+  max-width: 100%;
+  height: auto;
+}
+
+.hireai-wc-scope .product-single__description table {
+  width: 100%;
+  max-width: 100%;
+  margin: 18px 0 32px;
+  table-layout: fixed;
+  border: 1px solid #e8e5df;
+  border-collapse: collapse;
+  background: var(--surface-container-lowest);
+}
+
+.hireai-wc-scope .product-single__description th,
+.hireai-wc-scope .product-single__description td {
+  padding: 11px 12px;
+  border: 1px solid #e8e5df;
+  text-align: left;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.hireai-wc-scope .product-single__description thead th {
+  background: #f4f3f3;
+  font-family: var(--font-label);
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+/* Hello Elementor reset.css later forces a grey border-block-start on the
+   first header row with a more specific selector, so neutralise it here. */
+.hireai-wc-scope .product-single__description table thead:first-child tr:first-child th,
+.hireai-wc-scope .product-single__description table thead:first-child tr:first-child td {
+  border-block-start-color: #e8e5df;
+  border-top-color: #e8e5df;
+}
+
+.hireai-wc-scope .related.products {
+  width: 100%;
+  max-width: 100%;
+  margin-top: clamp(40px, 5vw, 72px);
+}
+
+.hireai-wc-scope .related.products > h2 {
+  margin: 0 0 24px;
+  font-family: var(--font-serif);
+  font-size: clamp(26px, 2vw, 28px);
+  font-weight: 600;
+  line-height: var(--lh-heading);
+  letter-spacing: 0;
+  color: var(--on-surface);
+}
+
+.hireai-wc-scope .related.products ul.products {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gutter);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hireai-wc-scope .related.products ul.products::before,
+.hireai-wc-scope .related.products ul.products::after {
+  content: none;
+  display: none;
+}
+
+.hireai-wc-scope .related.products ul.products > .product-card {
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  float: none;
+}
+
+.hireai-wc-scope .related.products .product-card__media {
+  height: clamp(220px, 24vw, 260px);
+}
+
+@media (max-width: 1024px) {
+  .hireai-wc-scope .product-single {
+    grid-template-columns: 1fr;
+  }
+
+  .hireai-wc-scope .related.products ul.products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .hireai-wc-scope .related.products ul.products {
+    grid-template-columns: 1fr;
+  }
+
+  .hireai-wc-scope .product-single__description-body {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .hireai-wc-scope .product-single__description table {
+    min-width: 560px;
+  }
 }
 
 .woocommerce form.cart {
