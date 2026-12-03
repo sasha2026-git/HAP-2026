@@ -2250,6 +2250,55 @@ function hireai_solution_language($language = '') {
     return hireai_current_lang();
 }
 
+/**
+ * 场景分类的语言化显示名。
+ *
+ * 「定制」已升级为「定制/月度/年度」，但历史 ACF / term 数据可能仍保存旧名。
+ * 仅覆盖 custom 这一项，其它场景继续使用各自的数据源。
+ */
+function hireai_solution_scene_display_label($slug, $language = '') {
+    if (sanitize_key((string) $slug) !== 'custom') {
+        return '';
+    }
+
+    return hireai_solution_language($language) === 'en'
+        ? 'Custom / Monthly / Annual'
+        : '定制/月度/年度';
+}
+
+/**
+ * product_cat badge 的语言化名称。
+ *
+ * 商品卡读取的是 term name；英文站若没有 product_cat 翻译 term，会直接显示中文。
+ * custom 使用明确的双语映射，其它分类优先使用 Polylang 已有的英文翻译 term。
+ */
+function hireai_product_category_display_name($term, $language = '') {
+    if (is_numeric($term)) {
+        $term = get_term((int) $term, 'product_cat');
+    }
+    if (!$term instanceof WP_Term || $term->taxonomy !== 'product_cat') {
+        return '';
+    }
+
+    $language = hireai_solution_language($language);
+    $custom_label = hireai_solution_scene_display_label($term->slug, $language);
+    if ($custom_label !== '') {
+        return $custom_label;
+    }
+
+    if ($language === 'en' && function_exists('pll_get_term')) {
+        $translated_id = (int) pll_get_term((int) $term->term_id, 'en');
+        if ($translated_id > 0 && $translated_id !== (int) $term->term_id) {
+            $translated_term = get_term($translated_id, 'product_cat');
+            if ($translated_term instanceof WP_Term && trim((string) $translated_term->name) !== '') {
+                return (string) $translated_term->name;
+            }
+        }
+    }
+
+    return (string) $term->name;
+}
+
 function hireai_solution_legacy_field($product_id, $base_name, $language) {
     if (!function_exists('get_field')) {
         return '';
@@ -2301,6 +2350,10 @@ function hireai_solution_configured_tag_label(array $term_slugs, $language) {
         $configured_slug = sanitize_key((string) ($row['tag_slug'] ?? ''));
         if ($configured_slug === '' || !in_array($configured_slug, $term_slugs, true)) {
             continue;
+        }
+        $scene_label = hireai_solution_scene_display_label($configured_slug, $language);
+        if ($scene_label !== '') {
+            return $scene_label;
         }
         $label = trim((string) ($language === 'en' ? ($row['label_en'] ?? '') : ($row['label_zh'] ?? '')));
         if ($label !== '') {
@@ -2505,9 +2558,9 @@ function hireai_get_featured_employee_products(array $args = []) {
 
             $badge = trim((string) $product['tag']);
             if ($badge === '') {
-                $categories = wp_get_post_terms($product_id, 'product_cat', ['fields' => 'names']);
+                $categories = wp_get_post_terms($product_id, 'product_cat');
                 if (!is_wp_error($categories) && !empty($categories)) {
-                    $badge = (string) reset($categories);
+                    $badge = hireai_product_category_display_name(reset($categories), $language);
                 }
             }
 
@@ -2699,10 +2752,12 @@ function hireai_get_solution_filter_state($page_id = 0) {
         if ($slug === '' || $slug === 'all') {
             continue;
         }
+        $label_zh = hireai_solution_scene_display_label($slug, 'zh');
+        $label_en = hireai_solution_scene_display_label($slug, 'en');
         $configured[$slug] = [
             'slug' => $slug,
-            'label_zh' => trim((string) ($row['label_zh'] ?? '')),
-            'label_en' => trim((string) ($row['label_en'] ?? '')),
+            'label_zh' => $label_zh !== '' ? $label_zh : trim((string) ($row['label_zh'] ?? '')),
+            'label_en' => $label_en !== '' ? $label_en : trim((string) ($row['label_en'] ?? '')),
             'enabled' => !empty($row['enabled']),
             'order' => max(0, (int) ($row['tag_order'] ?? 99)),
         ];
@@ -2798,7 +2853,7 @@ function hireai_list_solution_categories() {
         'visual-design'   => ['slug' => 'visual-design',   'name_zh' => '视觉设计创意',   'name_en' => 'Visual Design & Creative',  'is_scene' => true],
         'content-video'   => ['slug' => 'content-video',   'name_zh' => '文案内容与视频', 'name_en' => 'Copy, Content & Video',     'is_scene' => true],
         'pr-compliance'   => ['slug' => 'pr-compliance',   'name_zh' => '公关与合规',     'name_en' => 'PR & Compliance',           'is_scene' => true],
-        'custom'          => ['slug' => 'custom',          'name_zh' => '定制',           'name_en' => 'Custom',                    'is_scene' => true],
+        'custom'          => ['slug' => 'custom',          'name_zh' => '定制/月度/年度', 'name_en' => 'Custom / Monthly / Annual', 'is_scene' => true],
     ];
 }
 
@@ -5463,7 +5518,7 @@ add_action('init', function () {
         'visual-design'   => '视觉设计创意',
         'content-video'   => '文案内容与视频',
         'pr-compliance'   => '公关与合规',
-        'custom'          => '定制',
+        'custom'          => '定制/月度/年度',
     ];
     foreach ($scenes as $slug => $name) {
         if (!term_exists($slug, 'product_cat')) {
@@ -6992,6 +7047,112 @@ function hireai_hero_copy_sync_v31122() {
     error_log('[hireai v3.11.24 hero copy sync] complete: ' . wp_json_encode($stats));
 }
 add_action('init', 'hireai_hero_copy_sync_v31122', 20);
+
+/**
+ * One-time repair for the renamed custom solution category.
+ *
+ * The filter has two possible label sources: ACF option rows and the PHP
+ * fallback map. The product-card badge reads the product_cat term name. This
+ * migration only updates the custom ACF row, and only renames an already
+ * linked English Polylang term; it never creates a term or changes the `custom`
+ * slug.
+ */
+function hireai_solution_custom_category_sync_v1() {
+    if (get_option('hireai_solution_custom_category_sync_v1')) {
+        return;
+    }
+
+    $report = [
+        'acf_rows' => 'not_loaded',
+        'acf_updated' => 0,
+        'polylang_translation' => 'not_checked',
+    ];
+
+    try {
+        if (function_exists('get_field') && function_exists('update_field')) {
+            $rows = get_field('solution_tag_filters', 'option');
+            $report['acf_rows'] = is_array($rows) ? count($rows) : 0;
+            $changed = false;
+
+            if (is_array($rows)) {
+                foreach ($rows as &$row) {
+                    if (!is_array($row) || sanitize_key((string) ($row['tag_slug'] ?? '')) !== 'custom') {
+                        continue;
+                    }
+
+                    if (($row['label_zh'] ?? '') !== '定制/月度/年度') {
+                        $row['label_zh'] = '定制/月度/年度';
+                        $changed = true;
+                    }
+                    if (($row['label_en'] ?? '') !== 'Custom / Monthly / Annual') {
+                        $row['label_en'] = 'Custom / Monthly / Annual';
+                        $changed = true;
+                    }
+                }
+                unset($row);
+            }
+
+            if ($changed) {
+                update_field('solution_tag_filters', $rows, 'option');
+                $report['acf_updated'] = 1;
+
+                if (function_exists('wp_cache_delete_group')) {
+                    wp_cache_delete_group('acf_field_values');
+                }
+                if (function_exists('acf_get_store')) {
+                    $acf_values_store = acf_get_store('values');
+                    if ($acf_values_store && method_exists($acf_values_store, 'reset')) {
+                        $acf_values_store->reset();
+                    }
+                }
+            }
+        }
+
+        if (taxonomy_exists('product_cat')) {
+            $custom_term = get_term_by('slug', 'custom', 'product_cat');
+            if ($custom_term instanceof WP_Term) {
+                $translated_id = 0;
+                if (function_exists('pll_get_term_translations')) {
+                    $translations = pll_get_term_translations((int) $custom_term->term_id);
+                    if (is_array($translations) && !empty($translations['en'])) {
+                        $translated_id = (int) $translations['en'];
+                    }
+                }
+                if (!$translated_id && function_exists('pll_get_term')) {
+                    $translated_id = (int) pll_get_term((int) $custom_term->term_id, 'en');
+                }
+
+                if ($translated_id > 0 && $translated_id !== (int) $custom_term->term_id) {
+                    if (function_exists('pll_get_term_language')
+                        && pll_get_term_language($translated_id, 'slug') !== 'en') {
+                        $report['polylang_translation'] = 'language_mismatch';
+                    } else {
+                        $translated_term = get_term($translated_id, 'product_cat');
+                        if ($translated_term instanceof WP_Term) {
+                            if ($translated_term->name !== 'Custom / Monthly / Annual') {
+                                $updated = wp_update_term($translated_id, 'product_cat', [
+                                    'name' => 'Custom / Monthly / Annual',
+                                ]);
+                                $report['polylang_translation'] = is_wp_error($updated) ? 'update_failed' : 'updated';
+                            } else {
+                                $report['polylang_translation'] = 'already_current';
+                            }
+                        }
+                    }
+                } else {
+                    $report['polylang_translation'] = 'missing';
+                }
+            }
+        }
+    } catch (Throwable $exception) {
+        error_log('[hireai solution custom sync] failed: ' . $exception->getMessage() . ' report=' . wp_json_encode($report));
+        return;
+    }
+
+    update_option('hireai_solution_custom_category_sync_v1', 1);
+    error_log('[hireai solution custom sync] complete: ' . wp_json_encode($report));
+}
+add_action('init', 'hireai_solution_custom_category_sync_v1', 20);
 
 add_action('admin_menu', function () {
     add_management_page(

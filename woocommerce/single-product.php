@@ -80,7 +80,10 @@ while (have_posts()) :
 	if ($primary_term instanceof WP_Term) {
 		$term_url = get_term_link($primary_term);
 		if (!is_wp_error($term_url)) {
-			$breadcrumb_items[] = ['name' => $primary_term->name, 'url' => $term_url];
+			$breadcrumb_items[] = [
+				'name' => hireai_product_category_display_name($primary_term, $is_en ? 'en' : 'zh'),
+				'url'  => $term_url,
+			];
 		}
 	}
 	$breadcrumb_items[] = ['name' => $product_title, 'url' => $product_url];

@@ -22,8 +22,10 @@ if ($is_fallback) {
 	if (!$product || $product->get_id() !== get_the_ID()) {
 		$product = wc_get_product(get_the_ID());
 	}
-	$cat_names = $product ? wp_get_post_terms($product->get_id(), 'product_cat', ['fields' => 'names']) : [];
-	$cat_label = (!is_wp_error($cat_names) && !empty($cat_names)) ? $cat_names[0] : '';
+	$cat_terms = $product ? wp_get_post_terms($product->get_id(), 'product_cat') : [];
+	$cat_label = (!is_wp_error($cat_terms) && !empty($cat_terms))
+		? hireai_product_category_display_name($cat_terms[0], hireai_solution_language())
+		: '';
 	$title     = get_the_title();
 	$link      = get_permalink();
 	$text      = has_excerpt() ? get_the_excerpt() : wp_trim_words(wp_strip_all_tags(get_the_content()), 24);

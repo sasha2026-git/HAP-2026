@@ -13,9 +13,9 @@ $suffix = hireai_lang_suffix();
 $cta_text = (isset($cta_text) && $cta_text !== '') ? $cta_text : ($suffix === '_en' ? 'Explore More' : '探索更多');
 
 $product_id  = $product->get_id();
-$cat_slugs   = wp_get_post_terms($product_id, 'product_cat', ['fields' => 'slugs']);
-$cat_names   = wp_get_post_terms($product_id, 'product_cat', ['fields' => 'names']);
-$cat_label   = (!is_wp_error($cat_names) && !empty($cat_names)) ? $cat_names[0] : '';
+$cat_terms   = wp_get_post_terms($product_id, 'product_cat');
+$cat_slugs   = (!is_wp_error($cat_terms) && !empty($cat_terms)) ? wp_list_pluck($cat_terms, 'slug') : [];
+$cat_label   = (!is_wp_error($cat_terms) && !empty($cat_terms)) ? hireai_product_category_display_name($cat_terms[0], $suffix === '_en' ? 'en' : 'zh') : '';
 $price_html  = $product->get_price_html();
 $short_desc  = $product->get_short_description();
 $cats_attr   = (!is_wp_error($cat_slugs)) ? implode(' ', $cat_slugs) : '';
