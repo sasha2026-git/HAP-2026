@@ -5203,8 +5203,8 @@ add_action('upgrader_process_complete', function ($upgrader, $options) {
  *     B. WP 后台多次手动触发 save_post_product(覆盖所有子进程,通常 3-5 次)
  *
  *   历史教训:
- *     - v3.5.7-p23 部署后 Codex 代码已部署但页面 HTML 没新代码痕迹
- *     - Echo 9/9 验证诊断 + Codex 反思确认:opcache_reset 多子进程不可靠
+ *     - v3.5.7-p23 部署后代码已部署但页面 HTML 没新代码痕迹
+ *     - Echo 9/9 验证诊断 + 开发侧反思确认:opcache_reset 多子进程不可靠
  *     - v3.5.7-p24:opcache_reset → opcache_invalidate(__FILE__, true)
  *       优势:精确只 invalidate functions.php,不影响其他 opcache 缓存
  *       劣势:同样只对当前 PHP-FPM 子进程生效,需配合 reload
@@ -5261,7 +5261,7 @@ function hireai_flush_solutions_cache() {
 }
 
 /* v3.5.7-p23 Bug Fix: 商品 taxonomy 变化时清 solutions cache
- *   解决「Echo 9/8 打 product_tag 后 Codex 缓存不刷新 → 商城 0 张卡」
+ *   解决「Echo 9/8 打 product_tag 后开发侧缓存不刷新 → 商城 0 张卡」
  *
  *   WP 5.4+ 的 set_object_terms 钩子在以下场景触发:
  *     - wp_set_object_terms() / wp_add_object_terms() / wp_remove_object_terms()
@@ -5591,6 +5591,357 @@ add_filter('the_content', function ($content) {
 
 /* FAQ 自由分类/问答数据层（独立加载，避免改动上方既有函数） */
 require_once get_stylesheet_directory() . '/lib/faq-data.php';
+
+/* =========================================================================
+ * v3.11.40 — FAQ「Why HireAIPeople?」自动入库
+ *
+ * 主题更新后由 init 自动把 why-hireai 分类写入 FAQ 页的 ACF repeater，
+ * 不依赖 WP-CLI。只写 faq_data_categories_zh / faq_data_categories_en
+ * 两个字段；原值先备份到 option，便于回滚。
+ * ========================================================================= */
+
+if (!function_exists('hireai_faq_why_hireai_find_page_id')) {
+    /**
+     * Locate the first page using the FAQ template.
+     *
+     * @return int
+     */
+    function hireai_faq_why_hireai_find_page_id() {
+        $pages = get_pages([
+            'meta_key'   => '_wp_page_template',
+            'meta_value' => 'page-faq.php',
+            'number'     => 1,
+            'lang'       => '',
+        ]);
+
+        if (empty($pages) || !($pages[0] instanceof WP_Post)) {
+            return 0;
+        }
+
+        return (int) $pages[0]->ID;
+    }
+}
+
+if (!function_exists('hireai_faq_why_hireai_prepare_rows')) {
+    /**
+     * Return the repeater rows with why-hireai at index 0.
+     *
+     * Existing row at index 0 is left untouched (admin edits win). A row
+     * elsewhere is moved to index 0 and refreshed from the canonical payload.
+     *
+     * @param mixed  $rows Current repeater value.
+     * @param string $lang zh|en
+     * @return array{rows:array,changed:bool,action:string}
+     */
+    function hireai_faq_why_hireai_prepare_rows($rows, $lang) {
+        $rows = is_array($rows) ? array_values($rows) : [];
+
+        if (empty($rows) && function_exists('hireai_faq_default_categories')) {
+            $rows = hireai_faq_default_categories($lang);
+        }
+
+        $existing_index = null;
+
+        foreach ($rows as $index => $row) {
+            $key = isset($row['category_key']) ? trim((string) $row['category_key']) : '';
+            if ('why-hireai' === $key) {
+                $existing_index = $index;
+                break;
+            }
+        }
+
+        if (0 === $existing_index) {
+            return [
+                'rows'    => $rows,
+                'changed' => false,
+                'action'  => 'present',
+            ];
+        }
+
+        if (null !== $existing_index) {
+            unset($rows[$existing_index]);
+            $rows = array_values($rows);
+        }
+
+        array_unshift($rows, hireai_faq_why_hireai_category_row($lang));
+
+        return [
+            'rows'    => $rows,
+            'changed' => true,
+            'action'  => (null === $existing_index) ? 'inserted' : 'moved',
+        ];
+    }
+}
+
+if (!function_exists('hireai_faq_why_hireai_row_is_first')) {
+    /**
+     * Verify the saved repeater starts with a complete why-hireai row.
+     *
+     * @param mixed  $rows Saved repeater value.
+     * @param string $lang zh|en
+     * @return bool
+     */
+    function hireai_faq_why_hireai_row_is_first($rows, $lang = 'zh') {
+        if (!is_array($rows) || empty($rows[0]) || !is_array($rows[0])) {
+            return false;
+        }
+
+        $key = isset($rows[0]['category_key']) ? trim((string) $rows[0]['category_key']) : '';
+        if ('why-hireai' !== $key) {
+            return false;
+        }
+
+        if (
+            !is_array($rows[0]['faq_entries'] ?? null)
+            || 6 !== count($rows[0]['faq_entries'])
+        ) {
+            return false;
+        }
+
+        $expected = hireai_faq_why_hireai_category_row($lang);
+        $expected_question = (string) ($expected['faq_entries'][0]['question'] ?? '');
+        $actual_question   = (string) ($rows[0]['faq_entries'][0]['question'] ?? '');
+
+        return '' !== $expected_question && $expected_question === $actual_question;
+    }
+}
+
+if (!function_exists('hireai_faq_why_hireai_backup_once')) {
+    /**
+     * Store the pre-migration repeater values once for rollback.
+     *
+     * @param int   $page_id FAQ page ID.
+     * @param mixed $zh_original Original zh repeater value.
+     * @param mixed $en_original Original en repeater value.
+     * @return void
+     */
+    function hireai_faq_why_hireai_backup_once($page_id, $zh_original, $en_original) {
+        if (false !== get_option('hireai_faq_why_seed_backup_v1', false)) {
+            return;
+        }
+
+        $backup = [
+            'created_at' => time(),
+            'page_id'    => (int) $page_id,
+            'fields'     => [
+                'faq_data_categories_zh' => is_array($zh_original) ? $zh_original : [],
+                'faq_data_categories_en' => is_array($en_original) ? $en_original : [],
+            ],
+        ];
+
+        update_option(
+            'hireai_faq_why_seed_backup_v1',
+            wp_json_encode($backup, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            false
+        );
+    }
+}
+
+if (!function_exists('hireai_faq_why_hireai_maybe_seed')) {
+    /**
+     * Seed why-hireai once per site. Failures cool down for one hour.
+     *
+     * @return void
+     */
+    function hireai_faq_why_hireai_maybe_seed() {
+        if (get_option('hireai_faq_why_seed_v1')) {
+            return;
+        }
+
+        if (get_transient('hireai_faq_why_seed_cooldown')) {
+            return;
+        }
+
+        if (
+            !function_exists('get_field')
+            || !function_exists('update_field')
+            || !function_exists('hireai_faq_why_hireai_category_row')
+        ) {
+            set_transient('hireai_faq_why_seed_cooldown', 1, HOUR_IN_SECONDS);
+            error_log('[hireai faq why seed] skipped: ACF or canonical payload unavailable');
+            return;
+        }
+
+        $page_id = hireai_faq_why_hireai_find_page_id();
+        if (!$page_id) {
+            set_transient('hireai_faq_why_seed_cooldown', 1, HOUR_IN_SECONDS);
+            error_log('[hireai faq why seed] skipped: no page using page-faq.php');
+            return;
+        }
+
+        try {
+            $zh_original = get_field('faq_data_categories_zh', $page_id);
+            $en_original = get_field('faq_data_categories_en', $page_id);
+            $zh_plan     = hireai_faq_why_hireai_prepare_rows($zh_original, 'zh');
+            $en_plan     = hireai_faq_why_hireai_prepare_rows($en_original, 'en');
+
+            if (!$zh_plan['changed'] && !$en_plan['changed']) {
+                update_option('hireai_faq_why_seed_v1', time(), false);
+                delete_transient('hireai_faq_why_seed_cooldown');
+                error_log(sprintf('[hireai faq why seed] already present page=%d', $page_id));
+                return;
+            }
+
+            hireai_faq_why_hireai_backup_once($page_id, $zh_original, $en_original);
+
+            $written = [];
+
+            foreach (['zh' => $zh_plan, 'en' => $en_plan] as $lang => $plan) {
+                if (!$plan['changed']) {
+                    continue;
+                }
+
+                $field_name = ('en' === $lang) ? 'faq_data_categories_en' : 'faq_data_categories_zh';
+                update_field($field_name, $plan['rows'], $page_id);
+
+                if (function_exists('acf_flush_value_cache')) {
+                    acf_flush_value_cache($page_id, $field_name);
+                }
+
+                $saved = get_field($field_name, $page_id);
+                if (!hireai_faq_why_hireai_row_is_first($saved, $lang)) {
+                    throw new RuntimeException(sprintf('verification failed for %s', $field_name));
+                }
+
+                $written[] = sprintf(
+                    '%s:%s(+%d qa)',
+                    $lang,
+                    $plan['action'],
+                    count($plan['rows'][0]['faq_entries'] ?? [])
+                );
+            }
+
+            update_option('hireai_faq_why_seed_v1', time(), false);
+            delete_transient('hireai_faq_why_seed_cooldown');
+            error_log(sprintf(
+                '[hireai faq why seed] complete page=%d categories=%s',
+                $page_id,
+                implode(',', $written)
+            ));
+        } catch (Throwable $error) {
+            set_transient('hireai_faq_why_seed_cooldown', 1, HOUR_IN_SECONDS);
+            error_log(sprintf(
+                '[hireai faq why seed] failed page=%d %s',
+                $page_id,
+                $error->getMessage()
+            ));
+        }
+    }
+}
+add_action('init', 'hireai_faq_why_hireai_maybe_seed', 20);
+
+if (!function_exists('hireai_faq_why_hireai_restore_backup')) {
+    /**
+     * Restore the pre-migration repeater values from the backup option.
+     *
+     * Marks the seed option as rolled_back so init does not immediately seed
+     * again. Delete hireai_faq_why_seed_v1 to allow a future migration.
+     *
+     * @return true|WP_Error
+     */
+    function hireai_faq_why_hireai_restore_backup() {
+        $raw = get_option('hireai_faq_why_seed_backup_v1', '');
+
+        if (!is_string($raw) || '' === $raw) {
+            return new WP_Error('hireai_faq_why_no_backup', 'No why-hireai backup found.');
+        }
+
+        $backup = json_decode($raw, true);
+        if (
+            !is_array($backup)
+            || empty($backup['page_id'])
+            || empty($backup['fields'])
+            || !is_array($backup['fields'])
+        ) {
+            return new WP_Error('hireai_faq_why_bad_backup', 'Why-hireai backup payload is invalid.');
+        }
+
+        if (!function_exists('update_field')) {
+            return new WP_Error('hireai_faq_why_no_acf', 'ACF update_field() is unavailable.');
+        }
+
+        $page_id = (int) $backup['page_id'];
+
+        foreach (['faq_data_categories_zh', 'faq_data_categories_en'] as $field_name) {
+            if (!array_key_exists($field_name, $backup['fields'])) {
+                continue;
+            }
+
+            $rows = is_array($backup['fields'][$field_name]) ? $backup['fields'][$field_name] : [];
+            update_field($field_name, $rows, $page_id);
+
+            if (function_exists('acf_flush_value_cache')) {
+                acf_flush_value_cache($page_id, $field_name);
+            }
+        }
+
+        update_option('hireai_faq_why_seed_v1', 'rolled_back', false);
+        delete_transient('hireai_faq_why_seed_cooldown');
+        error_log(sprintf('[hireai faq why seed] rolled back page=%d', $page_id));
+
+        return true;
+    }
+}
+
+if (!function_exists('hireai_faq_why_hireai_handle_notice_dismiss')) {
+    /**
+     * Persist the one-time admin notice dismissal.
+     *
+     * @return void
+     */
+    function hireai_faq_why_hireai_handle_notice_dismiss() {
+        if (!isset($_GET['hireai_faq_why_dismiss'])) {
+            return;
+        }
+
+        if (!current_user_can('manage_options')) {
+            return;
+        }
+
+        $nonce = isset($_GET['_wpnonce']) ? sanitize_text_field(wp_unslash($_GET['_wpnonce'])) : '';
+        if (!wp_verify_nonce($nonce, 'hireai_faq_why_dismiss_notice')) {
+            return;
+        }
+
+        update_option('hireai_faq_why_notice_dismissed', time(), false);
+        wp_safe_redirect(remove_query_arg(['hireai_faq_why_dismiss', '_wpnonce']));
+        exit;
+    }
+}
+add_action('admin_init', 'hireai_faq_why_hireai_handle_notice_dismiss');
+
+if (!function_exists('hireai_faq_why_hireai_admin_notice')) {
+    /**
+     * Show the post-migration hint until an admin dismisses it.
+     *
+     * @return void
+     */
+    function hireai_faq_why_hireai_admin_notice() {
+        if (!current_user_can('manage_options')) {
+            return;
+        }
+
+        $seeded_at = get_option('hireai_faq_why_seed_v1');
+        if (!$seeded_at || 'rolled_back' === $seeded_at) {
+            return;
+        }
+
+        if (get_option('hireai_faq_why_notice_dismissed')) {
+            return;
+        }
+
+        $page_id  = hireai_faq_why_hireai_find_page_id();
+        $edit_url = $page_id ? get_edit_post_link($page_id, 'url') : '';
+        $edit_url = $edit_url ? $edit_url : admin_url('edit.php?post_type=page');
+        $dismiss  = wp_nonce_url(
+            add_query_arg('hireai_faq_why_dismiss', '1'),
+            'hireai_faq_why_dismiss_notice'
+        );
+
+        echo '<div class="notice notice-success"><p><strong>聘AI：</strong>已自动导入 FAQ「Why HireAIPeople?」板块，可在 <a href="' . esc_url($edit_url) . '">页面 → 常见问题 → FAQ 分类</a> 中微调。</p><p><a class="button button-secondary" href="' . esc_url($dismiss) . '">关闭</a></p></div>';
+    }
+}
+add_action('admin_notices', 'hireai_faq_why_hireai_admin_notice');
 
 /* =========================================================================
  * v3.9.0 — About Us page fields, editable bilingual defaults, and navigation

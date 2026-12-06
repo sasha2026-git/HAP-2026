@@ -20,8 +20,10 @@
  *
  *   v3.11.17：≤767px 分类筛选改为下拉（桌面横排按钮不变）。
  *   v3.11.18：修复下拉触发器被 Hello Elementor reset.css 的 #c36 玫红 hover/focus 覆盖。
+ *   v3.11.39：FAQ 分类支持 category_key / kicker / intro / featured；
+ *             重点分类新增引言块与淡色底 + 左侧金条强调。
  *
- * @version 3.11.18
+ * @version 3.11.39
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
@@ -108,8 +110,12 @@ $faq_data_value       = function_exists('get_field') ? get_field($faq_repeater_n
 if (is_array($faq_data_value) && !empty($faq_data_value)) {
     $has_faq_data_source = true;
     foreach ($faq_data_value as $category_row) {
-        $category_label = trim((string) ($category_row['category_label'] ?? ''));
-        $category_items = [];
+        $category_label    = trim((string) ($category_row['category_label'] ?? ''));
+        $category_key      = trim((string) ($category_row['category_key'] ?? ''));
+        $category_kicker   = trim((string) ($category_row['kicker'] ?? ''));
+        $category_intro    = trim((string) ($category_row['intro'] ?? ''));
+        $category_featured = !empty($category_row['featured']);
+        $category_items    = [];
 
         foreach ((array) ($category_row['faq_entries'] ?? []) as $entry) {
             $question = trim((string) ($entry['question'] ?? ''));
@@ -120,7 +126,14 @@ if (is_array($faq_data_value) && !empty($faq_data_value)) {
             $category_items[] = ['q' => $question, 'a' => $answer];
         }
 
-        $faq_categories[] = ['label' => $category_label, 'items' => $category_items];
+        $faq_categories[] = [
+            'key'      => $category_key,
+            'label'    => $category_label,
+            'kicker'   => $category_kicker,
+            'intro'    => $category_intro,
+            'featured' => $category_featured,
+            'items'    => $category_items,
+        ];
     }
 }
 
@@ -142,7 +155,14 @@ if (!$has_faq_data_source && function_exists('have_rows') && function_exists('ge
             $items = array_values(array_filter($legacy_by_group[$legacy_key] ?? [], static function ($item) {
                 return $item['q'] !== '' || $item['a'] !== '';
             }));
-            $faq_categories[] = ['label' => $legacy_group['label'], 'items' => $items];
+            $faq_categories[] = [
+                'key'      => $legacy_key,
+                'label'    => $legacy_group['label'],
+                'kicker'   => '',
+                'intro'    => '',
+                'featured' => false,
+                'items'    => $items,
+            ];
         }
     }
 }
@@ -173,8 +193,12 @@ if (!$has_faq_data_source) {
 
         foreach ($groups as $legacy_key => $legacy_group) {
             $faq_categories[] = [
-                'label' => $legacy_group['label'],
-                'items' => $legacy_by_group[$legacy_key] ?? [],
+                'key'      => $legacy_key,
+                'label'    => $legacy_group['label'],
+                'kicker'   => '',
+                'intro'    => '',
+                'featured' => false,
+                'items'    => $legacy_by_group[$legacy_key] ?? [],
             ];
         }
     }
@@ -184,8 +208,12 @@ if (!$has_faq_data_source) {
 if (!$has_faq_data_source) {
     foreach (hireai_faq_default_categories($is_en ? 'en' : 'zh') as $default_category) {
         $faq_categories[] = [
-            'label' => $default_category['category_label'],
-            'items' => array_map(static function ($entry) {
+            'key'      => '',
+            'label'    => $default_category['category_label'],
+            'kicker'   => '',
+            'intro'    => '',
+            'featured' => false,
+            'items'    => array_map(static function ($entry) {
                 return ['q' => $entry['question'], 'a' => $entry['answer']];
             }, $default_category['faq_entries']),
         ];
@@ -556,6 +584,45 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     gap: clamp(16px, 2vw, 24px);
 }
 
+/* v3.11.39: featured category intro + tinted cards */
+.hireai-faq-intro {
+    padding: clamp(20px, 3vw, 32px);
+    border-left: 3px solid transparent;
+    border-radius: 4px;
+}
+.hireai-faq-intro--featured {
+    border-left-color: #775a19;
+    background: var(--surface-container-low, #f3f3f3);
+}
+.hireai-faq-intro[hidden] { display: none; }
+.hireai-faq-intro__kicker {
+    display: block;
+    margin-bottom: 8px;
+    color: #775a19;
+    font-family: var(--font-label, 'Inter', sans-serif);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+.hireai-faq-intro__title {
+    margin: 0 0 8px;
+    color: #1a1c1c;
+    font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+    font-size: clamp(22px, 2.6vw, 30px);
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+.hireai-faq-intro__text {
+    margin: 0;
+    color: var(--on-surface-variant, #444748);
+    font-size: 16px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
 /* Each FAQ item — answers render flat by default */
 /* v3.0.6: border-radius 4px (hireaipeople.txt 卡片圆角 0或4px) — was 16px */
 .hireai-faq-item {
@@ -572,6 +639,16 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     background-image: linear-gradient(135deg, rgba(233, 193, 118, 0.18), rgba(119, 90, 25, 0.08));
     box-shadow: 0 8px 40px rgba(0, 0, 0, 0.08);
     border-color: rgba(119, 90, 25, 0.45);
+}
+.hireai-faq-item[data-faq-featured="1"] {
+    background: var(--surface-container-low, #f3f3f3);
+    border-color: rgba(119, 90, 25, 0.35);
+    box-shadow: inset 3px 0 0 #775a19, 0 4px 30px rgba(0, 0, 0, 0.04);
+}
+.hireai-faq-item[data-faq-featured="1"]:hover {
+    background-image: linear-gradient(135deg, rgba(233, 193, 118, 0.18), rgba(119, 90, 25, 0.08));
+    border-color: rgba(119, 90, 25, 0.45);
+    box-shadow: inset 3px 0 0 #775a19, 0 8px 40px rgba(0, 0, 0, 0.08);
 }
 .hireai-faq-item__q {
     flex: 1;
@@ -667,6 +744,12 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     text-align: center;
     padding: 32px 16px;
     color: var(--on-surface-variant, #444748);
+}
+@media (prefers-reduced-motion: reduce) {
+    .hireai-faq-intro,
+    .hireai-faq-item[data-faq-featured="1"] {
+        transition: none;
+    }
 }
 </style>
 
@@ -778,11 +861,33 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
         <?php $item_number = 0; ?>
         <?php foreach ($faq_categories as $gkey => $category) :
             $category_key = $faq_category_keys[$gkey];
+            $category_kicker = trim((string) ($category['kicker'] ?? ''));
+            $category_intro  = trim((string) ($category['intro'] ?? ''));
+            $has_category_intro = ($category_kicker !== '' || $category_intro !== '');
+            $category_intro_rendered = false;
             foreach ($category['items'] as $item) :
+                if ($has_category_intro && !$category_intro_rendered) :
+                    $category_intro_rendered = true;
+        ?>
+          <div class="hireai-faq-intro<?php echo !empty($category['featured']) ? ' hireai-faq-intro--featured' : ''; ?>"
+               data-faq-intro
+               data-faq-category="<?php echo esc_attr($category_key); ?>">
+            <?php if ($category_kicker !== '') : ?>
+              <span class="hireai-faq-intro__kicker"><?php echo esc_html($category_kicker); ?></span>
+            <?php endif; ?>
+            <?php if (($category['label'] ?? '') !== '') : ?>
+              <p class="hireai-faq-intro__title"><?php echo esc_html($category['label']); ?></p>
+            <?php endif; ?>
+            <?php if ($category_intro !== '') : ?>
+              <p class="hireai-faq-intro__text"><?php echo esc_html($category_intro); ?></p>
+            <?php endif; ?>
+          </div>
+        <?php
+                endif;
                 $item_number++;
                 $qid = 'faq-' . $category_key . '-' . $item_number;
         ?>
-          <article class="hireai-faq-item" data-faq-item data-faq-category="<?php echo esc_attr($category_key); ?>">
+          <article class="hireai-faq-item" data-faq-item data-faq-category="<?php echo esc_attr($category_key); ?>"<?php echo !empty($category['featured']) ? ' data-faq-featured="1"' : ''; ?>>
             <h3 class="hireai-faq-item__q"><?php echo esc_html($item['q']); ?></h3>
             <div class="hireai-faq-item__a" id="<?php echo esc_attr($qid); ?>">
               <div class="hireai-faq-item__a-inner">
@@ -849,6 +954,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     var filterValue = document.querySelector('[data-faq-filter-value]');
     var filterOptions = Array.prototype.slice.call(document.querySelectorAll('[data-faq-filter-option]'));
     var items = Array.prototype.slice.call(document.querySelectorAll('[data-faq-item]'));
+    var introBlocks = Array.prototype.slice.call(document.querySelectorAll('[data-faq-intro]'));
     var pagination = document.querySelector('[data-faq-pagination]');
     var pageContainer = document.querySelector('[data-faq-pages]');
     var status = document.querySelector('[data-faq-status]');
@@ -940,6 +1046,23 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
                 item.removeAttribute('hidden');
             } else {
                 item.setAttribute('hidden', '');
+            }
+        });
+
+        introBlocks.forEach(function (block) {
+            var category = block.getAttribute('data-faq-category');
+            var visible = false;
+            if (activeCategory === 'all' || activeCategory === category) {
+                var firstCategoryItem = items.filter(function (item) {
+                    return item.getAttribute('data-faq-category') === category;
+                })[0];
+                var firstIndex = firstCategoryItem ? matching.indexOf(firstCategoryItem) : -1;
+                visible = firstIndex >= first && firstIndex < last;
+            }
+            if (visible) {
+                block.removeAttribute('hidden');
+            } else {
+                block.setAttribute('hidden', '');
             }
         });
 

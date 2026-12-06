@@ -9,8 +9,10 @@
  *   4. AI digital employee team
  *   5. Contact CTA
  *
+ * v3.11.40 — Hero heading reads the newest duplicate postmeta row
+ *
  * @package HireAI
- * @version 3.10.6
+ * @version 3.11.40
  */
 
 if (!defined('ABSPATH')) {
@@ -27,7 +29,30 @@ $canonical_page_id = function_exists('hireai_custom_template_canonical_id')
 $page_id = $canonical_page_id > 0 ? $canonical_page_id : get_the_ID();
 
 $hero_kicker = hireai_field('about_hero_kicker', $is_en ? 'THE ATELIER' : '智慧工坊', $page_id);
-$hero_title = hireai_field('about_hero_heading', get_the_title($page_id), $page_id);
+
+/*
+ * Duplicate postmeta hotfix.
+ *
+ * ACF's get_field() returns the first row of a meta key, while XML-RPC and
+ * other writers append new rows. Read the last non-empty row so the newest
+ * value wins. ACF saves update every existing row, so later edits still
+ * propagate without touching the database.
+ */
+$hero_title_meta_key = in_array($suffix, ['_zh', '_en'], true) ? 'about_hero_heading' . $suffix : '';
+$hero_title = '';
+if ($hero_title_meta_key !== '') {
+    $hero_title_rows = get_post_meta($page_id, $hero_title_meta_key, false);
+    $hero_title_rows = is_array($hero_title_rows) ? array_filter($hero_title_rows, static function ($value) {
+        return is_scalar($value) && trim((string) $value) !== '';
+    }) : [];
+    if ($hero_title_rows) {
+        $hero_title = (string) end($hero_title_rows);
+    }
+}
+if ($hero_title === '') {
+    $hero_title = hireai_field('about_hero_heading', get_the_title($page_id), $page_id);
+}
+
 $hero_subtitle = hireai_field('about_hero_accent', $is_en ? 'Where High Technology Meets Haute Couture.' : '当代科技，邂逅高级定制。', $page_id);
 
 $story_number = hireai_field('about_story_number', '01', $page_id);
