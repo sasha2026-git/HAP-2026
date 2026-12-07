@@ -6,11 +6,19 @@
  *   'link' => ['url' => '#', 'title' => '联系我们'], 'link2' => null,
  * ]);
  */
+$is_en_cta = function_exists('hireai_lang_suffix') && hireai_lang_suffix() === '_en';
+$contact_url = function_exists('hireai_localized_url')
+	? hireai_localized_url(home_url('/contact/'))
+	: home_url('/contact/');
+$faq_why_url = function_exists('hireai_localized_url')
+	? hireai_localized_url(home_url('/faq/')) . '#why-hireai'
+	: home_url('/faq/') . '#why-hireai';
+
 $kicker   = isset($args['kicker']) ? $args['kicker'] : '';
 $title    = isset($args['title']) ? $args['title'] : '';
 $subtitle = isset($args['subtitle']) ? $args['subtitle'] : '';
-$link     = isset($args['link']) ? $args['link'] : ['url' => '#', 'title' => ''];
-$link2    = isset($args['link2']) ? $args['link2'] : null;
+$link     = isset($args['link']) ? $args['link'] : ['url' => $contact_url, 'title' => $is_en_cta ? 'Contact Us' : '联系我们'];
+$link2    = isset($args['link2']) ? $args['link2'] : ['url' => $faq_why_url, 'title' => $is_en_cta ? 'Why HireAIPeople' : '为什么合作聘AI'];
 ?>
 <section class="cta-band">
 	<div class="container">

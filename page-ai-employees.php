@@ -42,8 +42,11 @@ $hero_image      = hireai_employees_page_image('lookbook_hero_image', '', $lb_pi
 
 $cta_heading     = hireai_employees_page_field('lookbook_cta_heading', $is_en ? 'Ready to Redefine Humanity?' : '准备好重新定义人性了吗？', $lb_pid);
 $cta_sub         = hireai_employees_page_field('lookbook_cta_sub',     $is_en ? "Join the exclusive echelon of leaders leveraging Aurelian AI's bespoke ecosystem." : '加入运用 Aurelian AI 专属生态的领袖精英之列。', $lb_pid);
-$cta_btn         = hireai_employees_page_field('lookbook_cta_btn',     $is_en ? 'Start The Journey' : '开启旅程', $lb_pid);
-$cta_contact_url = hireai_employees_page_field('lookbook_cta_contact_url', hireai_localized_url(home_url('/contact/')), $lb_pid);
+/* v3.12.0: CTA 双按钮 — 主「联系我们」+ 次「为什么合作聘AI」→ /faq/#why-hireai */
+$cta_btn         = hireai_employees_page_field('lookbook_cta_btn',     $is_en ? 'Contact Us' : '联系我们', $lb_pid);
+$cta_contact_url = hireai_employees_page_field('lookbook_cta_contact_url', home_url('/contact/'), $lb_pid);
+$cta_btn2        = hireai_employees_page_field('lookbook_cta_link',    $is_en ? 'Why HireAIPeople' : '为什么合作聘AI', $lb_pid);
+$cta_secondary_url = hireai_employees_page_field('lookbook_cta_url',   '/faq/#why-hireai', $lb_pid);
 
 /* 员工行读取链：新编号字段 → 旧编号字段 → 旧 Pro Repeater meta → 兜底。 */
 $raw_rows = hireai_ai_employee_rows($lb_pid, $is_en);
@@ -451,6 +454,20 @@ $raw_rows = array_slice($raw_rows, ($current_page - 1) * $per_page, $per_page);
     color: #775a19;
 }
 
+/* v3.12.0: 列表卡片「主按钮 + 案例&洞察」并排 */
+.lb-att .lb-row__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+}
+.lb-att .lb-btn--scene {
+    min-height: 44px;
+    padding: 10px 22px;
+    font-size: 12px;
+}
+
 .lb-att .lb-cta__heading {
     margin-bottom: clamp(24px, 3vw, 36px);
 }
@@ -533,6 +550,15 @@ $raw_rows = array_slice($raw_rows, ($current_page - 1) * $per_page, $per_page);
         margin-top: 4px;
         padding-top: 14px;
     }
+
+    /* v3.12.0: 窄屏双按钮上下堆叠、整行宽 */
+    .lb-att .lb-row__actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .lb-att .lb-row__actions .lb-btn {
+        width: 100%;
+    }
 }
 </style>
 
@@ -583,10 +609,23 @@ $raw_rows = array_slice($raw_rows, ($current_page - 1) * $per_page, $per_page);
                         </p>
                         <h2 class="lb-row__title"><?php echo esc_html($row['title'] ?? ''); ?></h2>
                         <div class="lb-row__desc"><?php echo hireai_employee_intro_markup($row['desc'] ?? ''); ?></div>
-                        <a class="lb-btn <?php echo $style === 'outline' ? 'lb-btn--outline' : 'lb-btn--primary'; ?>"
-                           href="<?php echo esc_url($row['url'] ?? hireai_localized_url(home_url('/contact/'))); ?>">
-                            <?php echo esc_html($row['button'] ?? ''); ?>
-                        </a>
+                        <?php
+                        $row_scene_url = function_exists('hireai_employee_scene_by_url')
+                            ? hireai_case_scene_link(hireai_employee_scene_by_url($row['url'] ?? '', $row['title'] ?? ''))
+                            : '';
+                        ?>
+                        <div class="lb-row__actions">
+                            <a class="lb-btn <?php echo $style === 'outline' ? 'lb-btn--outline' : 'lb-btn--primary'; ?>"
+                               href="<?php echo esc_url($row['url'] ?? hireai_localized_url(home_url('/contact/'))); ?>">
+                                <?php echo esc_html($row['button'] ?? ''); ?>
+                            </a>
+                            <?php if ($row_scene_url !== '') : ?>
+                            <a class="lb-btn lb-btn--outline lb-btn--scene"
+                               href="<?php echo esc_url($row_scene_url); ?>">
+                                <?php echo esc_html( $is_en ? 'Cases & Insights' : '案例&洞察' ); ?>
+                            </a>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </article>
             <?php endforeach; ?>
@@ -649,6 +688,9 @@ $raw_rows = array_slice($raw_rows, ($current_page - 1) * $per_page, $per_page);
             <div class="lb-cta__actions">
                 <a class="lb-btn lb-btn--primary" href="<?php echo esc_url($cta_contact_url); ?>">
                     <?php echo esc_html($cta_btn); ?>
+                </a>
+                <a class="lb-btn lb-btn--outline" href="<?php echo esc_url($cta_secondary_url); ?>">
+                    <?php echo esc_html($cta_btn2); ?>
                 </a>
             </div>
         </div>

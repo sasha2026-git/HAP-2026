@@ -4,7 +4,7 @@ Theme URI:    https://github.com/sasha2026-git/HAP-2026
 Template:     hello-elementor
 Description:  聘AI (Hire AI People) — AI 数字员工与 AI 解决方案平台。Aether Luxe AI — Minimalist Luxury。
 Author:       sasha
-Version: 3.11.40
+Version: 3.12.0
 Text Domain:  hireaipeople
 */
 
@@ -6241,4 +6241,9 @@ body.woocommerce-account .hireai-account .hireai-invoice__pagination .button {
     letter-spacing: 0.04em;
     color: var(--on-surface-variant);
   }
+}
+
+/* v3.12.0: FAQ「为什么合作聘AI」锚点留出吸顶导航高度 */
+#why-hireai {
+  scroll-margin-top: 96px;
 }

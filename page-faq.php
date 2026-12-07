@@ -86,10 +86,11 @@ $groups = [
 $cta_kicker     = hireai_field('cta_kicker',     $is_en ? 'STILL CURIOUS?' : '仍有疑问？', $page_id);
 $cta_title      = hireai_field('cta_title',      $is_en ? 'Ready to Redefine Humanity?' : '准备好重新定义人性了吗？', $page_id);
 $cta_sub        = hireai_field('cta_sub',        $is_en ? "Join the exclusive echelon of leaders leveraging Aurelian AI's bespoke ecosystem." : '加入运用 Aurelian AI 专属生态的领袖精英之列。', $page_id);
-$cta_btn_label  = hireai_field('cta_btn_label',  $is_en ? 'Start The Journey' : '开启旅程', $page_id);
+/* v3.12.0: CTA 双按钮 — 主「联系我们」+ 次「为什么合作聘AI」→ /faq/#why-hireai */
+$cta_btn_label  = hireai_field('cta_btn_label',  $is_en ? 'Contact Us' : '联系我们', $page_id);
 $cta_btn_url    = hireai_field('cta_btn_url',    '/contact/', $page_id);
-$cta_link_label = hireai_field('cta_link_label', $is_en ? 'Download Brand Book' : '下载品牌手册', $page_id);
-$cta_link_url   = hireai_field('cta_link_url',   '/case-insights/', $page_id);
+$cta_link_label = hireai_field('cta_link_label', $is_en ? 'Why HireAIPeople' : '为什么合作聘AI', $page_id);
+$cta_link_url   = hireai_field('cta_link_url',   '/faq/#why-hireai', $page_id);
 
 /* --------------------------------------------------------------------
  * 2. HERO IMAGE（ACF image 字段；未上传时回退到内置占位图）
@@ -859,6 +860,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
         <div class="hireai-faq-panel" id="hireai-faq-results">
           <p class="hireai-faq-status" data-faq-status aria-live="polite" hidden></p>
         <?php $item_number = 0; ?>
+        <?php $why_anchor_done = false; ?>
         <?php foreach ($faq_categories as $gkey => $category) :
             $category_key = $faq_category_keys[$gkey];
             $category_kicker = trim((string) ($category['kicker'] ?? ''));
@@ -868,8 +870,13 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
             foreach ($category['items'] as $item) :
                 if ($has_category_intro && !$category_intro_rendered) :
                     $category_intro_rendered = true;
+                    $why_anchor_here = (!$why_anchor_done && ($category['key'] ?? '') === 'why-hireai');
+                    if ($why_anchor_here) {
+                        $why_anchor_done = true;
+                    }
         ?>
           <div class="hireai-faq-intro<?php echo !empty($category['featured']) ? ' hireai-faq-intro--featured' : ''; ?>"
+               <?php echo $why_anchor_here ? 'id="why-hireai"' : ''; ?>
                data-faq-intro
                data-faq-category="<?php echo esc_attr($category_key); ?>">
             <?php if ($category_kicker !== '') : ?>
@@ -887,7 +894,8 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
                 $item_number++;
                 $qid = 'faq-' . $category_key . '-' . $item_number;
         ?>
-          <article class="hireai-faq-item" data-faq-item data-faq-category="<?php echo esc_attr($category_key); ?>"<?php echo !empty($category['featured']) ? ' data-faq-featured="1"' : ''; ?>>
+          <?php $why_anchor_here = (!$why_anchor_done && ($category['key'] ?? '') === 'why-hireai'); if ($why_anchor_here) { $why_anchor_done = true; } ?>
+          <article class="hireai-faq-item" data-faq-item data-faq-category="<?php echo esc_attr($category_key); ?>"<?php echo $why_anchor_here ? ' id="why-hireai"' : ''; ?><?php echo !empty($category['featured']) ? ' data-faq-featured="1"' : ''; ?>>
             <h3 class="hireai-faq-item__q"><?php echo esc_html($item['q']); ?></h3>
             <div class="hireai-faq-item__a" id="<?php echo esc_attr($qid); ?>">
               <div class="hireai-faq-item__a-inner">
@@ -932,7 +940,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
         <a class="lb-btn lb-btn--primary" href="<?php echo esc_url(hireai_localized_url($cta_btn_url)); ?>">
           <?php echo esc_html($cta_btn_label); ?>
         </a>
-        <a class="lb-btn lb-btn--ghost" href="<?php echo esc_url(hireai_localized_url($cta_link_url)); ?>">
+        <a class="lb-btn lb-btn--outline" href="<?php echo esc_url(hireai_localized_url($cta_link_url)); ?>">
           <?php echo esc_html($cta_link_label); ?>
         </a>
       </div>
@@ -1185,6 +1193,20 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     });
 
     render();
+
+    /* v3.12.0: 支持 /faq/#why-hireai 直达 — 自动切到该分类并滚动到板块 */
+    if (window.location.hash === '#why-hireai') {
+        var whyAnchor = document.getElementById('why-hireai');
+        if (whyAnchor) {
+            var whyCategory = whyAnchor.getAttribute('data-faq-category');
+            if (whyCategory) {
+                selectCategory(whyCategory, false);
+            }
+            window.requestAnimationFrame(function () {
+                whyAnchor.scrollIntoView({ block: 'start' });
+            });
+        }
+    }
 })();
 </script>
 

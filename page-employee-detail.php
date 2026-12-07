@@ -89,10 +89,21 @@ if (function_exists('hireai_ai_employees_page_id')) {
     $_emp_cta_pid = hireai_ai_employees_page_id(get_the_ID());
 }
 $_emp_cta_src = $_emp_cta_pid > 0 ? $_emp_cta_pid : false;
-$site_kicker = hireai_field('lookbook_cta_heading', $is_en ? 'Ready to deploy?' : '准备好部署了吗？', $_emp_cta_src);
-$site_sub    = hireai_field('lookbook_cta_sub', $is_en ? 'Join the echelon of leaders using our bespoke digital employees.' : '加入正在使用我们专属数字员工的领袖行列。', $_emp_cta_src);
-$site_btn    = hireai_field('lookbook_cta_btn', $is_en ? 'Start The Journey' : '开启旅程', $_emp_cta_src);
-$site_url    = hireai_field('lookbook_cta_url', '/contact/', $_emp_cta_src);
+$site_kicker = hireai_employees_page_field('lookbook_cta_heading', $is_en ? 'Ready to deploy?' : '准备好部署了吗？', $_emp_cta_src);
+$site_sub    = hireai_employees_page_field('lookbook_cta_sub', $is_en ? 'Join the echelon of leaders using our bespoke digital employees.' : '加入正在使用我们专属数字员工的领袖行列。', $_emp_cta_src);
+/* v3.12.0: 主按钮改「联系我们」，次按钮改「为什么合作聘AI」→ /faq/#why-hireai。
+ * 统一走 hireai_employees_page_field()，它负责 lookbook_* → employees_* 别名
+ * 映射与 URL 本地化（原代码把 lookbook_cta_url 当作主按钮链接，已修正）。 */
+$site_btn    = hireai_employees_page_field('lookbook_cta_btn', $is_en ? 'Contact Us' : '联系我们', $_emp_cta_src);
+$site_url    = hireai_employees_page_field('lookbook_cta_contact_url', '/contact/', $_emp_cta_src);
+$site_btn2   = hireai_employees_page_field('lookbook_cta_link', $is_en ? 'Why HireAIPeople' : '为什么合作聘AI', $_emp_cta_src);
+$site_url2   = hireai_employees_page_field('lookbook_cta_url', '/faq/#why-hireai', $_emp_cta_src);
+
+/* 数字员工「案例&洞察」入口：按该员工所属场景直达，不带员工名 */
+$emp_scene_url   = function_exists('hireai_employee_scene_link')
+    ? hireai_employee_scene_link($emp_post instanceof WP_Post ? $emp_post->ID : 0)
+    : (function_exists('hireai_cases_insights_page_url') ? hireai_cases_insights_page_url($is_en ? 'en' : 'zh') : home_url('/cases-insights/'));
+$emp_scene_label = $is_en ? 'Cases & Insights' : '案例&洞察';
 
 /* 兜底 logo/字体 */
 $logo_url = get_theme_mod('header_logo', get_stylesheet_directory_uri() . '/assets/img/header-logo.svg');
@@ -110,7 +121,7 @@ $logo_url = get_theme_mod('header_logo', get_stylesheet_directory_uri() . '/asse
         <p class="emp-prime__soul"><?php echo esc_html($emp['soul']); ?></p>
         <div class="emp-prime__hero-actions">
           <a class="emp-prime__btn emp-prime__btn--primary" href="<?php echo esc_url($emp['cta_url']); ?>"><?php echo esc_html($emp['cta_label']); ?></a>
-          <a class="emp-prime__btn emp-prime__btn--ghost" href="<?php echo esc_url($emp['cases_link']); ?>"><?php echo esc_html($emp['cases_label']); ?></a>
+          <a class="emp-prime__btn emp-prime__btn--ghost" href="<?php echo esc_url($emp_scene_url); ?>"><?php echo esc_html($emp_scene_label); ?></a>
         </div>
       </div>
       <div class="emp-prime__hero-media">
@@ -228,7 +239,10 @@ $logo_url = get_theme_mod('header_logo', get_stylesheet_directory_uri() . '/asse
           <li><?php echo esc_html($is_en ? 'Monthly iteration review' : '每月复盘迭代'); ?></li>
           <li><?php echo esc_html($is_en ? '24×7 priority support' : '24×7 优先级支持'); ?></li>
         </ul>
-        <a class="emp-prime__btn emp-prime__btn--primary" href="<?php echo esc_url($emp['cta_url']); ?>"><?php echo esc_html($emp['cta_label']); ?></a>
+        <div class="emp-prime__price-actions">
+          <a class="emp-prime__btn emp-prime__btn--primary" href="<?php echo esc_url($emp['cta_url']); ?>"><?php echo esc_html($emp['cta_label']); ?></a>
+          <a class="emp-prime__btn emp-prime__btn--ghost" href="<?php echo esc_url($emp_scene_url); ?>"><?php echo esc_html($emp_scene_label); ?></a>
+        </div>
       </div>
     </div>
   </section>
@@ -238,7 +252,10 @@ $logo_url = get_theme_mod('header_logo', get_stylesheet_directory_uri() . '/asse
     <div class="emp-prime__cta-inner">
       <h2 id="emp-cta-head" class="emp-prime__cta-title"><?php echo esc_html($site_kicker); ?></h2>
       <p class="emp-prime__cta-sub"><?php echo esc_html($site_sub); ?></p>
-      <a class="emp-prime__btn emp-prime__btn--ghost" href="<?php echo esc_url($site_url); ?>"><?php echo esc_html($site_btn); ?> <?php echo hireai_svg('arrow-forward', 14); ?></a>
+      <div class="emp-prime__cta-actions">
+        <a class="emp-prime__btn emp-prime__btn--primary" href="<?php echo esc_url($site_url); ?>"><?php echo esc_html($site_btn); ?> <?php echo hireai_svg('arrow-forward', 14); ?></a>
+        <a class="emp-prime__btn emp-prime__btn--ghost" href="<?php echo esc_url($site_url2); ?>"><?php echo esc_html($site_btn2); ?></a>
+      </div>
     </div>
   </section>
 
@@ -264,6 +281,12 @@ $logo_url = get_theme_mod('header_logo', get_stylesheet_directory_uri() . '/asse
 .emp-prime__btn--primary:hover { background: #775a19; border-color: #775a19; }
 .emp-prime__btn--ghost { background: transparent; color: #1a1410; border-color: rgba(26,20,16,0.25); }
 .emp-prime__btn--ghost:hover { border-color: #775a19; color: #775a19; }
+/* v3.12.0 定价卡 / 底部 CTA 双按钮 */
+.emp-prime__price-actions, .emp-prime__cta-actions { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
+.emp-prime__price .emp-prime__btn--ghost { border-color: rgba(233,193,118,0.5); color: #e9c176; }
+.emp-prime__price .emp-prime__btn--ghost:hover { background: rgba(233,193,118,0.12); border-color: #e9c176; color: #e9c176; }
+.emp-prime__cta .emp-prime__btn--primary { background: #e9c176; color: #1a1410; border-color: #e9c176; }
+.emp-prime__cta .emp-prime__btn--primary:hover { background: #f4dba8; border-color: #f4dba8; color: #1a1410; }
 .emp-prime__hero-media { position: relative; }
 .emp-prime__hero-image { width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; border-radius: 8px; box-shadow: 0 30px 80px rgba(26,20,16,0.18); }
 .emp-prime__hero-placeholder { aspect-ratio: 4/5; background: rgba(26,20,16,0.08); border: 1px dashed rgba(26,20,16,0.18); border-radius: 8px; }
@@ -311,6 +334,10 @@ $logo_url = get_theme_mod('header_logo', get_stylesheet_directory_uri() . '/asse
 .emp-prime__cta-sub { margin: 0 0 36px; max-width: 600px; margin-left: auto; margin-right: auto; opacity: 0.85; font-size: 17px; }
 .emp-prime__cta .emp-prime__btn--ghost { border-color: rgba(255,255,255,0.4); color: #fff; }
 .emp-prime__cta .emp-prime__btn--ghost:hover { background: rgba(255,255,255,0.1); border-color: #fff; color: #fff; }
+@media (max-width: 640px) {
+  .emp-prime__hero-actions, .emp-prime__price-actions, .emp-prime__cta-actions { flex-direction: column; align-items: stretch; }
+  .emp-prime__hero-actions .emp-prime__btn, .emp-prime__price-actions .emp-prime__btn, .emp-prime__cta-actions .emp-prime__btn { width: 100%; justify-content: center; }
+}
 </style>
 
 <?php

@@ -373,8 +373,8 @@ $cta_title     = $hireai_v360('fp_cta_title',         $lang) ?: hireai_field_lan
 $cta_desc      = $hireai_v360('fp_cta_subtitle',      $lang) ?: hireai_field_lang('fp_cta_desc',     $lang, $is_en ? 'Speak with our team and craft a digital workforce made for you.' : '与我们的团队对话，打造专属您的数字员工阵容。', $front_page_id);
 $cta_btn_title = $hireai_v360('fp_cta_button_label',  $lang) ?: hireai_field_lang('fp_cta_btn_title',$lang, $is_en ? 'Contact Us' : '联系我们', $front_page_id);
 $cta_btn_url   = $hireai_v360_url('fp_cta_button_url') ?: hireai_field('fp_cta_btn_url', home_url('/contact/'), $front_page_id);
-$cta_btn_2_title = hireai_field_lang('fp_cta_secondary_button_label', $lang, $is_en ? 'Book Consultation' : '预约咨询', $front_page_id);
-$cta_btn_2_url   = hireai_field('fp_cta_secondary_button_url', home_url('/contact/'), $front_page_id);
+$cta_btn_2_title = hireai_field_lang('fp_cta_secondary_button_label', $lang, $is_en ? 'Why HireAIPeople' : '为什么合作聘AI', $front_page_id);
+$cta_btn_2_url   = hireai_field('fp_cta_secondary_button_url', '/faq/#why-hireai', $front_page_id);
 
 
 /* i18n text */

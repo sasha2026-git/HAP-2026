@@ -90,6 +90,11 @@ while (have_posts()) :
                             <?php echo esc_html($btn_text); ?>
                             <?php echo hireai_svg('arrow', 14); ?>
                         </a>
+                        <?php if (function_exists('hireai_employee_scene_link')) : ?>
+                        <a class="hireai-btn hireai-btn--ghost" href="<?php echo esc_url(hireai_employee_scene_link($post_id)); ?>">
+                            <?php echo esc_html($is_en ? 'Cases & Insights' : '案例&洞察'); ?>
+                        </a>
+                        <?php endif; ?>
                         <a class="hireai-link hireai-link--ghost" href="<?php echo esc_url(hireai_localized_url(home_url('/contact/'))); ?>">
                             <?php echo esc_html($is_en ? 'Request Custom Build' : '请求定制'); ?>
                         </a>
@@ -122,11 +127,18 @@ while (have_posts()) :
         .hireai-single-employee__capabilities { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
         .hireai-tag { display: inline-block; padding: 6px 14px; background: rgba(255,255,255,0.6); backdrop-filter: blur(10px); border: 1px solid var(--outline-variant, #c4c7c7); border-radius: 999px; font-family: 'Inter', sans-serif; font-size: 12px; color: var(--on-surface, #1a1c1c); }
         .hireai-single-employee__actions { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 24px; }
+        @media (max-width: 640px) {
+            .hireai-single-employee__actions { flex-direction: column; align-items: stretch; }
+            .hireai-single-employee__actions .hireai-btn,
+            .hireai-single-employee__actions .hireai-link--ghost { width: 100%; justify-content: center; text-align: center; }
+        }
         .hireai-btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 28px; border-radius: 999px; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; transition: all 0.3s ease; cursor: pointer; }
         .hireai-btn--filled { background: var(--primary, #000); color: var(--on-primary, #fff); border: 1px solid var(--primary, #000); }
         .hireai-btn--filled:hover { background: #1a1a1a; box-shadow: 0 0 20px rgba(233, 193, 118, 0.4); }
         .hireai-btn--outline { background: transparent; color: var(--gold-primary, #775a19); border: 1px solid var(--gold-primary, #775a19); }
         .hireai-btn--outline:hover { background: var(--gold-primary, #775a19); color: #fff; }
+        .hireai-btn--ghost { background: transparent; color: var(--gold-primary, #775a19); border: 1px solid rgba(119, 90, 25, 0.4); }
+        .hireai-btn--ghost:hover { border-color: var(--gold-primary, #775a19); background: rgba(119, 90, 25, 0.06); color: var(--gold-primary, #775a19); }
         .hireai-link--ghost { font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold-primary, #775a19); text-decoration: none; }
         .hireai-link--ghost:hover { color: var(--on-surface, #1a1c1c); }
         .hireai-single-employee__content { margin-top: 64px; padding-top: 32px; border-top: 1px solid var(--outline-variant, #c4c7c7); }

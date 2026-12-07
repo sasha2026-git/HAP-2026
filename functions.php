@@ -1655,6 +1655,11 @@ function hireai_employees_page_field($name, $default = '', $post_id = false) {
     $alt_name = $aliases[$name] ?? '';
     $suffix = hireai_lang_suffix();
     $mirror = $suffix === '_en' ? '_zh' : '_en';
+    /* v3.12.0: 以「调用名」是否以 _url 结尾判断，而非解析到的 meta key。
+     * 双语 meta 实际键是 xxx_url_zh / xxx_url_en，尾部是 _zh/_en；
+     * 旧写法 substr($meta_name,-4)==='_url' 永远不命中，导致英文站点 CTA
+     * 链接未走 hireai_localized_url()（英文页会跳到中文 /contact/）。 */
+    $is_url_field = substr((string) $name, -4) === '_url';
     $names = array_filter([
         $alt_name ? $alt_name . $suffix : '',
         $name . $suffix,
@@ -1670,19 +1675,19 @@ function hireai_employees_page_field($name, $default = '', $post_id = false) {
             }
             $saved_value = get_post_meta((int) $post_id, $meta_name, true);
             if (is_string($saved_value) && $saved_value !== '') {
-                return substr($meta_name, -4) === '_url' ? hireai_localized_url($saved_value) : $saved_value;
+                return $is_url_field ? hireai_localized_url($saved_value) : $saved_value;
             }
         }
     }
     foreach ($names as $candidate) {
         $value = site_field($candidate, '__hireai_missing__', $post_id);
         if ($value !== '__hireai_missing__') {
-            return substr($candidate, -4) === '_url' && is_string($value)
+            return $is_url_field && is_string($value)
                 ? hireai_localized_url($value)
                 : $value;
         }
     }
-    return substr((string) $name, -4) === '_url' && is_string($default) ? hireai_localized_url($default) : $default;
+    return $is_url_field && is_string($default) ? hireai_localized_url($default) : $default;
 }
 
 function hireai_employees_page_image($name, $default = '', $post_id = false) {
@@ -3178,12 +3183,17 @@ function hireai_delete_cases_insights_cache() {
  * @param string     $type  'cases' | 'insights'
  * @param int        $limit 拉取数量
  * @param array|null $trace 传引用时写入每次 attempt 的 ID 列表（诊断用）
+ *                   v3.12.0: 第 4 个位置参数可传附加 WP_Query 参数
+ *                   （场景 meta_query / offset），用 func_get_args 读取，
+ *                   保持原签名不变以便旧调用方继续工作
  * @return array<int> post IDs
  */
 function hireai_query_cases_insights_ids($type, $limit = 4, &$trace = null) {
     $type  = trim((string) $type);
     $limit = max(1, (int) $limit);
     $trace = [];
+    $extra_args = func_num_args() > 3 ? func_get_arg(3) : [];
+    $extra_args = is_array($extra_args) ? $extra_args : [];
 
     $terms    = hireai_cases_insights_terms($type);
     $term_ids = hireai_cases_insights_term_ids($type);
@@ -3198,8 +3208,8 @@ function hireai_query_cases_insights_ids($type, $limit = 4, &$trace = null) {
         'fields'         => 'ids',
     ];
 
-    $run = static function (array $extra) use ($base) {
-        $query = new WP_Query(array_merge($base, $extra));
+    $run = static function (array $extra) use ($base, $extra_args) {
+        $query = new WP_Query(array_merge($base, $extra_args, $extra));
         $ids   = (isset($query->posts) && is_array($query->posts))
             ? array_values(array_filter(array_map('intval', $query->posts)))
             : [];
@@ -4129,6 +4139,51 @@ add_action('acf/init', function () {
         array(array('param' => 'post_taxonomy', 'operator' => '==', 'value' => 'category:insights')),
     )));
 
+    /* ---- 4b. 案例 / 洞察 · 场景（v3.12.0，多选 checkbox，中英共用） ---- */
+    acf_add_local_field_group([
+        'key'      => 'group_case_scene_meta',
+        'title'    => '案例 & 洞察 — 场景',
+        'fields'   => [
+            [
+                'key'           => 'field_case_scene',
+                'label'         => '关联场景（可多选，用于案例&洞察页「按场景」筛选）',
+                'name'          => 'case_scene',
+                'type'          => 'checkbox',
+                'instructions'  => '可勾选多个场景；一篇文章命中任意一个被筛选场景都会出现。留空表示暂未归档，只在「全部场景」中出现。场景文案由主题固定，不需要在此维护。',
+                'choices'       => [
+                    'brand-marketing' => '品牌与营销 / Brand & Marketing',
+                    'web-ecommerce'   => '网站与电商 / Web & E-commerce',
+                    'visual-design'   => '视觉设计创意 / Visual & Creative',
+                    'copy-video'      => '文案内容与视频 / Copy, Content & Video',
+                    'pr-compliance'   => '公关与合规 / PR & Compliance',
+                    'other'           => '其他 / Other',
+                ],
+                'return_format' => 'value',
+                'layout'        => 'vertical',
+            ],
+        ],
+        'location' => [
+            [
+                ['param' => 'post_taxonomy', 'operator' => '==', 'value' => 'category:cases'],
+            ],
+            [
+                ['param' => 'post_taxonomy', 'operator' => '==', 'value' => 'category:insights'],
+            ],
+            [
+                ['param' => 'post_taxonomy', 'operator' => '==', 'value' => 'category:cases-en'],
+            ],
+            [
+                ['param' => 'post_taxonomy', 'operator' => '==', 'value' => 'category:insights-en'],
+            ],
+            [
+                ['param' => 'post_taxonomy', 'operator' => '==', 'value' => 'category:案例'],
+            ],
+            [
+                ['param' => 'post_taxonomy', 'operator' => '==', 'value' => 'category:洞察'],
+            ],
+        ],
+    ]);
+
     /* ---- 案例/洞察详情页 Hero 封面图开关 ---- */
     acf_add_local_field_group([
         'key'      => 'group_single_hero_visibility',
@@ -4235,6 +4290,9 @@ add_action('acf/init', function () {
             array('key' => 'field_ci_consult_h2_zh',       'label' => 'CI · 咨询区 h2',           'name' => 'ci_consult_h2_zh',       'type' => 'text',     'default_value' => '准备好定义您的传承了吗？'),
             array('key' => 'field_ci_consult_p_zh',        'label' => 'CI · 咨询区副文',         'name' => 'ci_consult_p_zh',        'type' => 'textarea', 'default_value' => '加入全球领先的品牌 AI 数字员工计划。迈出第一步。',                    'rows' => 2),
             array('key' => 'field_ci_consult_btn_zh',      'label' => 'CI · 咨询按钮',           'name' => 'ci_consult_btn_zh',      'type' => 'text',     'default_value' => '立即咨询'),
+            array('key' => 'field_ci_consult_btn_url_zh',  'label' => 'CI · 咨询按钮链接',       'name' => 'ci_consult_btn_url_zh',  'type' => 'text',     'default_value' => '/contact/'),
+            array('key' => 'field_ci_consult_btn2_zh',     'label' => 'CI · 咨询次按钮',         'name' => 'ci_consult_btn2_zh',     'type' => 'text',     'default_value' => '为什么合作聘AI'),
+            array('key' => 'field_ci_consult_btn2_url_zh', 'label' => 'CI · 咨询次按钮链接',     'name' => 'ci_consult_btn2_url_zh', 'type' => 'text',     'default_value' => '/faq/#why-hireai'),
 
             /* v3.7.6: card_cta_text 为旧版死字段已删除（卡片按钮文字由文章/兜底数据自身决定） */
 
@@ -4304,6 +4362,9 @@ add_action('acf/init', function () {
             array('key' => 'field_ci_consult_h2_en',       'label' => 'CI · Consult h2',           'name' => 'ci_consult_h2_en',       'type' => 'text',     'default_value' => 'Ready to define your legacy?'),
             array('key' => 'field_ci_consult_p_en',        'label' => 'CI · Consult Paragraph',    'name' => 'ci_consult_p_en',        'type' => 'textarea', 'default_value' => "Join the world's leading brands in the new era of digital human excellence.", 'rows' => 2),
             array('key' => 'field_ci_consult_btn_en',      'label' => 'CI · Consult Button',       'name' => 'ci_consult_btn_en',      'type' => 'text',     'default_value' => 'Initiate Consultation'),
+            array('key' => 'field_ci_consult_btn_url_en',  'label' => 'CI · Consult Button URL',   'name' => 'ci_consult_btn_url_en',  'type' => 'text',     'default_value' => '/contact/'),
+            array('key' => 'field_ci_consult_btn2_en',     'label' => 'CI · Consult Secondary',    'name' => 'ci_consult_btn2_en',     'type' => 'text',     'default_value' => 'Why HireAIPeople'),
+            array('key' => 'field_ci_consult_btn2_url_en', 'label' => 'CI · Consult Secondary URL','name' => 'ci_consult_btn2_url_en', 'type' => 'text',     'default_value' => '/faq/#why-hireai'),
 
             /* v3.7.6: EN card_cta_text 死字段已删除 */
         ),
@@ -4337,9 +4398,9 @@ add_action('acf/init', function () {
         ['name' => 'employees_hero_image', 'label' => '页眉背景图', 'type' => 'image', 'zh' => '', 'en' => '', 'extra' => ['return_format' => 'url', 'preview_size' => 'medium']],
         ['name' => 'employees_cta_heading', 'label' => 'CTA 标题', 'type' => 'text', 'zh' => '准备好重新定义人性了吗？', 'en' => 'Ready to Redefine Humanity?'],
         ['name' => 'employees_cta_subtitle', 'label' => 'CTA 副标题', 'type' => 'textarea', 'zh' => '加入运用 Aurelian AI 专属生态的领袖精英之列。', 'en' => "Join the exclusive echelon of leaders leveraging Aurelian AI's bespoke ecosystem.", 'extra' => ['rows' => 2]],
-        ['name' => 'employees_cta_primary_label', 'label' => 'CTA 主按钮', 'type' => 'text', 'zh' => '开启旅程', 'en' => 'Start The Journey'],
-        ['name' => 'employees_cta_secondary_label', 'label' => 'CTA 文字链接', 'type' => 'text', 'zh' => '下载品牌手册', 'en' => 'Download Brand Book'],
-        ['name' => 'employees_cta_secondary_url', 'label' => 'CTA 链接地址', 'type' => 'text', 'zh' => '/case-insights/', 'en' => '/case-insights/'],
+        ['name' => 'employees_cta_primary_label', 'label' => 'CTA 主按钮', 'type' => 'text', 'zh' => '联系我们', 'en' => 'Contact Us'],
+        ['name' => 'employees_cta_secondary_label', 'label' => 'CTA 次按钮', 'type' => 'text', 'zh' => '为什么合作聘AI', 'en' => 'Why HireAIPeople'],
+        ['name' => 'employees_cta_secondary_url', 'label' => 'CTA 次按钮链接', 'type' => 'text', 'zh' => '/faq/#why-hireai', 'en' => '/faq/#why-hireai'],
         ['name' => 'employees_cta_primary_url', 'label' => 'CTA 主按钮链接', 'type' => 'text', 'zh' => '/contact/', 'en' => '/contact/'],
         ['name' => 'employees_hero_note', 'label' => 'Hero 注脚', 'type' => 'text', 'zh' => '——  在职数字员工 · 精英岗位', 'en' => '— Curated roles, on call'],
         ['name' => 'employees_process_note', 'label' => '服务流程 · 注脚', 'type' => 'textarea', 'zh' => '平均 4–6 周即可交付；全程由资深管家陪跑。', 'en' => 'Average delivery in 4–6 weeks, with a dedicated concierge throughout.', 'extra' => ['rows' => 2]],
@@ -4622,10 +4683,10 @@ add_action('acf/init', function () {
         ['name' => 'cta_kicker', 'label' => 'CTA · 眉题（小标签）', 'type' => 'text', 'zh' => '仍有疑问？', 'en' => 'STILL CURIOUS?'],
         ['name' => 'cta_title', 'label' => 'CTA · 标题（斜体大字）', 'type' => 'textarea', 'zh' => '准备好重新定义人性了吗？', 'en' => 'Ready to Redefine Humanity?', 'extra' => ['rows' => 1]],
         ['name' => 'cta_sub', 'label' => 'CTA · 副标题', 'type' => 'textarea', 'zh' => '加入运用 Aurelian AI 专属生态的领袖精英之列。', 'en' => "Join the exclusive echelon of leaders leveraging Aurelian AI's bespoke ecosystem.", 'extra' => ['rows' => 2]],
-        ['name' => 'cta_btn_label', 'label' => 'CTA · 主按钮文字', 'type' => 'text', 'zh' => '开启旅程', 'en' => 'Start The Journey'],
+        ['name' => 'cta_btn_label', 'label' => 'CTA · 主按钮文字', 'type' => 'text', 'zh' => '联系我们', 'en' => 'Contact Us'],
         ['name' => 'cta_btn_url', 'label' => 'CTA · 主按钮链接', 'type' => 'text', 'zh' => '/contact/', 'en' => '/contact/'],
-        ['name' => 'cta_link_label', 'label' => 'CTA · 副按钮文字', 'type' => 'text', 'zh' => '下载品牌手册', 'en' => 'Download Brand Book'],
-        ['name' => 'cta_link_url', 'label' => 'CTA · 副按钮链接', 'type' => 'text', 'zh' => '/case-insights/', 'en' => '/case-insights/'],
+        ['name' => 'cta_link_label', 'label' => 'CTA · 副按钮文字', 'type' => 'text', 'zh' => '为什么合作聘AI', 'en' => 'Why HireAIPeople'],
+        ['name' => 'cta_link_url', 'label' => 'CTA · 副按钮链接', 'type' => 'text', 'zh' => '/faq/#why-hireai', 'en' => '/faq/#why-hireai'],
     ], [
         [['param' => 'page_template', 'operator' => '==', 'value' => 'page-faq.php']],
     ]));
@@ -4783,6 +4844,60 @@ add_action('acf/init', function () {
         [['param' => 'post_taxonomy', 'operator' => '==', 'value' => 'category:ai-employee']],
     ]));
 
+    /* ---- 8b. 数字员工 · 场景（v3.12.0，单值 select，中英共用）----
+     *   详情页「案例&洞察」按钮按此场景带 ?scene=slug 直达。
+     *   留空时不猜，按钮直接进入全部案例&洞察（不带 ?scene=）。 */
+    acf_add_local_field_group([
+        'key'      => 'group_employee_scene_meta',
+        'title'    => '数字员工 — 关联场景',
+        'fields'   => [
+            [
+                'key'           => 'field_employee_scene',
+                'label'         => '关联场景（案例&洞察入口）',
+                'name'          => 'employee_scene',
+                'type'          => 'select',
+                'instructions'  => '选择该员工对应的案例场景；留空时按钮直接进入全部案例&洞察（不带场景参数）。场景文案由主题固定。',
+                'choices'       => [
+                    'brand-marketing' => '品牌与营销 / Brand & Marketing',
+                    'web-ecommerce'   => '网站与电商 / Web & E-commerce',
+                    'visual-design'   => '视觉设计创意 / Visual & Creative',
+                    'copy-video'      => '文案内容与视频 / Copy, Content & Video',
+                    'pr-compliance'   => '公关与合规 / PR & Compliance',
+                    'other'           => '其他 / Other',
+                ],
+                'allow_null'    => 1,
+                'return_format' => 'value',
+                'ui'            => 1,
+            ],
+        ],
+        'location' => [
+            [
+                ['param' => 'post_taxonomy', 'operator' => '==', 'value' => 'category:ai-employee'],
+            ],
+            [
+                ['param' => 'post_taxonomy', 'operator' => '==', 'value' => 'category:ai-employee-en'],
+            ],
+            [
+                ['param' => 'post_taxonomy', 'operator' => '==', 'value' => 'category:ai-employees'],
+            ],
+            [
+                ['param' => 'post_taxonomy', 'operator' => '==', 'value' => 'category:digital-employees'],
+            ],
+            [
+                ['param' => 'post_taxonomy', 'operator' => '==', 'value' => 'category:employee'],
+            ],
+            [
+                ['param' => 'post_taxonomy', 'operator' => '==', 'value' => 'category:employees'],
+            ],
+            [
+                ['param' => 'post_taxonomy', 'operator' => '==', 'value' => 'category:AI数字员工'],
+            ],
+            [
+                ['param' => 'post_taxonomy', 'operator' => '==', 'value' => 'category:数字员工'],
+            ],
+        ],
+    ]);
+
     /* ---- 9. FAQ 文章（category=faq）分组字段 ---- */
     acf_add_local_field_group([
         'key'    => 'group_faq_post',
@@ -4936,8 +5051,8 @@ add_action('acf/init', function () {
         ['name' => 'fp_cta_subtitle', 'label' => '⑦ CTA · 描述', 'type' => 'textarea', 'zh' => '与我们的团队对话，打造专属您的数字员工阵容。', 'en' => 'Speak with our team and craft a digital workforce made for you.', 'extra' => ['rows' => 2]],
         ['name' => 'fp_cta_button_label', 'label' => '⑦ CTA · 按钮文字', 'type' => 'text', 'zh' => '联系我们', 'en' => 'Contact Us'],
         ['name' => 'fp_cta_button_url', 'label' => '⑦ CTA · 按钮链接', 'type' => 'text', 'zh' => '/contact/', 'en' => '/contact/'],
-        ['name' => 'fp_cta_secondary_button_label', 'label' => '⑦ CTA · 次按钮文字', 'type' => 'text', 'zh' => '预约咨询', 'en' => 'Book Consultation'],
-        ['name' => 'fp_cta_secondary_button_url', 'label' => '⑦ CTA · 次按钮链接', 'type' => 'text', 'zh' => '/contact/', 'en' => '/contact/'],
+        ['name' => 'fp_cta_secondary_button_label', 'label' => '⑦ CTA · 次按钮文字', 'type' => 'text', 'zh' => '为什么合作聘AI', 'en' => 'Why HireAIPeople'],
+        ['name' => 'fp_cta_secondary_button_url', 'label' => '⑦ CTA · 次按钮链接', 'type' => 'text', 'zh' => '/faq/#why-hireai', 'en' => '/faq/#why-hireai'],
       ];
 
       $_front_group = hireai_make_bilingual_group('group_front_page_v375', '首页 — 全部内容（双语）', $_front_fields, [
@@ -5594,31 +5709,288 @@ require_once get_stylesheet_directory() . '/lib/faq-data.php';
 
 /* =========================================================================
  * v3.11.40 — FAQ「Why HireAIPeople?」自动入库
+ * v3.11.41 — 双语物理页定位（五级兜底）+ 远程诊断/强制植入 + 缓存清理
  *
  * 主题更新后由 init 自动把 why-hireai 分类写入 FAQ 页的 ACF repeater，
- * 不依赖 WP-CLI。只写 faq_data_categories_zh / faq_data_categories_en
- * 两个字段；原值先备份到 option，便于回滚。
+ * 不依赖 WP-CLI。按语言分别写入各自 FAQ 物理页的 faq_data_categories_zh /
+ * faq_data_categories_en；原值先备份到 option，便于回滚。
  * ========================================================================= */
+
+if (!function_exists('hireai_faq_why_hireai_template_value')) {
+    /**
+     * Return the raw page template meta, using "default" when unset.
+     *
+     * @param int $page_id Page ID.
+     * @return string
+     */
+    function hireai_faq_why_hireai_template_value($page_id) {
+        $value = get_post_meta((int) $page_id, '_wp_page_template', true);
+        $value = is_string($value) ? trim($value) : '';
+
+        return ('' !== $value) ? $value : 'default';
+    }
+}
+
+if (!function_exists('hireai_faq_why_hireai_page_is_usable')) {
+    /**
+     * Check that a candidate ID is a non-trashed page.
+     *
+     * @param int $page_id Page ID.
+     * @return bool
+     */
+    function hireai_faq_why_hireai_page_is_usable($page_id) {
+        $page = get_post((int) $page_id);
+
+        return ($page instanceof WP_Post && 'page' === $page->post_type && 'trash' !== $page->post_status);
+    }
+}
+
+if (!function_exists('hireai_faq_why_hireai_page_language')) {
+    /**
+     * Best-effort language for one physical FAQ page.
+     *
+     * @param int $page_id Page ID.
+     * @return string zh|en
+     */
+    function hireai_faq_why_hireai_page_language($page_id) {
+        if (function_exists('pll_get_post_language')) {
+            $language = (string) pll_get_post_language((int) $page_id);
+            $language = strtolower(substr($language, 0, 2));
+            if ('en' === $language || 'zh' === $language) {
+                return $language;
+            }
+        }
+
+        $slug = strtolower((string) get_post_field('post_name', (int) $page_id));
+        if ('faq-2' === $slug || 'faq-3' === $slug || 0 === strpos($slug, 'faq-en')) {
+            return 'en';
+        }
+
+        $permalink = (string) get_permalink((int) $page_id);
+        if ('' !== $permalink && preg_match('#/en(/|$)#', $permalink)) {
+            return 'en';
+        }
+
+        return 'zh';
+    }
+}
+
+if (!function_exists('hireai_faq_why_hireai_page_candidates')) {
+    /**
+     * Locate FAQ page candidates using the five ordered fallback strategies.
+     *
+     * @return array{candidates:array<int,array<string,mixed>>,attempts:array<string,int>}
+     */
+    function hireai_faq_why_hireai_page_candidates() {
+        $candidates = [];
+        $seen       = [];
+        $attempts   = [
+            'template' => 0,
+            'slug'     => 0,
+            'content'  => 0,
+            'constant' => 0,
+            'option'   => 0,
+        ];
+
+        $push = static function ($strategy, $page_id) use (&$candidates, &$seen) {
+            $page_id = (int) $page_id;
+            if ($page_id <= 0 || !hireai_faq_why_hireai_page_is_usable($page_id)) {
+                return;
+            }
+
+            $key = $strategy . ':' . $page_id;
+            if (isset($seen[$key])) {
+                return;
+            }
+            $seen[$key] = true;
+
+            $candidates[] = [
+                'strategy' => (string) $strategy,
+                'page_id'  => $page_id,
+                'slug'     => (string) get_post_field('post_name', $page_id),
+                'title'    => (string) get_post_field('post_title', $page_id),
+                'status'   => (string) get_post_field('post_status', $page_id),
+                'template' => hireai_faq_why_hireai_template_value($page_id),
+                'lang'     => hireai_faq_why_hireai_page_language($page_id),
+            ];
+        };
+
+        /* 1. Explicit page template (kept as the primary strategy). */
+        $template_pages = get_pages([
+            'post_type'   => 'page',
+            'post_status' => ['publish', 'draft', 'pending', 'private', 'future'],
+            'meta_key'    => '_wp_page_template',
+            'meta_value'  => 'page-faq.php',
+            'sort_column' => 'ID',
+            'sort_order'  => 'ASC',
+            'lang'        => '',
+        ]);
+        $template_pages = is_array($template_pages) ? $template_pages : [];
+        $attempts['template'] = count($template_pages);
+        foreach ($template_pages as $page) {
+            if ($page instanceof WP_Post) {
+                $push('template', $page->ID);
+            }
+        }
+
+        /* 2. Known slugs, including a Polylang all-language scan. */
+        $slugs      = ['faq', 'faq-en', 'faq-zh', '常见问题', 'faq-2', 'faq-3'];
+        $slug_hits  = 0;
+        foreach ($slugs as $slug) {
+            $page = get_page_by_path($slug, OBJECT, 'page');
+            if ($page instanceof WP_Post) {
+                $push('slug:' . $slug, $page->ID);
+                $slug_hits++;
+            }
+        }
+
+        $all_pages = get_pages([
+            'post_type'   => 'page',
+            'post_status' => ['publish', 'draft', 'pending', 'private', 'future'],
+            'sort_column' => 'ID',
+            'sort_order'  => 'ASC',
+            'lang'        => '',
+        ]);
+        $all_pages = is_array($all_pages) ? $all_pages : [];
+        foreach ($all_pages as $page) {
+            if (!($page instanceof WP_Post)) {
+                continue;
+            }
+            $name    = (string) $page->post_name;
+            $decoded = urldecode($name);
+            $uri     = trim((string) get_page_uri($page), '/');
+            $uri     = ('' !== $uri) ? basename($uri) : '';
+            if (in_array($name, $slugs, true) || in_array($decoded, $slugs, true) || in_array($uri, $slugs, true)) {
+                $before = count($candidates);
+                $push('slug:scan', $page->ID);
+                if (count($candidates) > $before) {
+                    $slug_hits++;
+                }
+            }
+        }
+        $attempts['slug'] = $slug_hits;
+
+        /* 3. FAQ marker in page content. */
+        global $wpdb;
+        $like        = '%' . $wpdb->esc_like('hireai_faq') . '%';
+        $content_ids = $wpdb->get_col($wpdb->prepare(
+            "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_status NOT IN ('trash','auto-draft') AND post_content LIKE %s ORDER BY ID ASC LIMIT 20",
+            'page',
+            $like
+        ));
+        $content_ids = is_array($content_ids) ? $content_ids : [];
+        $attempts['content'] = count($content_ids);
+        foreach ($content_ids as $content_id) {
+            $push('content', $content_id);
+        }
+
+        /* 4. Explicit constant or option override. */
+        if (defined('HIREAI_FAQ_PAGE_ID')) {
+            $push('constant:HIREAI_FAQ_PAGE_ID', (int) constant('HIREAI_FAQ_PAGE_ID'));
+            $attempts['constant'] = 1;
+        }
+
+        $option_page_id = (int) get_option('hireai_faq_page_id', 0);
+        if ($option_page_id > 0) {
+            $push('option:hireai_faq_page_id', $option_page_id);
+            $attempts['option'] = 1;
+        }
+
+        return [
+            'candidates' => $candidates,
+            'attempts'   => $attempts,
+        ];
+    }
+}
+
+if (!function_exists('hireai_faq_why_hireai_locate_page')) {
+    /**
+     * Return the first usable candidate plus the full lookup trace.
+     *
+     * @return array{page_id:int,strategy:string,candidate:array<string,mixed>|null,lookup:array<string,mixed>}
+     */
+    function hireai_faq_why_hireai_locate_page() {
+        $lookup = hireai_faq_why_hireai_page_candidates();
+
+        foreach ($lookup['candidates'] as $candidate) {
+            if (hireai_faq_why_hireai_page_is_usable($candidate['page_id'])) {
+                return [
+                    'page_id'   => (int) $candidate['page_id'],
+                    'strategy'  => (string) $candidate['strategy'],
+                    'candidate' => $candidate,
+                    'lookup'    => $lookup,
+                ];
+            }
+        }
+
+        return [
+            'page_id'   => 0,
+            'strategy'  => '',
+            'candidate' => null,
+            'lookup'    => $lookup,
+        ];
+    }
+}
+
+if (!function_exists('hireai_faq_why_hireai_language_pages')) {
+    /**
+     * Pick one target page per language. If only one physical page exists,
+     * both languages fall back to it (the pre-v3.11.41 behaviour).
+     *
+     * @param array<string,mixed>|null $located Optional locate_page() result.
+     * @return array{zh:int,en:int}
+     */
+    function hireai_faq_why_hireai_language_pages($located = null) {
+        if (!is_array($located)) {
+            $located = hireai_faq_why_hireai_locate_page();
+        }
+
+        $targets = ['zh' => 0, 'en' => 0];
+        $primary = (int) ($located['page_id'] ?? 0);
+        $lookup  = is_array($located['lookup'] ?? null) ? $located['lookup'] : [];
+
+        foreach ((array) ($lookup['candidates'] ?? []) as $candidate) {
+            $language = (string) ($candidate['lang'] ?? '');
+            if (!isset($targets[$language]) || $targets[$language] > 0) {
+                continue;
+            }
+            $targets[$language] = (int) ($candidate['page_id'] ?? 0);
+        }
+
+        foreach (['zh', 'en'] as $language) {
+            if ($targets[$language] <= 0) {
+                $targets[$language] = $primary;
+            }
+        }
+
+        return $targets;
+    }
+}
 
 if (!function_exists('hireai_faq_why_hireai_find_page_id')) {
     /**
-     * Locate the first page using the FAQ template.
+     * Locate the primary FAQ page using five ordered fallback strategies.
      *
      * @return int
      */
     function hireai_faq_why_hireai_find_page_id() {
-        $pages = get_pages([
-            'meta_key'   => '_wp_page_template',
-            'meta_value' => 'page-faq.php',
-            'number'     => 1,
-            'lang'       => '',
-        ]);
+        $located = hireai_faq_why_hireai_locate_page();
 
-        if (empty($pages) || !($pages[0] instanceof WP_Post)) {
-            return 0;
+        if ($located['page_id'] > 0) {
+            return (int) $located['page_id'];
         }
 
-        return (int) $pages[0]->ID;
+        $attempts = (array) ($located['lookup']['attempts'] ?? []);
+        error_log(sprintf(
+            '[hireai faq why seed] page lookup failed; attempts: template=%d slug=%d content=%d constant=%d option=%d',
+            (int) ($attempts['template'] ?? 0),
+            (int) ($attempts['slug'] ?? 0),
+            (int) ($attempts['content'] ?? 0),
+            (int) ($attempts['constant'] ?? 0),
+            (int) ($attempts['option'] ?? 0)
+        ));
+
+        return 0;
     }
 }
 
@@ -5710,30 +6082,370 @@ if (!function_exists('hireai_faq_why_hireai_backup_once')) {
     /**
      * Store the pre-migration repeater values once for rollback.
      *
+     * v3.11.41 adds an optional per-page map so bilingual physical pages are
+     * backed up separately. The legacy top-level "page_id"/"fields" keys are
+     * kept so the existing restore helper still works.
+     *
      * @param int   $page_id FAQ page ID.
      * @param mixed $zh_original Original zh repeater value.
      * @param mixed $en_original Original en repeater value.
+     * @param array $extra_pages Optional page_id => ['faq_data_categories_zh'=>..., 'faq_data_categories_en'=>...].
      * @return void
      */
     function hireai_faq_why_hireai_backup_once($page_id, $zh_original, $en_original) {
-        if (false !== get_option('hireai_faq_why_seed_backup_v1', false)) {
-            return;
+        $args        = func_get_args();
+        $extra_pages = isset($args[3]) && is_array($args[3]) ? $args[3] : [];
+        $existing    = get_option('hireai_faq_why_seed_backup_v1', false);
+        $backup   = false !== $existing ? json_decode((string) $existing, true) : null;
+
+        if (!is_array($backup)) {
+            $backup = [
+                'created_at' => time(),
+                'page_id'    => (int) $page_id,
+                'fields'     => [
+                    'faq_data_categories_zh' => is_array($zh_original) ? $zh_original : [],
+                    'faq_data_categories_en' => is_array($en_original) ? $en_original : [],
+                ],
+            ];
         }
 
-        $backup = [
-            'created_at' => time(),
-            'page_id'    => (int) $page_id,
-            'fields'     => [
-                'faq_data_categories_zh' => is_array($zh_original) ? $zh_original : [],
-                'faq_data_categories_en' => is_array($en_original) ? $en_original : [],
-            ],
-        ];
+        if (!isset($backup['pages']) || !is_array($backup['pages'])) {
+            $backup['pages'] = [];
+        }
+
+        $page_key = (string) (int) $page_id;
+        if (!isset($backup['pages'][$page_key])) {
+            $backup['pages'][$page_key] = [
+                'fields' => [
+                    'faq_data_categories_zh' => is_array($zh_original) ? $zh_original : [],
+                    'faq_data_categories_en' => is_array($en_original) ? $en_original : [],
+                ],
+            ];
+        }
+
+        foreach ((array) $extra_pages as $extra_id => $extra_fields) {
+            $extra_id = (int) $extra_id;
+            if ($extra_id <= 0 || isset($backup['pages'][(string) $extra_id])) {
+                continue;
+            }
+            $backup['pages'][(string) $extra_id] = [
+                'fields' => [
+                    'faq_data_categories_zh' => is_array($extra_fields['faq_data_categories_zh'] ?? null)
+                        ? $extra_fields['faq_data_categories_zh']
+                        : [],
+                    'faq_data_categories_en' => is_array($extra_fields['faq_data_categories_en'] ?? null)
+                        ? $extra_fields['faq_data_categories_en']
+                        : [],
+                ],
+            ];
+        }
 
         update_option(
             'hireai_faq_why_seed_backup_v1',
             wp_json_encode($backup, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             false
         );
+    }
+}
+
+if (!function_exists('hireai_faq_why_hireai_language_status')) {
+    /**
+     * Inspect one language repeater on one page.
+     *
+     * @param int    $page_id Page ID.
+     * @param string $lang zh|en
+     * @return array<string,mixed>
+     */
+    function hireai_faq_why_hireai_language_status($page_id, $lang) {
+        $lang  = ('en' === $lang) ? 'en' : 'zh';
+        $field = ('en' === $lang) ? 'faq_data_categories_en' : 'faq_data_categories_zh';
+        $rows  = (($page_id > 0) && function_exists('get_field')) ? get_field($field, (int) $page_id) : null;
+        $rows  = is_array($rows) ? array_values($rows) : [];
+        $keys  = [];
+        $index = null;
+
+        foreach ($rows as $row_index => $row) {
+            $key    = is_array($row) && isset($row['category_key']) ? trim((string) $row['category_key']) : '';
+            $keys[] = $key;
+            if ('why-hireai' === $key && null === $index) {
+                $index = (int) $row_index;
+            }
+        }
+
+        return [
+            'page_id'    => (int) $page_id,
+            'field'      => $field,
+            'rows'       => count($rows),
+            'keys'       => $keys,
+            'has_why'    => (null !== $index),
+            'why_index'  => $index,
+            'at_index_0' => (0 === $index),
+        ];
+    }
+}
+
+if (!function_exists('hireai_faq_why_hireai_purge_cache')) {
+    /**
+     * Purge LiteSpeed (when present) and the WP object cache after a write.
+     *
+     * @return array{litespeed:bool,wp_cache:bool}
+     */
+    function hireai_faq_why_hireai_purge_cache() {
+        $result = ['litespeed' => false, 'wp_cache' => false];
+
+        if (class_exists('LiteSpeed_Cache_API') && method_exists('LiteSpeed_Cache_API', 'purge_all')) {
+            LiteSpeed_Cache_API::purge_all();
+            $result['litespeed'] = true;
+        } elseif (class_exists('\LiteSpeed\Purge') && method_exists('\LiteSpeed\Purge', 'purge_all')) {
+            \LiteSpeed\Purge::purge_all('hireai faq why seed v3.11.41');
+            $result['litespeed'] = true;
+        } elseif (has_action('litespeed_purge_all')) {
+            do_action('litespeed_purge_all');
+            $result['litespeed'] = true;
+        }
+
+        if (function_exists('wp_cache_flush')) {
+            wp_cache_flush();
+            $result['wp_cache'] = true;
+        }
+
+        return $result;
+    }
+}
+
+if (!function_exists('hireai_faq_why_hireai_execute_seed')) {
+    /**
+     * Execute the seed without option/transient guards and return diagnostics.
+     *
+     * v3.11.41 writes each language to its own physical FAQ page when Polylang
+     * exposes separate zh/en pages. A single-page site still writes both fields
+     * to the same page.
+     *
+     * @param string $context auto|force
+     * @return array<string,mixed>
+     */
+    function hireai_faq_why_hireai_execute_seed($context = 'auto') {
+        $result = [
+            'context'  => (string) $context,
+            'status'   => 'error',
+            'message'  => '',
+            'page_id'  => 0,
+            'strategy' => '',
+            'targets'  => ['zh' => 0, 'en' => 0],
+            'before'   => ['zh' => 0, 'en' => 0],
+            'after'    => ['zh' => 0, 'en' => 0],
+            'written'  => [],
+            'cache'    => ['litespeed' => false, 'wp_cache' => false],
+            'lookup'   => null,
+        ];
+
+        $located                = hireai_faq_why_hireai_locate_page();
+        $result['page_id']      = (int) $located['page_id'];
+        $result['strategy']     = (string) $located['strategy'];
+        $result['lookup']       = $located['lookup'];
+        $result['targets']      = hireai_faq_why_hireai_language_pages($located);
+
+        if (
+            !function_exists('get_field')
+            || !function_exists('update_field')
+            || !function_exists('hireai_faq_why_hireai_category_row')
+        ) {
+            $result['status']  = 'skipped';
+            $result['message'] = 'ACF or canonical payload unavailable';
+            return $result;
+        }
+
+        if ($result['page_id'] <= 0) {
+            $result['status']  = 'skipped';
+            $result['message'] = 'FAQ page not found by any strategy';
+            return $result;
+        }
+
+        $target_pages = array_values(array_unique(array_filter(array_map('intval', $result['targets']))));
+        if (empty($target_pages)) {
+            $result['status']  = 'skipped';
+            $result['message'] = 'No usable FAQ target page';
+            return $result;
+        }
+
+        $originals = [];
+        foreach ($target_pages as $target_page_id) {
+            $originals[$target_page_id] = [
+                'faq_data_categories_zh' => get_field('faq_data_categories_zh', $target_page_id),
+                'faq_data_categories_en' => get_field('faq_data_categories_en', $target_page_id),
+            ];
+        }
+
+        $plans = [];
+        foreach (['zh', 'en'] as $lang) {
+            $target_page_id = (int) ($result['targets'][$lang] ?? 0);
+            $field_name     = ('en' === $lang) ? 'faq_data_categories_en' : 'faq_data_categories_zh';
+            $rows           = $originals[$target_page_id][$field_name] ?? [];
+            $rows           = is_array($rows) ? array_values($rows) : [];
+            $plan           = hireai_faq_why_hireai_prepare_rows($rows, $lang);
+            $plan['page_id'] = $target_page_id;
+            $plan['field']   = $field_name;
+            $plans[$lang]    = $plan;
+            $result['before'][$lang] = count($rows);
+        }
+
+        if (!$plans['zh']['changed'] && !$plans['en']['changed']) {
+            foreach ($plans as $lang => $plan) {
+                $result['written'][] = [
+                    'lang'     => $lang,
+                    'page_id'  => (int) $plan['page_id'],
+                    'field'    => (string) $plan['field'],
+                    'action'   => 'present',
+                    'changed'  => false,
+                    'written'  => false,
+                    'verified' => true,
+                    'before'   => (int) $result['before'][$lang],
+                    'after'    => (int) $result['before'][$lang],
+                    'entries'  => 0,
+                ];
+            }
+            $result['after']   = $result['before'];
+            $result['status']  = 'already_present';
+            $result['message'] = 'why-hireai already present in both languages';
+
+            update_option('hireai_faq_why_seed_v1', time(), false);
+            delete_transient('hireai_faq_why_seed_cooldown');
+            $result['cache'] = hireai_faq_why_hireai_purge_cache();
+
+            return $result;
+        }
+
+        $backup_page_id = $target_pages[0];
+        $extra_pages    = [];
+        foreach ($target_pages as $target_page_id) {
+            if ($target_page_id !== $backup_page_id) {
+                $extra_pages[$target_page_id] = $originals[$target_page_id];
+            }
+        }
+        hireai_faq_why_hireai_backup_once(
+            $backup_page_id,
+            $originals[$backup_page_id]['faq_data_categories_zh'] ?? [],
+            $originals[$backup_page_id]['faq_data_categories_en'] ?? [],
+            $extra_pages
+        );
+
+        try {
+            foreach ($plans as $lang => $plan) {
+                $target_page_id = (int) $plan['page_id'];
+                $field_name     = (string) $plan['field'];
+                $record         = [
+                    'lang'     => $lang,
+                    'page_id'  => $target_page_id,
+                    'field'    => $field_name,
+                    'action'   => (string) $plan['action'],
+                    'changed'  => (bool) $plan['changed'],
+                    'written'  => false,
+                    'verified' => true,
+                    'before'   => (int) $result['before'][$lang],
+                    'after'    => (int) $result['before'][$lang],
+                    'entries'  => 0,
+                ];
+
+                if (!$plan['changed']) {
+                    $result['written'][] = $record;
+                    continue;
+                }
+
+                $field_key = ('en' === $lang) ? 'field_faq_data_categories_en' : 'field_faq_data_categories_zh';
+                $updated   = update_field($field_key, $plan['rows'], $target_page_id);
+                if (false === $updated) {
+                    $updated = update_field($field_name, $plan['rows'], $target_page_id);
+                }
+
+                if (function_exists('acf_flush_value_cache')) {
+                    acf_flush_value_cache($target_page_id, $field_name);
+                }
+                if (function_exists('clean_post_cache')) {
+                    clean_post_cache($target_page_id);
+                }
+
+                $saved = get_field($field_name, $target_page_id);
+                if (!hireai_faq_why_hireai_row_is_first($saved, $lang)) {
+                    throw new RuntimeException(sprintf(
+                        'verification failed for %s on page %d',
+                        $field_name,
+                        $target_page_id
+                    ));
+                }
+
+                $record['written']  = true;
+                $record['verified'] = true;
+                $record['after']    = is_array($saved) ? count($saved) : 0;
+                $record['entries']  = count($plan['rows'][0]['faq_entries'] ?? []);
+                $result['written'][] = $record;
+            }
+
+            $zh_status = hireai_faq_why_hireai_language_status($result['targets']['zh'], 'zh');
+            $en_status = hireai_faq_why_hireai_language_status($result['targets']['en'], 'en');
+            $result['after'] = [
+                'zh' => (int) $zh_status['rows'],
+                'en' => (int) $en_status['rows'],
+            ];
+
+            $fully_seeded = !empty($zh_status['at_index_0']) && !empty($en_status['at_index_0']);
+            if (!$fully_seeded) {
+                throw new RuntimeException(sprintf(
+                    'post-write verification failed (zh=%s en=%s)',
+                    !empty($zh_status['at_index_0']) ? 'ok' : 'missing',
+                    !empty($en_status['at_index_0']) ? 'ok' : 'missing'
+                ));
+            }
+
+            update_option('hireai_faq_why_seed_v1', time(), false);
+            delete_transient('hireai_faq_why_seed_cooldown');
+            $result['cache']   = hireai_faq_why_hireai_purge_cache();
+            $result['status']  = 'complete';
+            $result['message'] = sprintf(
+                'why-hireai seeded on zh page %d and en page %d',
+                (int) $result['targets']['zh'],
+                (int) $result['targets']['en']
+            );
+        } catch (Throwable $error) {
+            $zh_status = hireai_faq_why_hireai_language_status($result['targets']['zh'], 'zh');
+            $en_status = hireai_faq_why_hireai_language_status($result['targets']['en'], 'en');
+            $result['after'] = [
+                'zh' => (int) $zh_status['rows'],
+                'en' => (int) $en_status['rows'],
+            ];
+            $result['status']  = 'error';
+            $result['message'] = $error->getMessage();
+        }
+
+        return $result;
+    }
+}
+
+if (!function_exists('hireai_faq_why_hireai_seed_suggestion')) {
+    /**
+     * One-line next-step hint for the remote diagnostic.
+     *
+     * @param array<string,mixed> $result execute_seed() result.
+     * @return string
+     */
+    function hireai_faq_why_hireai_seed_suggestion($result = []) {
+        if (!function_exists('get_field') || !function_exists('update_field')) {
+            return 'ACF 未就绪：先启用 ACF 并打开一次后台，再重新执行 force。';
+        }
+
+        $page_id = (int) ($result['page_id'] ?? 0);
+        if ($page_id <= 0) {
+            return '未找到 FAQ 页面：在 wp-config.php 定义 HIREAI_FAQ_PAGE_ID，或写入 option hireai_faq_page_id 后重试。';
+        }
+
+        $targets = is_array($result['targets'] ?? null) ? $result['targets'] : ['zh' => $page_id, 'en' => $page_id];
+        $zh      = hireai_faq_why_hireai_language_status((int) ($targets['zh'] ?? 0), 'zh');
+        $en      = hireai_faq_why_hireai_language_status((int) ($targets['en'] ?? 0), 'en');
+
+        if (!empty($zh['at_index_0']) && !empty($en['at_index_0'])) {
+            return '中英两种语言均已植入：可回 FAQ 页面 ACF 中微调；需要覆盖为 canonical 内容时再执行 force。';
+        }
+
+        return '页面已找到但数据仍缺失：执行 force 重新植入；若仍失败，检查 ACF 字段组是否启用及 _wp_page_template。';
     }
 }
 
@@ -5752,80 +6464,43 @@ if (!function_exists('hireai_faq_why_hireai_maybe_seed')) {
             return;
         }
 
-        if (
-            !function_exists('get_field')
-            || !function_exists('update_field')
-            || !function_exists('hireai_faq_why_hireai_category_row')
-        ) {
-            set_transient('hireai_faq_why_seed_cooldown', 1, HOUR_IN_SECONDS);
-            error_log('[hireai faq why seed] skipped: ACF or canonical payload unavailable');
-            return;
-        }
+        $result = hireai_faq_why_hireai_execute_seed('auto');
 
-        $page_id = hireai_faq_why_hireai_find_page_id();
-        if (!$page_id) {
-            set_transient('hireai_faq_why_seed_cooldown', 1, HOUR_IN_SECONDS);
-            error_log('[hireai faq why seed] skipped: no page using page-faq.php');
-            return;
-        }
-
-        try {
-            $zh_original = get_field('faq_data_categories_zh', $page_id);
-            $en_original = get_field('faq_data_categories_en', $page_id);
-            $zh_plan     = hireai_faq_why_hireai_prepare_rows($zh_original, 'zh');
-            $en_plan     = hireai_faq_why_hireai_prepare_rows($en_original, 'en');
-
-            if (!$zh_plan['changed'] && !$en_plan['changed']) {
+        if (in_array($result['status'], ['complete', 'already_present'], true)) {
+            if (!get_option('hireai_faq_why_seed_v1')) {
                 update_option('hireai_faq_why_seed_v1', time(), false);
-                delete_transient('hireai_faq_why_seed_cooldown');
-                error_log(sprintf('[hireai faq why seed] already present page=%d', $page_id));
-                return;
             }
-
-            hireai_faq_why_hireai_backup_once($page_id, $zh_original, $en_original);
-
-            $written = [];
-
-            foreach (['zh' => $zh_plan, 'en' => $en_plan] as $lang => $plan) {
-                if (!$plan['changed']) {
-                    continue;
-                }
-
-                $field_name = ('en' === $lang) ? 'faq_data_categories_en' : 'faq_data_categories_zh';
-                update_field($field_name, $plan['rows'], $page_id);
-
-                if (function_exists('acf_flush_value_cache')) {
-                    acf_flush_value_cache($page_id, $field_name);
-                }
-
-                $saved = get_field($field_name, $page_id);
-                if (!hireai_faq_why_hireai_row_is_first($saved, $lang)) {
-                    throw new RuntimeException(sprintf('verification failed for %s', $field_name));
-                }
-
-                $written[] = sprintf(
-                    '%s:%s(+%d qa)',
-                    $lang,
-                    $plan['action'],
-                    count($plan['rows'][0]['faq_entries'] ?? [])
-                );
-            }
-
-            update_option('hireai_faq_why_seed_v1', time(), false);
             delete_transient('hireai_faq_why_seed_cooldown');
             error_log(sprintf(
-                '[hireai faq why seed] complete page=%d categories=%s',
-                $page_id,
-                implode(',', $written)
+                '[hireai faq why seed] %s primary=%d zh_page=%d en_page=%d categories=%s',
+                $result['status'],
+                (int) $result['page_id'],
+                (int) $result['targets']['zh'],
+                (int) $result['targets']['en'],
+                implode(',', array_map(static function ($record) {
+                    return sprintf(
+                        '%s:%s(page=%d,+%d)',
+                        $record['lang'],
+                        $record['action'],
+                        $record['page_id'],
+                        (int) $record['entries']
+                    );
+                }, $result['written']))
             ));
-        } catch (Throwable $error) {
-            set_transient('hireai_faq_why_seed_cooldown', 1, HOUR_IN_SECONDS);
-            error_log(sprintf(
-                '[hireai faq why seed] failed page=%d %s',
-                $page_id,
-                $error->getMessage()
-            ));
+            return;
         }
+
+        set_transient('hireai_faq_why_seed_cooldown', 1, HOUR_IN_SECONDS);
+        error_log(sprintf(
+            '[hireai faq why seed] %s: %s (attempts: template=%d slug=%d content=%d constant=%d option=%d)',
+            $result['status'],
+            $result['message'],
+            (int) ($result['lookup']['attempts']['template'] ?? 0),
+            (int) ($result['lookup']['attempts']['slug'] ?? 0),
+            (int) ($result['lookup']['attempts']['content'] ?? 0),
+            (int) ($result['lookup']['attempts']['constant'] ?? 0),
+            (int) ($result['lookup']['attempts']['option'] ?? 0)
+        ));
     }
 }
 add_action('init', 'hireai_faq_why_hireai_maybe_seed', 20);
@@ -5883,6 +6558,229 @@ if (!function_exists('hireai_faq_why_hireai_restore_backup')) {
     }
 }
 
+if (!function_exists('hireai_faq_why_hireai_debug_text')) {
+    /**
+     * Plain-text diagnostic payload for ?hireai_faq_seed=debug.
+     *
+     * @return string
+     */
+    function hireai_faq_why_hireai_debug_text() {
+        $theme   = wp_get_theme();
+        $located = hireai_faq_why_hireai_locate_page();
+        $targets = hireai_faq_why_hireai_language_pages($located);
+        $lookup  = (array) ($located['lookup'] ?? []);
+        $lines   = [];
+
+        $lines[] = 'HireAIPeople FAQ seed diagnostic';
+        $lines[] = 'Generated (UTC): ' . gmdate('Y-m-d H:i:s');
+        $lines[] = 'Theme version: ' . (string) $theme->get('Version');
+        $lines[] = '';
+        $lines[] = 'Page candidates (ordered by strategy):';
+
+        if (empty($lookup['candidates'])) {
+            $lines[] = '  (none)';
+        } else {
+            foreach ($lookup['candidates'] as $index => $candidate) {
+                $lines[] = sprintf(
+                    '  [%d] strategy=%s page_id=%d slug=%s template=%s status=%s lang=%s title=%s',
+                    $index,
+                    (string) ($candidate['strategy'] ?? ''),
+                    (int) ($candidate['page_id'] ?? 0),
+                    (string) ($candidate['slug'] ?? ''),
+                    (string) ($candidate['template'] ?? 'default'),
+                    (string) ($candidate['status'] ?? ''),
+                    (string) ($candidate['lang'] ?? ''),
+                    (string) ($candidate['title'] ?? '')
+                );
+            }
+        }
+
+        $attempts = (array) ($lookup['attempts'] ?? []);
+        $lines[] = sprintf(
+            'Attempt counts: template=%d slug=%d content=%d constant=%d option=%d',
+            (int) ($attempts['template'] ?? 0),
+            (int) ($attempts['slug'] ?? 0),
+            (int) ($attempts['content'] ?? 0),
+            (int) ($attempts['constant'] ?? 0),
+            (int) ($attempts['option'] ?? 0)
+        );
+        $lines[] = 'Selected primary page: ' . ((int) $located['page_id'] > 0
+            ? sprintf('%d (strategy=%s)', (int) $located['page_id'], (string) $located['strategy'])
+            : '(none)');
+        $lines[] = sprintf('Language targets: zh=%d en=%d', (int) $targets['zh'], (int) $targets['en']);
+        $lines[] = '';
+
+        $seed_option = get_option('hireai_faq_why_seed_v1', false);
+        $lines[] = 'Option hireai_faq_why_seed_v1: ' . (false === $seed_option ? '(missing)' : (string) $seed_option);
+        if (is_numeric($seed_option)) {
+            $lines[] = '  as UTC date: ' . gmdate('Y-m-d H:i:s', (int) $seed_option);
+        }
+
+        $cooldown         = get_transient('hireai_faq_why_seed_cooldown');
+        $cooldown_timeout = (int) get_option('_transient_timeout_hireai_faq_why_seed_cooldown', 0);
+        $lines[] = 'Transient hireai_faq_why_seed_cooldown: ' . (false === $cooldown ? 'inactive' : 'active');
+        if ($cooldown_timeout > 0) {
+            $lines[] = '  expires (UTC): ' . gmdate('Y-m-d H:i:s', $cooldown_timeout);
+        }
+
+        $lines[] = sprintf(
+            'ACF: class=%s get_field=%s update_field=%s acf_init_fired=%s',
+            class_exists('ACF') ? 'yes' : 'no',
+            function_exists('get_field') ? 'yes' : 'no',
+            function_exists('update_field') ? 'yes' : 'no',
+            did_action('acf/init') ? 'yes' : 'no'
+        );
+        $lines[] = '';
+
+        foreach (['zh', 'en'] as $lang) {
+            $status = hireai_faq_why_hireai_language_status((int) ($targets[$lang] ?? 0), $lang);
+            $lines[] = sprintf(
+                '%s target: page_id=%d field=%s rows=%d has_why_hireai=%s at_index_0=%s',
+                $lang,
+                (int) $status['page_id'],
+                (string) $status['field'],
+                (int) $status['rows'],
+                !empty($status['has_why']) ? 'yes' : 'no',
+                !empty($status['at_index_0']) ? 'yes' : 'no'
+            );
+
+            $key_parts = [];
+            foreach ((array) $status['keys'] as $key_index => $key) {
+                $key_parts[] = $key_index . ':' . ('' !== $key ? $key : '(empty)');
+            }
+            $lines[] = '  category_key list: ' . (empty($key_parts) ? '(none)' : implode(', ', $key_parts));
+        }
+
+        $lines[] = '';
+        $lines[] = 'Next step: ' . hireai_faq_why_hireai_seed_suggestion([
+            'page_id' => (int) $located['page_id'],
+            'targets' => $targets,
+        ]);
+
+        return implode("\n", $lines) . "\n";
+    }
+}
+
+if (!function_exists('hireai_faq_why_hireai_force_text')) {
+    /**
+     * Plain-text result payload for ?hireai_faq_seed=force.
+     *
+     * @param array<string,mixed> $result Seed execution result.
+     * @param mixed               $previous_option Previous seed option.
+     * @param mixed               $previous_cooldown Previous cooldown transient.
+     * @return string
+     */
+    function hireai_faq_why_hireai_force_text($result, $previous_option, $previous_cooldown) {
+        $theme = wp_get_theme();
+        $lines = [];
+
+        $lines[] = 'HireAIPeople FAQ seed FORCE';
+        $lines[] = 'Generated (UTC): ' . gmdate('Y-m-d H:i:s');
+        $lines[] = 'Theme version: ' . (string) $theme->get('Version');
+        $lines[] = '';
+        $lines[] = 'Cleanup order:';
+        $lines[] = '  1. delete_option(hireai_faq_why_seed_v1); previous=' . (false === $previous_option ? '(missing)' : (string) $previous_option);
+        $lines[] = '  2. delete_transient(hireai_faq_why_seed_cooldown); previous=' . (false === $previous_cooldown ? '(missing)' : (string) $previous_cooldown);
+        $lines[] = '  3. execute seed';
+        $lines[] = '  4. seed writes option on complete/already_present';
+        $lines[] = '';
+        $lines[] = sprintf(
+            'Page: primary=%d strategy=%s zh_target=%d en_target=%d',
+            (int) ($result['page_id'] ?? 0),
+            (string) ($result['strategy'] ?? ''),
+            (int) ($result['targets']['zh'] ?? 0),
+            (int) ($result['targets']['en'] ?? 0)
+        );
+        $lines[] = sprintf(
+            'Rows before: zh=%d en=%d',
+            (int) ($result['before']['zh'] ?? 0),
+            (int) ($result['before']['en'] ?? 0)
+        );
+        $lines[] = 'Status: ' . (string) ($result['status'] ?? 'error');
+        $lines[] = 'Message: ' . (string) ($result['message'] ?? '');
+
+        if (!empty($result['written'])) {
+            $lines[] = 'Written records:';
+            foreach ($result['written'] as $record) {
+                $lines[] = sprintf(
+                    '  %s page_id=%d field=%s action=%s changed=%s written=%s before=%d after=%d entries=%d verified=%s',
+                    (string) ($record['lang'] ?? ''),
+                    (int) ($record['page_id'] ?? 0),
+                    (string) ($record['field'] ?? ''),
+                    (string) ($record['action'] ?? ''),
+                    !empty($record['changed']) ? 'yes' : 'no',
+                    !empty($record['written']) ? 'yes' : 'no',
+                    (int) ($record['before'] ?? 0),
+                    (int) ($record['after'] ?? 0),
+                    (int) ($record['entries'] ?? 0),
+                    !empty($record['verified']) ? 'yes' : 'no'
+                );
+            }
+        }
+
+        $lines[] = sprintf(
+            'Rows after: zh=%d en=%d',
+            (int) ($result['after']['zh'] ?? 0),
+            (int) ($result['after']['en'] ?? 0)
+        );
+        $final_option = get_option('hireai_faq_why_seed_v1', false);
+        $lines[] = 'Final option hireai_faq_why_seed_v1: ' . (false === $final_option ? '(missing)' : (string) $final_option);
+        $lines[] = sprintf(
+            'Cache: litespeed=%s wp_cache_flush=%s',
+            !empty($result['cache']['litespeed']) ? 'yes' : 'no',
+            !empty($result['cache']['wp_cache']) ? 'yes' : 'no'
+        );
+        $lines[] = '';
+        $lines[] = 'Next step: ' . hireai_faq_why_hireai_seed_suggestion($result);
+
+        return implode("\n", $lines) . "\n";
+    }
+}
+
+if (!function_exists('hireai_faq_why_hireai_handle_seed_request')) {
+    /**
+     * Admin-only remote diagnostic and force-seed endpoint.
+     *
+     * URLs:
+     *   /wp-admin/?hireai_faq_seed=debug
+     *   /wp-admin/?hireai_faq_seed=force
+     *
+     * @return void
+     */
+    function hireai_faq_why_hireai_handle_seed_request() {
+        if (!isset($_GET['hireai_faq_seed'])) {
+            return;
+        }
+
+        if (!current_user_can('manage_options')) {
+            wp_die('forbidden');
+        }
+
+        $mode = sanitize_key(wp_unslash($_GET['hireai_faq_seed']));
+        if (!in_array($mode, ['debug', 'force'], true)) {
+            return;
+        }
+
+        nocache_headers();
+        header('Content-Type: text/plain; charset=utf-8');
+
+        if ('debug' === $mode) {
+            echo hireai_faq_why_hireai_debug_text();
+            exit;
+        }
+
+        $previous_option   = get_option('hireai_faq_why_seed_v1', false);
+        $previous_cooldown = get_transient('hireai_faq_why_seed_cooldown');
+        delete_option('hireai_faq_why_seed_v1');
+        delete_transient('hireai_faq_why_seed_cooldown');
+
+        $result = hireai_faq_why_hireai_execute_seed('force');
+        echo hireai_faq_why_hireai_force_text($result, $previous_option, $previous_cooldown);
+        exit;
+    }
+}
+add_action('admin_init', 'hireai_faq_why_hireai_handle_seed_request', 5);
+
 if (!function_exists('hireai_faq_why_hireai_handle_notice_dismiss')) {
     /**
      * Persist the one-time admin notice dismissal.
@@ -5912,7 +6810,8 @@ add_action('admin_init', 'hireai_faq_why_hireai_handle_notice_dismiss');
 
 if (!function_exists('hireai_faq_why_hireai_admin_notice')) {
     /**
-     * Show the post-migration hint until an admin dismisses it.
+     * Warn until why-hireai is present in both languages; then show a
+     * dismissible success hint.
      *
      * @return void
      */
@@ -5921,8 +6820,21 @@ if (!function_exists('hireai_faq_why_hireai_admin_notice')) {
             return;
         }
 
-        $seeded_at = get_option('hireai_faq_why_seed_v1');
-        if (!$seeded_at || 'rolled_back' === $seeded_at) {
+        $located  = hireai_faq_why_hireai_locate_page();
+        $targets  = hireai_faq_why_hireai_language_pages($located);
+        $zh       = hireai_faq_why_hireai_language_status((int) $targets['zh'], 'zh');
+        $en       = hireai_faq_why_hireai_language_status((int) $targets['en'], 'en');
+        $fully    = !empty($zh['at_index_0']) && !empty($en['at_index_0']);
+        $debug    = add_query_arg('hireai_faq_seed', 'debug', admin_url());
+        $force    = add_query_arg('hireai_faq_seed', 'force', admin_url());
+
+        if (!$fully) {
+            $zh_state = !empty($zh['has_why']) ? '已有但未置顶' : '缺失';
+            $en_state = !empty($en['has_why']) ? '已有但未置顶' : '缺失';
+            echo '<div class="notice notice-warning"><p><strong>聘AI：</strong>FAQ 新板块「Why HireAIPeople?」尚未植入（中文：'
+                . esc_html($zh_state) . '；英文：' . esc_html($en_state) . '）。</p>'
+                . '<p><a class="button button-secondary" href="' . esc_url($debug) . '">诊断</a> '
+                . '<a class="button button-primary" href="' . esc_url($force) . '">点此诊断并植入</a></p></div>';
             return;
         }
 
@@ -5930,7 +6842,7 @@ if (!function_exists('hireai_faq_why_hireai_admin_notice')) {
             return;
         }
 
-        $page_id  = hireai_faq_why_hireai_find_page_id();
+        $page_id  = (int) $located['page_id'];
         $edit_url = $page_id ? get_edit_post_link($page_id, 'url') : '';
         $edit_url = $edit_url ? $edit_url : admin_url('edit.php?post_type=page');
         $dismiss  = wp_nonce_url(
@@ -5938,7 +6850,7 @@ if (!function_exists('hireai_faq_why_hireai_admin_notice')) {
             'hireai_faq_why_dismiss_notice'
         );
 
-        echo '<div class="notice notice-success"><p><strong>聘AI：</strong>已自动导入 FAQ「Why HireAIPeople?」板块，可在 <a href="' . esc_url($edit_url) . '">页面 → 常见问题 → FAQ 分类</a> 中微调。</p><p><a class="button button-secondary" href="' . esc_url($dismiss) . '">关闭</a></p></div>';
+        echo '<div class="notice notice-success"><p><strong>聘AI：</strong>FAQ「Why HireAIPeople?」已植入中英两种语言，可在 <a href="' . esc_url($edit_url) . '">页面 → 常见问题 → FAQ 分类</a> 中微调。</p><p><a class="button button-secondary" href="' . esc_url($dismiss) . '">关闭</a></p></div>';
     }
 }
 add_action('admin_notices', 'hireai_faq_why_hireai_admin_notice');
@@ -8894,3 +9806,621 @@ function hireai_rss_copyright_fields() {
 }
 add_action('rss2_head', 'hireai_rss_copyright_fields');
 // ===== 版权体系结束（v3.11.30）=====
+
+/* =========================================================================
+ * v3.12.0 — 案例 & 洞察「按场景」筛选 / 数字员工场景入口
+ *   - 场景固定 6 类，文案与 slug 由主题维护，不新建 taxonomy
+ *   - 文章：case_scene（ACF checkbox 多选，中英共用；命中任一场景即出现）
+ *   - 员工：employee_scene（ACF select，中英共用；留空时不猜，入口跳全部）
+ * ========================================================================= */
+if (!function_exists('hireai_case_scenes')) {
+    /**
+     * 固定场景清单。
+     *
+     * @return array<string, array{zh:string,en:string}>
+     */
+    function hireai_case_scenes() {
+        return [
+            'brand-marketing' => ['zh' => '品牌与营销', 'en' => 'Brand & Marketing'],
+            'web-ecommerce'   => ['zh' => '网站与电商', 'en' => 'Web & E-commerce'],
+            'visual-design'   => ['zh' => '视觉设计创意', 'en' => 'Visual & Creative'],
+            'copy-video'      => ['zh' => '文案内容与视频', 'en' => 'Copy, Content & Video'],
+            'pr-compliance'   => ['zh' => '公关与合规', 'en' => 'PR & Compliance'],
+            'other'           => ['zh' => '其他', 'en' => 'Other'],
+        ];
+    }
+}
+
+if (!function_exists('hireai_case_scene_valid')) {
+    function hireai_case_scene_valid($slug) {
+        $slug = (string) $slug;
+        if ($slug === '') {
+            return false;
+        }
+        $scenes = hireai_case_scenes();
+        return isset($scenes[$slug]);
+    }
+}
+
+if (!function_exists('hireai_case_scene_label')) {
+    function hireai_case_scene_label($slug, $lang = '') {
+        $slug = (string) $slug;
+        $scenes = hireai_case_scenes();
+        if (!isset($scenes[$slug])) {
+            return '';
+        }
+        if (!in_array($lang, ['zh', 'en'], true)) {
+            $lang = function_exists('hireai_current_lang') ? hireai_current_lang() : 'zh';
+        }
+        $lang = ($lang === 'en') ? 'en' : 'zh';
+        return (string) $scenes[$slug][$lang];
+    }
+}
+
+if (!function_exists('hireai_case_scene_values')) {
+    /**
+     * 读取并归一化文章的 case_scene 值。
+     * - v3.12.0+ ACF checkbox：数组，过滤空值
+     * - v3.12.0 之前 select：字符串，包成单元素数组
+     * - 其它类型：空数组
+     *
+     * @param int $post_id
+     * @return string[]
+     */
+    function hireai_case_scene_values($post_id) {
+        $post_id = (int) $post_id;
+        if ($post_id <= 0) {
+            return [];
+        }
+        $raw = get_post_meta($post_id, 'case_scene', true);
+        if (is_string($raw)) {
+            $raw = trim($raw);
+            return ($raw === '') ? [] : [$raw];
+        }
+        if (!is_array($raw)) {
+            return [];
+        }
+        $values = [];
+        foreach ($raw as $value) {
+            if (is_array($value) || is_object($value)) {
+                continue;
+            }
+            $value = trim((string) $value);
+            if ($value !== '') {
+                $values[] = $value;
+            }
+        }
+        return array_values(array_unique($values));
+    }
+}
+
+if (!function_exists('hireai_case_scene_meta_query')) {
+    /**
+     * 构造「命中任一场景即出现」的 meta_query。
+     * 新 checkbox 值存序列化数组，用带引号的 LIKE 精确匹配整个 slug，
+     * 避免 visual-design 误命中 visual-design-2；历史单选纯字符串走 OR 等值分支。
+     *
+     * @param string $slug
+     * @return array
+     */
+    function hireai_case_scene_meta_query($slug) {
+        $slug = sanitize_key((string) $slug);
+        if ($slug === '') {
+            return [];
+        }
+        return [
+            'relation' => 'OR',
+            [
+                'key'     => 'case_scene',
+                'value'   => '"' . $slug . '"',
+                'compare' => 'LIKE',
+            ],
+            [
+                'key'     => 'case_scene',
+                'value'   => $slug,
+                'compare' => '=',
+            ],
+        ];
+    }
+}
+
+if (!function_exists('hireai_cases_insights_page_url')) {
+    function hireai_cases_insights_page_url($lang = '') {
+        /* 真实页面 slug 是 cases-insights，英文物理页是 cases-insights-2；
+         * 用模板解析当前语言规范页再交给 hireai_localized_url() 做翻译，
+         * 避免写死 slug 导致英文/中文互跳 404。 */
+        $page_id = function_exists('hireai_custom_template_canonical_id')
+            ? (int) hireai_custom_template_canonical_id('page-cases-insights.php')
+            : 0;
+        $url = '';
+        if ($page_id > 0) {
+            $permalink = get_permalink($page_id);
+            if (is_string($permalink) && $permalink !== '') {
+                $url = $permalink;
+            }
+        }
+        if ($url === '') {
+            $url = home_url('/cases-insights/');
+        }
+        if (function_exists('hireai_localized_url')) {
+            $url = hireai_localized_url($url, $lang);
+        }
+        return $url;
+    }
+}
+
+if (!function_exists('hireai_case_scene_link')) {
+    function hireai_case_scene_link($scene, $lang = '') {
+        $scene = sanitize_key((string) $scene);
+        $base  = hireai_cases_insights_page_url($lang);
+        if (!hireai_case_scene_valid($scene)) {
+            return $base;
+        }
+        return add_query_arg('scene', $scene, $base);
+    }
+}
+
+if (!function_exists('hireai_employee_scene_from_text')) {
+    /**
+     * 历史关键词初判函数，仅保留供旧代码兼容，不再参与前台入口判断。
+     * v3.12.0 修订：Sasha 要求员工场景不猜，留空即跳全部案例&洞察。
+     */
+    function hireai_employee_scene_from_text($text) {
+        $text = (string) $text;
+        if ($text === '') {
+            return 'other';
+        }
+        $lower = function_exists('mb_strtolower') ? mb_strtolower($text) : strtolower($text);
+
+        $names = [
+            'visual-design' => ['灵韵', '宁灵', 'lyra', 'lynne'],
+            'brand-marketing' => ['韦特', 'victor'],
+            'copy-video' => ['泰拉', 'tara'],
+            'pr-compliance' => ['安然', 'ann'],
+            'web-ecommerce' => ['程杰', 'jay'],
+        ];
+        foreach ($names as $scene => $tokens) {
+            foreach ($tokens as $token) {
+                if (preg_match('/^[a-z]+$/', $token)) {
+                    if (preg_match('/\b' . preg_quote($token, '/') . '\b/i', $lower)) {
+                        return $scene;
+                    }
+                } elseif (strpos($text, $token) !== false) {
+                    return $scene;
+                }
+            }
+        }
+
+        $keywords = [
+            'visual-design' => ['视觉', '设计', 'creative', 'visual', 'design', '美术', '影像'],
+            'brand-marketing' => ['营销', '品牌', 'marketing', 'brand', '增长', 'growth', '广告', 'advertising'],
+            'copy-video' => ['视频', '文案', 'video', 'copy', 'content', '内容', '剪辑', '脚本'],
+            'pr-compliance' => ['公关', '合规', 'public relations', 'compliance', '法务', 'legal', '审计'],
+            'web-ecommerce' => ['网站', '电商', 'ecommerce', 'e-commerce', 'web', '互联网', '商城', '建站', '开发', 'development'],
+        ];
+        foreach ($keywords as $scene => $tokens) {
+            foreach ($tokens as $token) {
+                if (strpos($lower, $token) !== false) {
+                    return $scene;
+                }
+            }
+        }
+
+        return 'other';
+    }
+}
+
+if (!function_exists('hireai_employee_scene')) {
+    function hireai_employee_scene($post_id = 0) {
+        $post_id = (int) $post_id;
+        if ($post_id <= 0) {
+            return '';
+        }
+        $saved = get_post_meta($post_id, 'employee_scene', true);
+        if (is_string($saved)) {
+            $saved = trim($saved);
+            if (hireai_case_scene_valid($saved)) {
+                return $saved;
+            }
+        }
+        /* v3.12.0 修订：Sasha 要求不猜，字段留空就返回空。 */
+        return '';
+    }
+}
+
+if (!function_exists('hireai_employee_scene_by_url')) {
+    function hireai_employee_scene_by_url($url, $title = '') {
+        $url = trim((string) $url);
+        $post_id = 0;
+        if ($url !== '' && function_exists('hireai_url_without_language_prefix') && function_exists('hireai_url_to_post_id')) {
+            $segments = hireai_url_without_language_prefix($url);
+            $post_id  = (int) hireai_url_to_post_id($url, $segments);
+        }
+        if ($post_id > 0 && get_post_type($post_id) === 'post') {
+            return hireai_employee_scene($post_id);
+        }
+        /* v3.12.0 修订：无法解析到员工 post 时也不按标题猜，留空即跳全部案例&洞察。 */
+        return '';
+    }
+}
+
+if (!function_exists('hireai_employee_scene_link')) {
+    function hireai_employee_scene_link($post_id = 0, $lang = '') {
+        $scene = hireai_employee_scene($post_id);
+        /* 场景为空时 hireai_case_scene_link() 返回案例页基础 URL，不带 ?scene=。 */
+        return hireai_case_scene_link($scene, $lang);
+    }
+}
+
+if (!function_exists('hireai_case_scene_counts')) {
+    /**
+     * 统计有 case_scene 的文章数量（多选值各计一次，只用于下拉动态生成）。
+     *
+     * @return array<string,int>
+     */
+    function hireai_case_scene_counts() {
+        $counts = [];
+        foreach (array_keys(hireai_case_scenes()) as $scene) {
+            $counts[$scene] = 0;
+        }
+
+        $terms = [];
+        if (function_exists('hireai_cases_insights_terms')) {
+            $terms = array_merge(
+                hireai_cases_insights_terms('cases'),
+                hireai_cases_insights_terms('insights')
+            );
+        }
+        $terms = array_values(array_unique(array_filter(array_map('strval', $terms))));
+        if (empty($terms) || !post_type_exists('post')) {
+            return $counts;
+        }
+
+        $ids = get_posts([
+            'post_type'      => 'post',
+            'post_status'    => 'publish',
+            'posts_per_page' => -1,
+            'fields'         => 'ids',
+            'no_found_rows'  => true,
+            'orderby'        => 'none',
+            'tax_query'      => [[
+                'taxonomy' => 'category',
+                'field'    => 'slug',
+                'terms'    => $terms,
+                'operator' => 'IN',
+            ]],
+        ]);
+
+        foreach ((array) $ids as $id) {
+            foreach (hireai_case_scene_values((int) $id) as $scene) {
+                if (isset($counts[$scene])) {
+                    $counts[$scene]++;
+                }
+            }
+        }
+        return $counts;
+    }
+}
+
+if (!function_exists('hireai_v312_scene_seed_v1')) {
+    /**
+     * 一次性迁移（v3.12.0 修订：已废弃，不再写入员工场景）。
+     *
+     * v3.12.0 修订：Sasha 要求不猜，留空即跳全部。
+     * 本函数不再读取关键词、不再写入 employee_scene；仅把历史 option 标记为
+     * deprecated，已有 employee_scene 值（含人工填写）原样保留。
+     */
+    function hireai_v312_scene_seed_v1() {
+        /* v3.12.0 修订：Sasha 要求不猜，留空即跳全部。 */
+        $state = get_option('hireai_v312_scene_seed_v1', null);
+        if ($state === null || $state === false || $state === 'deprecated') {
+            return;
+        }
+        update_option('hireai_v312_scene_seed_v1', 'deprecated', false);
+        error_log('[hireai v312 scene seed] deprecated: existing employee_scene values kept untouched.');
+    }
+}
+add_action('init', 'hireai_v312_scene_seed_v1', 21);
+
+if (!function_exists('hireai_v312_cta_sync_v1')) {
+    /**
+     * 一次性：把 AI 数字员工页 / FAQ 页 CTA 的旧默认文案同步到双按钮新默认。
+     * 只覆盖空值或精确旧默认；自定义文案跳过并记录 error_log。
+     */
+    function hireai_v312_cta_sync_v1() {
+        if (get_option('hireai_v312_cta_sync_v1')) {
+            return;
+        }
+        try {
+            /* 旧默认值清单里允许嵌套数组（如 ['联系我们', $old_start_zh]），
+             * 先递归摊平再比较；否则 in_array(..., true) 对数组元素永不命中。 */
+            $flatten = static function ($values) use (&$flatten) {
+                $out = [];
+                foreach ((array) $values as $value) {
+                    if (is_array($value)) {
+                        $out = array_merge($out, $flatten($value));
+                    } else {
+                        $out[] = (string) $value;
+                    }
+                }
+                return $out;
+            };
+            $set_if = static function ($post_id, $key, $new_value, array $old_values) use ($flatten) {
+                $current = get_post_meta($post_id, $key, true);
+                if (is_array($current) || is_object($current)) {
+                    error_log('[hireai v312 cta sync] skip non-scalar #' . $post_id . ' ' . $key);
+                    return false;
+                }
+                $old_values = $flatten($old_values);
+                if ((string) $current === '' || in_array((string) $current, $old_values, true)) {
+                    update_post_meta($post_id, $key, $new_value);
+                    return true;
+                }
+                error_log('[hireai v312 cta sync] skip custom #' . $post_id . ' ' . $key . '=' . $current);
+                return false;
+            };
+
+            $old_start_zh  = ['开启旅程', '开启提效旅程'];
+            $old_start_en  = ['Start The Journey', 'Start the Journey'];
+            $old_book_zh   = ['下载品牌手册', '预约咨询'];
+            $old_book_en   = ['Download Brand Book', 'Book Consultation'];
+            $contact_url_variants = ['/contact/', '/zh/contact/', '/en/contact/', home_url('/contact/')];
+            $old_cases_url = array_merge(['', '/case-insights/', '/case-insights'], $contact_url_variants);
+            $old_cta_url   = array_merge([''], $contact_url_variants);
+
+            $maps = [
+                'page-ai-employees.php' => [
+                    'employees_cta_primary_label_zh'   => ['联系我们', $old_start_zh],
+                    'employees_cta_primary_label_en'   => ['Contact Us', $old_start_en],
+                    'employees_cta_primary_url_zh'     => ['/contact/', $old_cta_url],
+                    'employees_cta_primary_url_en'     => ['/contact/', $old_cta_url],
+                    'employees_cta_secondary_label_zh' => ['为什么合作聘AI', $old_book_zh],
+                    'employees_cta_secondary_label_en' => ['Why HireAIPeople', $old_book_en],
+                    'employees_cta_secondary_url_zh'   => ['/faq/#why-hireai', $old_cases_url],
+                    'employees_cta_secondary_url_en'   => ['/faq/#why-hireai', $old_cases_url],
+                ],
+                'page-faq.php' => [
+                    'cta_btn_label_zh'  => ['联系我们', $old_start_zh],
+                    'cta_btn_label_en'  => ['Contact Us', $old_start_en],
+                    'cta_btn_url_zh'    => ['/contact/', $old_cta_url],
+                    'cta_btn_url_en'    => ['/contact/', $old_cta_url],
+                    'cta_link_label_zh' => ['为什么合作聘AI', $old_book_zh],
+                    'cta_link_label_en' => ['Why HireAIPeople', $old_book_en],
+                    'cta_link_url_zh'   => ['/faq/#why-hireai', $old_cases_url],
+                    'cta_link_url_en'   => ['/faq/#why-hireai', $old_cases_url],
+                ],
+            ];
+
+            /* 首页底部 CTA 同样承载「开启提效旅程」旧主按钮；
+             * 首页字段由 group_front_page_v375 注册为 _zh / _en 双语 meta。 */
+            $front_id = (int) get_option('page_on_front');
+            if ($front_id > 0) {
+                $front_fields = [
+                    'fp_cta_button_label_zh'           => ['联系我们', $old_start_zh],
+                    'fp_cta_button_label_en'           => ['Contact Us', $old_start_en],
+                    'fp_cta_button_url_zh'             => ['/contact/', '/zh/contact/', '/en/contact/', '', home_url('/contact/')],
+                    'fp_cta_button_url_en'             => ['/contact/', '/zh/contact/', '/en/contact/', '', home_url('/contact/')],
+                    'fp_cta_secondary_button_label_zh' => ['为什么合作聘AI', $old_book_zh],
+                    'fp_cta_secondary_button_label_en' => ['Why HireAIPeople', $old_book_en],
+                    'fp_cta_secondary_button_url_zh'   => ['/faq/#why-hireai', '/contact/', '/zh/contact/', '/en/contact/', '', home_url('/contact/')],
+                    'fp_cta_secondary_button_url_en'   => ['/faq/#why-hireai', '/contact/', '/zh/contact/', '/en/contact/', '', home_url('/contact/')],
+                ];
+                foreach ($front_fields as $key => $payload) {
+                    $set_if($front_id, $key, $payload[0], (array) $payload[1]);
+                }
+            }
+
+            foreach ($maps as $template => $fields) {
+                $pages = get_posts([
+                    'post_type'      => 'page',
+                    'post_status'    => 'any',
+                    'posts_per_page' => -1,
+                    'fields'         => 'ids',
+                    'meta_key'       => '_wp_page_template',
+                    'meta_value'     => $template,
+                ]);
+                foreach ((array) $pages as $page_id) {
+                    foreach ($fields as $key => $payload) {
+                        $set_if((int) $page_id, $key, $payload[0], (array) $payload[1]);
+                    }
+                }
+            }
+
+            update_option('hireai_v312_cta_sync_v1', 1, false);
+        } catch (Throwable $e) {
+            error_log('[hireai v312 cta sync] failed: ' . $e->getMessage());
+        }
+    }
+}
+add_action('init', 'hireai_v312_cta_sync_v1', 22);
+
+/* =========================================================================
+ * v3.12.0 — 文章列表「场景」列 + 场景筛选（后台人工标注/核对）
+ *   - 列只出现在 post 列表，跟随 Polylang 当前后台语言显示中/英文
+ *   - 只有挂了 cases/insights 相关分类的文章才渲染内容，其他文章留空
+ *   - 筛选「未标注」兼容 ACF 可能保存的空字符串 / 空数组序列化值
+ * ========================================================================= */
+if (!function_exists('hireai_admin_scene_ui_lang')) {
+    function hireai_admin_scene_ui_lang() {
+        if (function_exists('pll_current_language')) {
+            $lang = strtolower((string) pll_current_language('slug'));
+            if (in_array($lang, ['zh', 'en'], true)) {
+                return $lang;
+            }
+        }
+        $locale = function_exists('get_user_locale') ? get_user_locale() : get_locale();
+        return stripos((string) $locale, 'en') === 0 ? 'en' : 'zh';
+    }
+}
+
+if (!function_exists('hireai_admin_post_is_cases_insights')) {
+    /**
+     * 与 save_post 缓存白名单保持同一套 cases/insights 分类识别规则。
+     *
+     * @param int $post_id
+     * @return bool
+     */
+    function hireai_admin_post_is_cases_insights($post_id) {
+        $post_id = (int) $post_id;
+        if ($post_id <= 0 || get_post_type($post_id) !== 'post') {
+            return false;
+        }
+        $slugs = wp_get_post_terms($post_id, 'category', ['fields' => 'slugs']);
+        if (is_wp_error($slugs)) {
+            return false;
+        }
+        $exact = ['cases', '案例', 'insights', '洞察', 'cases-en', 'insights-en'];
+        foreach ((array) $slugs as $slug) {
+            $slug = strtolower((string) $slug);
+            if ($slug === '') {
+                continue;
+            }
+            if (in_array($slug, $exact, true)
+                || strpos($slug, 'cases-') === 0
+                || strpos($slug, 'insights-') === 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+}
+
+if (!function_exists('hireai_admin_scene_column_title')) {
+    function hireai_admin_scene_column_title() {
+        return hireai_admin_scene_ui_lang() === 'en' ? 'Scenes' : '场景';
+    }
+}
+
+if (!function_exists('hireai_admin_add_scene_column')) {
+    function hireai_admin_add_scene_column($columns, $post_type) {
+        if ($post_type !== 'post' || !is_array($columns)) {
+            return $columns;
+        }
+        $new_columns = [];
+        foreach ($columns as $key => $label) {
+            $new_columns[$key] = $label;
+            if ($key === 'categories') {
+                $new_columns['hireai_case_scene'] = hireai_admin_scene_column_title();
+            }
+        }
+        if (!isset($new_columns['hireai_case_scene'])) {
+            $new_columns['hireai_case_scene'] = hireai_admin_scene_column_title();
+        }
+        return $new_columns;
+    }
+}
+add_filter('manage_posts_columns', 'hireai_admin_add_scene_column', 10, 2);
+
+if (!function_exists('hireai_admin_render_scene_column')) {
+    function hireai_admin_render_scene_column($column, $post_id) {
+        if ($column !== 'hireai_case_scene') {
+            return;
+        }
+        if (!hireai_admin_post_is_cases_insights($post_id)) {
+            return;
+        }
+        $lang   = hireai_admin_scene_ui_lang();
+        $labels = [];
+        foreach (hireai_case_scene_values($post_id) as $scene) {
+            $label = hireai_case_scene_label($scene, $lang);
+            if ($label !== '') {
+                $labels[] = $label;
+            }
+        }
+        if (!empty($labels)) {
+            echo esc_html(implode($lang === 'en' ? ', ' : '、', $labels));
+            return;
+        }
+        $edit_url = get_edit_post_link($post_id);
+        echo '<span style="color:#8c8f94">—</span>';
+        if ($edit_url) {
+            echo ' <a href="' . esc_url($edit_url) . '" style="font-size:12px">标注</a>';
+        }
+    }
+}
+add_action('manage_posts_custom_column', 'hireai_admin_render_scene_column', 10, 2);
+
+if (!function_exists('hireai_admin_scene_filter_dropdown')) {
+    function hireai_admin_scene_filter_dropdown($post_type, $which = '') {
+        if ($post_type !== 'post' || !current_user_can('edit_posts')) {
+            return;
+        }
+        $lang     = hireai_admin_scene_ui_lang();
+        $selected = isset($_GET['hireai_case_scene'])
+            ? sanitize_key(wp_unslash($_GET['hireai_case_scene']))
+            : '';
+        $all_label  = $lang === 'en' ? 'All Scenes' : '全部场景';
+        $none_label = $lang === 'en' ? 'Untagged' : '未标注';
+        echo '<select name="hireai_case_scene" id="hireai-case-scene-filter">';
+        echo '<option value="">' . esc_html($all_label) . '</option>';
+        foreach (hireai_case_scenes() as $slug => $labels) {
+            echo '<option value="' . esc_attr($slug) . '"' . selected($selected, $slug, false) . '>'
+                . esc_html($labels[$lang]) . '</option>';
+        }
+        echo '<option value="__none__"' . selected($selected, '__none__', false) . '>'
+            . esc_html($none_label) . '</option>';
+        echo '</select>';
+    }
+}
+add_action('restrict_manage_posts', 'hireai_admin_scene_filter_dropdown', 10, 2);
+
+if (!function_exists('hireai_admin_scene_filter_query')) {
+    function hireai_admin_scene_filter_query($query) {
+        if (!is_admin() || !($query instanceof WP_Query) || !$query->is_main_query()) {
+            return;
+        }
+        if (!isset($GLOBALS['pagenow']) || $GLOBALS['pagenow'] !== 'edit.php') {
+            return;
+        }
+        $post_type = $query->get('post_type');
+        if ($post_type !== '' && $post_type !== 'post') {
+            return;
+        }
+        if (!isset($_GET['hireai_case_scene'])) {
+            return;
+        }
+        $filter = sanitize_key(wp_unslash($_GET['hireai_case_scene']));
+        if ($filter === '') {
+            return;
+        }
+
+        if ($filter === '__none__') {
+            $scene_query = [
+                'relation' => 'OR',
+                [
+                    'key'     => 'case_scene',
+                    'compare' => 'NOT EXISTS',
+                ],
+                [
+                    'key'     => 'case_scene',
+                    'value'   => '',
+                    'compare' => '=',
+                ],
+                [
+                    'key'     => 'case_scene',
+                    'value'   => 'a:0:{}',
+                    'compare' => '=',
+                ],
+            ];
+        } elseif (hireai_case_scene_valid($filter)) {
+            $scene_query = hireai_case_scene_meta_query($filter);
+        } else {
+            return;
+        }
+        if (empty($scene_query)) {
+            return;
+        }
+
+        $existing = $query->get('meta_query');
+        if (!is_array($existing) || empty($existing)) {
+            $query->set('meta_query', $scene_query);
+        } else {
+            $query->set('meta_query', [
+                'relation' => 'AND',
+                $existing,
+                $scene_query,
+            ]);
+        }
+    }
+}
+add_action('parse_query', 'hireai_admin_scene_filter_query');

@@ -16,6 +16,53 @@ $ci_page_id = get_the_ID();
 /* ── 语言检测 ─────────────────────────────────────────── */
 $ci_lang = function_exists('hireai_lang_suffix') ? (hireai_lang_suffix() === '_en' ? 'en' : 'zh') : 'zh';
 
+/* ── v3.12.0 场景筛选参数（URL query，服务端筛选） ─────────────
+ *   ?scene=<slug>  场景；非法值不查询，直接走友好空状态
+ *   ?ci_case_page / ?ci_insights_page  两个区块各自分页
+ *   分页链接会保留 scene 与另一区块的页码，翻页不丢筛选 */
+$ci_scene_raw     = isset($_GET['scene']) ? sanitize_key(wp_unslash($_GET['scene'])) : '';
+$ci_scene         = function_exists('hireai_case_scene_valid') && hireai_case_scene_valid($ci_scene_raw) ? $ci_scene_raw : '';
+$ci_scene_invalid = ($ci_scene_raw !== '' && $ci_scene === '');
+$ci_case_paged    = max(1, (int) (isset($_GET['ci_case_page']) ? $_GET['ci_case_page'] : 1));
+$ci_ins_paged     = max(1, (int) (isset($_GET['ci_insights_page']) ? $_GET['ci_insights_page'] : 1));
+$ci_case_per      = 4;
+$ci_ins_per       = 3;
+$ci_scene_counts  = function_exists('hireai_case_scene_counts') ? (array) hireai_case_scene_counts() : [];
+$ci_case_trace    = [];
+$ci_art_trace     = [];
+$ci_scene_has_data = (bool) array_filter($ci_scene_counts);
+$ci_scene_label   = ($ci_scene !== '' && function_exists('hireai_case_scene_label'))
+    ? (string) hireai_case_scene_label($ci_scene, $ci_lang)
+    : '';
+$ci_page_url      = function_exists('hireai_cases_insights_page_url')
+    ? hireai_cases_insights_page_url($ci_lang)
+    : home_url('/cases-insights/');
+
+/**
+ * 生成保留筛选与另一区块页码的分页链接。
+ * $overrides 传 ci_case_page / ci_insights_page / scene；传 null 或 1 时移除该参数。
+ */
+$ci_filter_url = function (array $overrides = []) use ($ci_scene, $ci_case_paged, $ci_ins_paged, $ci_page_url) {
+    $args = [];
+    if ($ci_scene !== '') {
+        $args['scene'] = $ci_scene;
+    }
+    if ($ci_case_paged > 1) {
+        $args['ci_case_page'] = $ci_case_paged;
+    }
+    if ($ci_ins_paged > 1) {
+        $args['ci_insights_page'] = $ci_ins_paged;
+    }
+    foreach ($overrides as $key => $value) {
+        if ($value === null || $value === '' || $value === 1 || (is_int($value) && $value <= 0)) {
+            unset($args[$key]);
+        } else {
+            $args[$key] = $value;
+        }
+    }
+    return add_query_arg($args, $ci_page_url);
+};
+
 /**
  * 强制读取指定语言的 ACF 字段值（不受当前 $ci_lang 影响）
  * 用法：$ci_field_lang('ci_hero_kicker', $zh_default, $en_default, 'zh')
@@ -95,7 +142,7 @@ $DEF_IMG_C4 = get_stylesheet_directory_uri() . '/assets/img/defaults/case-4.jpg'
 <style>
 
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--gold:#775a19;--gold-l:#e9c176;--txt:#1a1c1c;--txt-v:#444748;--out-v:#c4c7c7;--bg:#faf9f9;--bg-s:#f4f3f3;--dark:#1b1c19;--fd:'Playfair Display',serif;--fb:'Inter',sans-serif}
+:root{--gold:#775a19;--gold-l:#e9c176;--txt:#1a1c1c;--txt-v:#444748;--out-v:#c4c7c7;--bg:#faf9f9;--bg-s:#f4f3f3;--dark:#1b1c19;--fd:'Playfair Display',serif;--fb:'Inter',sans-serif;--f-body:var(--fb)}
 body{font-family:var(--fb);background:var(--bg);color:var(--txt);-webkit-font-smoothing:antialiased}
 
 
@@ -136,6 +183,41 @@ body{font-family:var(--fb);background:var(--bg);color:var(--txt);-webkit-font-sm
 .sec-hdr h2,.insights-hdr h2{font-family:var(--fd);font-size:32px;font-weight:600;letter-spacing:0;margin:0 0 12px;line-height:1.2}
 .sec-hdr__line{height:4px;width:48px;background:var(--gold);margin-top:10px}
 
+/* ── v3.12.0 场景筛选（单下拉，URL query 服务端筛选） ── */
+.ci-filter{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 28px}
+.ci-filter__label{font-size:11px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--txt-v)}
+.ci-filter__select{
+  appearance:none;-webkit-appearance:none;
+  min-width:240px;max-width:100%;
+  padding:11px 44px 11px 16px;
+  font-family:var(--f-body);font-size:14px;color:var(--txt);
+  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23775a19' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 16px center;
+  border:1px solid rgba(119,90,25,.35);border-radius:10px;
+  cursor:pointer;transition:border-color .25s,box-shadow .25s;
+}
+.ci-filter__select:hover,.ci-filter__select:focus{
+  border-color:var(--gold);box-shadow:0 0 0 3px rgba(233,193,118,.18);outline:none;
+}
+.ci-filter__submit{
+  padding:11px 22px;border:1px solid var(--gold);border-radius:10px;
+  background:var(--gold);color:#fff;font-family:var(--f-body);font-size:13px;font-weight:600;cursor:pointer;
+}
+.ci-filter__active{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 28px}
+.ci-filter__badge{font-size:13px;color:var(--txt-v)}
+.ci-filter__badge b{color:var(--gold);font-weight:600}
+.ci-filter__clear{font-size:13px;font-weight:600;color:var(--gold);text-decoration:underline;text-underline-offset:3px}
+.ci-filter__clear:hover{color:#5c4613}
+
+/* 空状态 */
+.ci-empty{
+  max-width:720px;margin:0 auto;padding:48px 24px;text-align:center;
+  background:var(--bg-s);border:1px solid rgba(119,90,25,.18);border-radius:12px;
+}
+.ci-empty h3{font-family:var(--fd);font-size:22px;margin:0 0 10px;color:var(--txt)}
+.ci-empty p{font-size:14px;line-height:1.7;color:var(--txt-v);margin:0 0 18px}
+.ci-empty .ci-filter__clear{display:inline-block}
+.ci-empty-wrap{padding:0 24px 40px}
+
 .cases-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:20px;align-items:start}
 .case{position:relative;overflow:hidden;border-radius:12px}
 .case__media{position:relative;overflow:hidden;border-radius:12px}
@@ -166,9 +248,17 @@ html body .case__cta,html body .case:hover .case__cta,html body .case:active .ca
 .case-4{grid-column: span 6;margin-top:96px}
 .case-4 .case__img{aspect-ratio:4/5}
 
+/* v3.12.0 场景筛选后卡片数量不足 4 张时的布局修正 */
+.cases-grid--single .case-1{grid-column:span 12;justify-self:center;width:100%;max-width:820px}
+.cases-grid--compact .case-2,.cases-grid--compact .case-4{margin-top:0}
+
 .pagi{display:flex;justify-content:center;gap:8px;padding:24px 0}
 .pagi__dot{width:8px;height:8px;border-radius:50%;border:1px solid var(--out-v);background:transparent;cursor:pointer;padding:0;transition:all .3s}
 .pagi__dot.on{background:var(--gold);border-color:var(--gold)}
+.pagi__btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border:1px solid rgba(119,90,25,.35);border-radius:9999px;font-family:var(--f-body);font-size:13px;font-weight:600;color:var(--gold);text-decoration:none;transition:all .3s;background:transparent}
+.pagi__btn:hover{border-color:var(--gold);background:rgba(233,193,118,.14);color:var(--gold)}
+.pagi__btn[aria-disabled="true"]{opacity:.4;pointer-events:none}
+.pagi__status{font-size:12px;letter-spacing:.08em;color:var(--txt-v);padding:0 8px}
 
 .insights{background:var(--bg-s);padding:60px 24px}
 .insights-hdr{text-align:center;margin-bottom:48px}
@@ -195,8 +285,11 @@ html body .art-card__cta,html body .art:hover .art-card__cta,html body .art:acti
 .consult__glow{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:600px;height:600px;background:radial-gradient(circle,rgba(119,90,25,.2),transparent 70%);pointer-events:none}
 .consult h2{font-family:var(--fd);font-size:clamp(28px,3.5vw,48px);color:#fff;margin:0 0 16px;position:relative}
 .consult p{font-size:16px;line-height:1.6;color:rgba(255,255,255,.7);margin:0 0 32px;position:relative}
-.consult__btn{display:inline-block;padding:16px 48px;background:linear-gradient(135deg,var(--gold),var(--gold-l));color:#fff;border:none;border-radius:9999px;font-family:var(--fb);font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .3s;position:relative}
+.consult__actions{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;position:relative}
+.consult__btn{display:inline-block;padding:16px 48px;background:linear-gradient(135deg,var(--gold),var(--gold-l));color:#fff;border:1px solid transparent;border-radius:9999px;font-family:var(--fb);font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .3s;position:relative;text-decoration:none}
 .consult__btn:hover{transform:translateY(-2px);box-shadow:0 4px 20px rgba(119,90,25,.4)}
+.consult__btn--ghost{background:transparent;color:#fff;border-color:rgba(233,193,118,.55)}
+.consult__btn--ghost:hover{background:rgba(233,193,118,.12);border-color:var(--gold-l);box-shadow:none}
 
 footer{border-top:1px solid var(--out-v);padding:40px 24px;text-align:center;max-width:1200px;margin:0 auto}
 footer .links{display:flex;justify-content:center;gap:28px;margin-bottom:20px;flex-wrap:wrap}
@@ -213,6 +306,10 @@ footer .copy{font-size:13px;color:var(--txt-v)}
   .case-3 .case__img{aspect-ratio:1/1}
   .case-4 .case__img{aspect-ratio:4/5}
   .art-grid{grid-template-columns:1fr}
+  .ci-filter{flex-direction:column;align-items:stretch}
+  .ci-filter__select{width:100%;min-width:0}
+  .ci-filter__submit{width:100%}
+  .consult__actions{flex-direction:column}
   .consult__btn{width:100%;text-align:center}
 }
 
@@ -241,25 +338,94 @@ footer .copy{font-size:13px;color:var(--txt-v)}
 <div style="width:1px;height:40px;background:linear-gradient(180deg,#775a19,transparent);margin:20px auto 0"></div>
 </section>
 
+<?php if ( $ci_scene_invalid ) : ?>
+<section class="cases ci-empty-wrap">
+  <div class="ci-empty">
+    <h3>
+      <span class="zh">没有找到这个场景</span>
+      <span class="en" style="display:none">Scene not found</span>
+    </h3>
+    <p>
+      <span class="zh">该筛选条件无效，可能链接已过期。请选择一个有效场景，或查看全部案例与洞察。</span>
+      <span class="en" style="display:none">This filter is not valid, or the link has expired. Choose a valid scene or browse everything.</span>
+    </p>
+    <a class="ci-filter__clear" href="<?php echo esc_url( $ci_page_url ); ?>">
+      <span class="zh">查看全部案例与洞察</span>
+      <span class="en" style="display:none">View all cases &amp; insights</span>
+    </a>
+  </div>
+</section>
+<?php else : ?>
+
 <section class="cases">
+  <?php if ( $ci_scene_has_data || $ci_scene !== '' ) : ?>
+  <form class="ci-filter" method="get" action="<?php echo esc_url( $ci_page_url ); ?>">
+    <label class="ci-filter__label" for="ci-scene-filter">
+      <span class="zh">按场景筛选</span>
+      <span class="en" style="display:none">Filter by scene</span>
+    </label>
+    <select class="ci-filter__select" id="ci-scene-filter" name="scene" onchange="this.form.submit()">
+      <option value=""><?php echo esc_html( $ci_lang === 'en' ? 'All scenes' : '全部场景' ); ?></option>
+      <?php foreach ( (array) $ci_scene_counts as $ci_slug => $ci_num ) : ?>
+        <?php if ( (int) $ci_num <= 0 && $ci_slug !== $ci_scene ) { continue; } ?>
+        <option value="<?php echo esc_attr( $ci_slug ); ?>" <?php selected( $ci_scene, $ci_slug ); ?>>
+          <?php echo esc_html( hireai_case_scene_label( $ci_slug, $ci_lang ) ); ?>
+        </option>
+      <?php endforeach; ?>
+    </select>
+    <noscript><button class="ci-filter__submit" type="submit"><?php echo esc_html( $ci_lang === 'en' ? 'Apply' : '筛选' ); ?></button></noscript>
+  </form>
+  <?php endif; ?>
   <div class="sec-hdr">
     <h2>
       <?php echo $ci_bi('ci_sec_h2_zh', '卓越案例', 'Collaborative Excellence'); ?>
     </h2>
     <div class="sec-hdr__line"></div>
+    <?php if ( $ci_scene !== '' ) : ?>
+    <div class="ci-filter__active">
+      <span class="ci-filter__badge">
+        <span class="zh">已筛选：<b><?php echo esc_html( $ci_scene_label ); ?></b></span>
+        <span class="en" style="display:none">Filtered by: <b><?php echo esc_html( $ci_scene_label ); ?></b></span>
+      </span>
+      <a class="ci-filter__clear" href="<?php echo esc_url( $ci_page_url ); ?>">
+        <span class="zh">清除筛选</span>
+        <span class="en" style="display:none">Clear filter</span>
+      </a>
+    </div>
+    <?php endif; ?>
   </div>
 <?php
   /* === v3.11.26: Cases 案例区 — 脏缓存/空缓存自愈
    *   - hireai_get_cases_insights_posts(): 空缓存视为未命中 + 三级查询兜底 + 空结果不写缓存
    *   - 仍为空时模板侧绕过缓存再直查一次（同一查询链），还空才走静态兜底
-   *   - 不再使用 category_name（Polylang 自动建翻译分类会漏） */
-  $ci_case_ids = function_exists( 'hireai_get_cases_insights_posts' )
-      ? hireai_get_cases_insights_posts( 'cases', 4 )
-      : [];
-  if ( empty( $ci_case_ids ) && function_exists( 'hireai_query_cases_insights_ids' ) ) {
-      $ci_case_ids = hireai_query_cases_insights_ids( 'cases', 4 );
+   *   - 不再使用单一分类 slug 查询（Polylang 自动建翻译分类会漏）
+   * === v3.12.0: 场景筛选 + 分页
+   *   - 有 scene：meta_query(case_scene 标了该 slug 即命中) + offset，多取 1 条判断下一页
+   *   - 无 scene 第 1 页：沿用缓存 + 静态补位（保持现有视觉，不渲染翻页）
+   *   - 无 scene 第 2 页及以后：直查 + offset，不做静态补位 */
+  $ci_case_ids      = [];
+  $ci_case_has_next = false;
+  $ci_case_has_prev = ( $ci_case_paged > 1 );
+
+  if ( $ci_scene !== '' || $ci_case_paged > 1 ) {
+      $ci_case_query_args = [ 'offset' => ( $ci_case_paged - 1 ) * $ci_case_per ];
+      if ( $ci_scene !== '' ) {
+          $ci_case_query_args['meta_query'] = hireai_case_scene_meta_query( $ci_scene );
+      }
+      $ci_case_raw = function_exists( 'hireai_query_cases_insights_ids' )
+          ? (array) hireai_query_cases_insights_ids( 'cases', $ci_case_per + 1, $ci_case_trace, $ci_case_query_args )
+          : [];
+      $ci_case_has_next = count( $ci_case_raw ) > $ci_case_per;
+      $ci_case_ids      = array_slice( array_map( 'intval', $ci_case_raw ), 0, $ci_case_per );
+  } else {
+      $ci_case_ids = function_exists( 'hireai_get_cases_insights_posts' )
+          ? hireai_get_cases_insights_posts( 'cases', $ci_case_per )
+          : [];
+      if ( empty( $ci_case_ids ) && function_exists( 'hireai_query_cases_insights_ids' ) ) {
+          $ci_case_ids = hireai_query_cases_insights_ids( 'cases', $ci_case_per );
+      }
+      $ci_case_ids = is_array( $ci_case_ids ) ? array_slice( array_map( 'intval', $ci_case_ids ), 0, $ci_case_per ) : [];
   }
-  $ci_case_ids = is_array( $ci_case_ids ) ? array_slice( array_map( 'intval', $ci_case_ids ), 0, 4 ) : [];
   // v3.5.7-p17 Bug 2 修复：cases 区块空 image fallback（与 v3.5.5 静态兜底一致）
   $_ci_case_default_imgs = [$DEF_IMG_C1, $DEF_IMG_C2, $DEF_IMG_C3, $DEF_IMG_C4];
   $ci_case_slots = [];
@@ -308,7 +474,10 @@ footer .copy{font-size:13px;color:var(--txt-v)}
       3 => [ 'img' => $DEF_IMG_C3, 'title_zh' => '电商进化论',              'title_en' => 'E-commerce Evolution',                'desc_zh' => '将浏览转化为沉浸式策展体验。', 'desc_en' => 'Luxury retail performance scaling through personalized digital twin advisors.', 'badge_zh' => '3.4 倍转化', 'badge_en' => '3.4x Conversion' ],
       4 => [ 'img' => $DEF_IMG_C4, 'title_zh' => '数字 IP 金库',            'title_en' => 'The Digital IP Vault',                'desc_zh' => 'AI 集成奢侈房产的全球 PR 审计与声誉管理。', 'desc_en' => 'Global PR audit and reputation management for AI-integrated luxury estates.', 'badge_zh' => 'IP 保护 100%', 'badge_en' => 'IP Protection 100%' ],
   ];
-  while ( count( $ci_case_slots ) < 4 ) {
+  /* 静态补位只在「全部场景 + 第 1 页」发生（与 v3.5.5 视觉一致）；
+   * 场景筛选下不补位，无匹配就显示空状态。 */
+  $ci_pad_allowed = ( $ci_scene === '' && $ci_case_paged === 1 );
+  while ( $ci_pad_allowed && count( $ci_case_slots ) < $ci_case_per ) {
       $ci_i = count( $ci_case_slots );
       $ci_idx = $ci_i + 1;
       $ci_d = $ci_case_defaults[ $ci_idx ];
@@ -326,9 +495,45 @@ footer .copy{font-size:13px;color:var(--txt-v)}
   }
   $ci_case_layout  = [ 'case-1', 'case-2', 'case-3', 'case-4' ];
   $ci_badge_layout = [ 'badge-tr', 'badge-bl', 'badge-tl', 'badge-br' ];
+  $ci_case_grid_cls = 'cases-grid';
+  if ( count( $ci_case_slots ) === 1 ) {
+      $ci_case_grid_cls .= ' cases-grid--single';
+  } elseif ( count( $ci_case_slots ) < 4 ) {
+      $ci_case_grid_cls .= ' cases-grid--compact';
+  }
   ?>
-  <div class="cases-grid">
+  <?php if ( empty( $ci_case_slots ) ) : ?>
+    <?php if ( $ci_scene !== '' ) : ?>
+    <div class="ci-empty">
+      <h3>
+        <span class="zh">该场景下暂无案例</span>
+        <span class="en" style="display:none">No cases in this scene yet</span>
+      </h3>
+      <p>
+        <span class="zh">我们正在整理这一场景的案例，欢迎先浏览其他场景或全部内容。</span>
+        <span class="en" style="display:none">We are still preparing case studies for this scene. Browse another scene or view everything.</span>
+      </p>
+      <a class="ci-filter__clear" href="<?php echo esc_url( $ci_page_url ); ?>">
+        <span class="zh">查看全部案例与洞察</span>
+        <span class="en" style="display:none">View all cases &amp; insights</span>
+      </a>
+    </div>
+    <?php else : ?>
+    <div class="ci-empty">
+      <h3>
+        <span class="zh">暂无案例</span>
+        <span class="en" style="display:none">No cases yet</span>
+      </h3>
+      <p>
+        <span class="zh">案例发布后将展示于此。</span>
+        <span class="en" style="display:none">Cases will be showcased here once published.</span>
+      </p>
+    </div>
+    <?php endif; ?>
+  <?php endif; ?>
+  <div class="<?php echo esc_attr( $ci_case_grid_cls ); ?>">
     <?php /* v3.7.0: 4 张案例卡片全部显式可点 <a>(grep 验证需要 4 个 <a class="case 在源码里) */ ?>
+    <?php if ( ! empty( $ci_case_slots[0] ) ) : ?>
     <a class="case <?php echo esc_attr( $ci_case_layout[0] ); ?>" href="<?php echo esc_url( $ci_case_slots[0]['href'] ); ?>">
       <div class="case__media">
         <img class="case__img" src="<?php echo esc_url( $ci_case_slots[0]['image'] ); ?>" alt="">
@@ -351,6 +556,8 @@ footer .copy{font-size:13px;color:var(--txt-v)}
         <span class="case__cta"><span class="zh">查看案例 →</span><span class="en" style="display:none">View Case →</span></span>
       </div>
     </a>
+    <?php endif; ?>
+    <?php if ( ! empty( $ci_case_slots[1] ) ) : ?>
     <a class="case <?php echo esc_attr( $ci_case_layout[1] ); ?>" href="<?php echo esc_url( $ci_case_slots[1]['href'] ); ?>">
       <div class="case__media">
         <img class="case__img" src="<?php echo esc_url( $ci_case_slots[1]['image'] ); ?>" alt="">
@@ -373,6 +580,8 @@ footer .copy{font-size:13px;color:var(--txt-v)}
         <span class="case__cta"><span class="zh">查看案例 →</span><span class="en" style="display:none">View Case →</span></span>
       </div>
     </a>
+    <?php endif; ?>
+    <?php if ( ! empty( $ci_case_slots[2] ) ) : ?>
     <a class="case <?php echo esc_attr( $ci_case_layout[2] ); ?>" href="<?php echo esc_url( $ci_case_slots[2]['href'] ); ?>">
       <div class="case__media">
         <img class="case__img" src="<?php echo esc_url( $ci_case_slots[2]['image'] ); ?>" alt="">
@@ -395,6 +604,8 @@ footer .copy{font-size:13px;color:var(--txt-v)}
         <span class="case__cta"><span class="zh">查看案例 →</span><span class="en" style="display:none">View Case →</span></span>
       </div>
     </a>
+    <?php endif; ?>
+    <?php if ( ! empty( $ci_case_slots[3] ) ) : ?>
     <a class="case <?php echo esc_attr( $ci_case_layout[3] ); ?>" href="<?php echo esc_url( $ci_case_slots[3]['href'] ); ?>">
       <div class="case__media">
         <img class="case__img" src="<?php echo esc_url( $ci_case_slots[3]['image'] ); ?>" alt="">
@@ -417,8 +628,19 @@ footer .copy{font-size:13px;color:var(--txt-v)}
         <span class="case__cta"><span class="zh">查看案例 →</span><span class="en" style="display:none">View Case →</span></span>
       </div>
     </a>
+    <?php endif; ?>
   </div>
-  <div class="pagi"><button class="pagi__dot on"></button><button class="pagi__dot"></button></div>
+  <?php if ( ! empty( $ci_case_slots ) && ( $ci_scene !== '' || $ci_case_has_prev || $ci_case_has_next ) ) : ?>
+  <nav class="pagi" aria-label="<?php echo esc_attr( $ci_lang === 'en' ? 'Cases pagination' : '案例分页' ); ?>">
+    <a class="pagi__btn" href="<?php echo esc_url( $ci_filter_url( [ 'ci_case_page' => $ci_case_paged - 1 ] ) ); ?>" <?php echo $ci_case_has_prev ? '' : 'aria-disabled="true" tabindex="-1"'; ?>>
+      <span class="zh">← 上一页</span><span class="en" style="display:none">← Prev</span>
+    </a>
+    <span class="pagi__status"><?php echo (int) $ci_case_paged; ?></span>
+    <a class="pagi__btn" href="<?php echo esc_url( $ci_filter_url( [ 'ci_case_page' => $ci_case_paged + 1 ] ) ); ?>" <?php echo $ci_case_has_next ? '' : 'aria-disabled="true" tabindex="-1"'; ?>>
+      <span class="zh">下一页 →</span><span class="en" style="display:none">Next →</span>
+    </a>
+  </nav>
+  <?php endif; ?>
 </section>
 
 <section class="insights">
@@ -433,17 +655,34 @@ footer .copy{font-size:13px;color:var(--txt-v)}
 <?php
   /* === v3.11.26: Insights 洞察区 — 脏缓存/空缓存自愈
    *   - 同 Cases：数据层空 → 模板侧绕过缓存直查 → 还空才静态兜底
-   *   - 不再使用 category_name（Polylang 自动建翻译分类会漏） */
-  $ci_art_ids = function_exists( 'hireai_get_cases_insights_posts' )
-      ? hireai_get_cases_insights_posts( 'insights', 3 )
-      : [];
-  if ( empty( $ci_art_ids ) && function_exists( 'hireai_query_cases_insights_ids' ) ) {
-      $ci_art_ids = hireai_query_cases_insights_ids( 'insights', 3 );
+   *   - 不再使用单一分类 slug 查询（Polylang 自动建翻译分类会漏）
+   * === v3.12.0: 与 Cases 共用 scene 筛选（命中任一场景），独立分页（ci_insights_page） */
+  $ci_art_ids      = [];
+  $ci_art_has_next = false;
+  $ci_art_has_prev = ( $ci_ins_paged > 1 );
+
+  if ( $ci_scene !== '' || $ci_ins_paged > 1 ) {
+      $ci_art_query_args = [ 'offset' => ( $ci_ins_paged - 1 ) * $ci_ins_per ];
+      if ( $ci_scene !== '' ) {
+          $ci_art_query_args['meta_query'] = hireai_case_scene_meta_query( $ci_scene );
+      }
+      $ci_art_raw = function_exists( 'hireai_query_cases_insights_ids' )
+          ? (array) hireai_query_cases_insights_ids( 'insights', $ci_ins_per + 1, $ci_art_trace, $ci_art_query_args )
+          : [];
+      $ci_art_has_next = count( $ci_art_raw ) > $ci_ins_per;
+      $ci_art_ids      = array_slice( array_map( 'intval', $ci_art_raw ), 0, $ci_ins_per );
+  } else {
+      $ci_art_ids = function_exists( 'hireai_get_cases_insights_posts' )
+          ? hireai_get_cases_insights_posts( 'insights', $ci_ins_per )
+          : [];
+      if ( empty( $ci_art_ids ) && function_exists( 'hireai_query_cases_insights_ids' ) ) {
+          $ci_art_ids = hireai_query_cases_insights_ids( 'insights', $ci_ins_per );
+      }
+      $ci_art_ids = is_array( $ci_art_ids ) ? array_slice( array_map( 'intval', $ci_art_ids ), 0, $ci_ins_per ) : [];
   }
-  $ci_art_ids = is_array( $ci_art_ids ) ? array_slice( array_map( 'intval', $ci_art_ids ), 0, 3 ) : [];
   $ci_art_slots = [];
   if ( ! empty( $ci_art_ids ) ) {
-      foreach ( array_slice( (array) $ci_art_ids, 0, 3 ) as $ci_pid ) {
+      foreach ( array_slice( (array) $ci_art_ids, 0, $ci_ins_per ) as $ci_pid ) {
           $ci_post_obj = get_post( $ci_pid );
           if ( ! $ci_post_obj ) continue;
           $ci_prev_post = $GLOBALS['post'] ?? null;
@@ -490,7 +729,10 @@ footer .copy{font-size:13px;color:var(--txt-v)}
       2 => [ 'cat_zh' => 'Technology', 'cat_en' => 'Technology', 'title_zh' => '神经网络与丝绸：', 'em_zh' => '未来', 'post_zh' => ' 服务的织物', 'title_en' => 'Neural Networks & Silk: ', 'em_en' => 'Future', 'post_en' => ' Service', 'desc_zh' => '在不失去专属触感的前提下扩展个性化关怀。', 'desc_en' => 'Scaling personalized attention without losing human touch.', 'rt_zh' => '12 分钟阅读', 'rt_en' => '12 MIN READ' ],
       3 => [ 'cat_zh' => 'Strategy',   'cat_en' => 'Strategy',   'title_zh' => '新白手套：',       'em_zh' => 'AI',     'post_zh' => ' 作为终极礼宾', 'title_en' => 'The New White Glove: ',         'em_en' => 'AI',       'post_en' => ' as Ultimate Concierge', 'desc_zh' => '审视自动化高端体验时代中忠诚度的演变。', 'desc_en' => 'Loyalty evolution in automated high-end experiences.', 'rt_zh' => '6 分钟阅读', 'rt_en' => '6 MIN READ' ],
   ];
-  while ( count( $ci_art_slots ) < 3 ) {
+  /* v3.12.0: 静态补位只在「全部场景 + 第 1 页」发生；
+   * 场景筛选下不补位，无匹配就显示空状态。 */
+  $ci_art_pad_allowed = ( $ci_scene === '' && $ci_ins_paged === 1 );
+  while ( $ci_art_pad_allowed && count( $ci_art_slots ) < 3 ) {
       $ci_i = count( $ci_art_slots );
       $ci_idx = $ci_i + 1;
       $ci_d = $ci_art_defaults[ $ci_idx ];
@@ -512,6 +754,22 @@ footer .copy{font-size:13px;color:var(--txt-v)}
       ];
   }
   ?>
+  <?php if ( empty( $ci_art_slots ) && $ci_scene !== '' ) : ?>
+  <div class="ci-empty">
+    <h3>
+      <span class="zh">该场景下暂无洞察文章</span>
+      <span class="en" style="display:none">No insights in this scene yet</span>
+    </h3>
+    <p>
+      <span class="zh">我们正在补充这一场景的洞察内容，欢迎先浏览其他场景或全部内容。</span>
+      <span class="en" style="display:none">Insights for this scene are on the way. Browse another scene or view everything.</span>
+    </p>
+    <a class="ci-filter__clear" href="<?php echo esc_url( $ci_page_url ); ?>">
+      <span class="zh">查看全部案例与洞察</span>
+      <span class="en" style="display:none">View all cases &amp; insights</span>
+    </a>
+  </div>
+  <?php endif; ?>
   <div class="art-grid">
     <?php foreach ( $ci_art_slots as $ci_a ) : ?>
       <a class="art art-card" href="<?php echo esc_url( $ci_a['href'] ); ?>">
@@ -545,8 +803,20 @@ footer .copy{font-size:13px;color:var(--txt-v)}
       </a>
     <?php endforeach; ?>
   </div>
-  <div class="pagi"><button class="pagi__dot on"></button></div>
+  <?php if ( ! empty( $ci_art_ids ) && ( $ci_scene !== '' || $ci_art_has_prev || $ci_art_has_next ) ) : ?>
+  <nav class="pagi" aria-label="<?php echo esc_attr( $ci_lang === 'en' ? 'Insights pagination' : '洞察分页' ); ?>">
+    <a class="pagi__btn" href="<?php echo esc_url( $ci_filter_url( [ 'ci_insights_page' => $ci_ins_paged - 1 ] ) ); ?>" <?php echo $ci_art_has_prev ? '' : 'aria-disabled="true" tabindex="-1"'; ?>>
+      <span class="zh">← 上一页</span><span class="en" style="display:none">← Prev</span>
+    </a>
+    <span class="pagi__status"><?php echo (int) $ci_ins_paged; ?></span>
+    <a class="pagi__btn" href="<?php echo esc_url( $ci_filter_url( [ 'ci_insights_page' => $ci_ins_paged + 1 ] ) ); ?>" <?php echo $ci_art_has_next ? '' : 'aria-disabled="true" tabindex="-1"'; ?>>
+      <span class="zh">下一页 →</span><span class="en" style="display:none">Next →</span>
+    </a>
+  </nav>
+  <?php endif; ?>
 </section>
+
+<?php endif; /* $ci_scene_invalid */ ?>
 
 <section class="consult">
   <div class="consult__glow"></div>
@@ -556,9 +826,14 @@ footer .copy{font-size:13px;color:var(--txt-v)}
   <p>
     <?php echo $ci_bi('ci_consult_p_zh', '加入全球领先的品牌 AI 数字员工计划。迈出第一步。', "Join the world's leading brands in the new era of digital human excellence."); ?>
   </p>
-  <button class="consult__btn">
-    <?php echo $ci_bi('ci_consult_btn_zh', '立即咨询', 'Initiate Consultation'); ?>
-  </button>
+  <div class="consult__actions">
+    <a class="consult__btn" href="<?php echo esc_url( hireai_localized_url( (string) $ci_field( 'ci_consult_btn_url', '/contact/', '/contact/' ) ) ); ?>">
+      <?php echo $ci_bi('ci_consult_btn_zh', '立即咨询', 'Initiate Consultation'); ?>
+    </a>
+    <a class="consult__btn consult__btn--ghost" href="<?php echo esc_url( hireai_localized_url( (string) $ci_field( 'ci_consult_btn2_url', '/faq/#why-hireai', '/faq/#why-hireai' ) ) ); ?>">
+      <?php echo $ci_bi('ci_consult_btn2', '为什么合作聘AI', 'Why HireAIPeople'); ?>
+    </a>
+  </div>
 </section>
 
 <?php get_footer(); ?>
