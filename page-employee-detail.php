@@ -275,14 +275,20 @@ $logo_url = get_theme_mod('header_logo', get_stylesheet_directory_uri() . '/asse
 @media (max-width: 880px) { .emp-prime__hero-inner { grid-template-columns: 1fr; gap: 32px; } }
 .emp-prime__name { font-family: var(--hai-font-display, serif); font-size: clamp(40px, 7vw, 84px); font-weight: 700; margin: 0 0 18px; line-height: 1.05; color: #1a1410; }
 .emp-prime__soul { font-size: 18px; line-height: 1.65; color: rgba(26,20,16,0.82); max-width: 540px; margin: 0 0 32px; }
-.emp-prime__hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
-.emp-prime__btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 28px; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; border-radius: 999px; font-family: inherit; font-weight: 500; transition: all .25s ease; border: 1px solid transparent; cursor: pointer; }
+/* v3.13.1: 双按钮等宽等高、同一行；英文长文案不换行 */
+.emp-prime__hero-actions,
+.emp-prime__price-actions,
+.emp-prime__cta-actions { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 16px; }
+.emp-prime__cta-actions { width: 100%; max-width: 560px; margin-inline: auto; }
+.emp-prime__hero-actions .emp-prime__btn,
+.emp-prime__price-actions .emp-prime__btn,
+.emp-prime__cta-actions .emp-prime__btn { flex: 1 1 0; min-width: 0; justify-content: center; text-align: center; white-space: nowrap; }
+.emp-prime__btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 20px; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; border-radius: 999px; font-family: inherit; font-weight: 500; transition: all .25s ease; border: 1px solid transparent; cursor: pointer; }
 .emp-prime__btn--primary { background: #1a1410; color: #fff; border-color: #1a1410; }
 .emp-prime__btn--primary:hover { background: #775a19; border-color: #775a19; }
 .emp-prime__btn--ghost { background: transparent; color: #1a1410; border-color: rgba(26,20,16,0.25); }
 .emp-prime__btn--ghost:hover { border-color: #775a19; color: #775a19; }
-/* v3.12.0 定价卡 / 底部 CTA 双按钮 */
-.emp-prime__price-actions, .emp-prime__cta-actions { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
+/* v3.12.0 定价卡 / 底部 CTA 双按钮（v3.13.1 尺寸对齐见上） */
 .emp-prime__price .emp-prime__btn--ghost { border-color: rgba(233,193,118,0.5); color: #e9c176; }
 .emp-prime__price .emp-prime__btn--ghost:hover { background: rgba(233,193,118,0.12); border-color: #e9c176; color: #e9c176; }
 .emp-prime__cta .emp-prime__btn--primary { background: #e9c176; color: #1a1410; border-color: #e9c176; }
@@ -336,7 +342,7 @@ $logo_url = get_theme_mod('header_logo', get_stylesheet_directory_uri() . '/asse
 .emp-prime__cta .emp-prime__btn--ghost:hover { background: rgba(255,255,255,0.1); border-color: #fff; color: #fff; }
 @media (max-width: 640px) {
   .emp-prime__hero-actions, .emp-prime__price-actions, .emp-prime__cta-actions { flex-direction: column; align-items: stretch; }
-  .emp-prime__hero-actions .emp-prime__btn, .emp-prime__price-actions .emp-prime__btn, .emp-prime__cta-actions .emp-prime__btn { width: 100%; justify-content: center; }
+  .emp-prime__hero-actions .emp-prime__btn, .emp-prime__price-actions .emp-prime__btn, .emp-prime__cta-actions .emp-prime__btn { width: 100%; flex: 0 0 auto; justify-content: center; }
 }
 </style>
 

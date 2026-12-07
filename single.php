@@ -86,15 +86,17 @@ while (have_posts()) :
                     <?php endif; ?>
 
                     <div class="hireai-single-employee__actions">
-                        <a class="<?php echo esc_attr($btn_class); ?>" href="<?php echo esc_url($cases_link['url']); ?>">
-                            <?php echo esc_html($btn_text); ?>
-                            <?php echo hireai_svg('arrow', 14); ?>
-                        </a>
-                        <?php if (function_exists('hireai_employee_scene_link')) : ?>
-                        <a class="hireai-btn hireai-btn--ghost" href="<?php echo esc_url(hireai_employee_scene_link($post_id)); ?>">
-                            <?php echo esc_html($is_en ? 'Cases & Insights' : '案例&洞察'); ?>
-                        </a>
-                        <?php endif; ?>
+                        <div class="hireai-single-employee__actions-row">
+                            <a class="<?php echo esc_attr($btn_class); ?>" href="<?php echo esc_url($cases_link['url']); ?>">
+                                <?php echo esc_html($btn_text); ?>
+                                <?php echo hireai_svg('arrow', 14); ?>
+                            </a>
+                            <?php if (function_exists('hireai_employee_scene_link')) : ?>
+                            <a class="hireai-btn hireai-btn--ghost" href="<?php echo esc_url(hireai_employee_scene_link($post_id)); ?>">
+                                <?php echo esc_html($is_en ? 'Cases & Insights' : '案例&洞察'); ?>
+                            </a>
+                            <?php endif; ?>
+                        </div>
                         <a class="hireai-link hireai-link--ghost" href="<?php echo esc_url(hireai_localized_url(home_url('/contact/'))); ?>">
                             <?php echo esc_html($is_en ? 'Request Custom Build' : '请求定制'); ?>
                         </a>
@@ -127,10 +129,14 @@ while (have_posts()) :
         .hireai-single-employee__capabilities { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
         .hireai-tag { display: inline-block; padding: 6px 14px; background: rgba(255,255,255,0.6); backdrop-filter: blur(10px); border: 1px solid var(--outline-variant, #c4c7c7); border-radius: 999px; font-family: 'Inter', sans-serif; font-size: 12px; color: var(--on-surface, #1a1c1c); }
         .hireai-single-employee__actions { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 24px; }
+        .hireai-single-employee__actions-row { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 16px; flex: 1 1 100%; min-width: 0; }
+        .hireai-single-employee__actions-row .hireai-btn { flex: 1 1 0; min-width: 0; justify-content: center; text-align: center; white-space: nowrap; padding: 14px 16px; }
         @media (max-width: 640px) {
             .hireai-single-employee__actions { flex-direction: column; align-items: stretch; }
-            .hireai-single-employee__actions .hireai-btn,
+            .hireai-single-employee__actions-row { flex-direction: column; flex: 0 0 auto; }
+            .hireai-single-employee__actions-row .hireai-btn,
             .hireai-single-employee__actions .hireai-link--ghost { width: 100%; justify-content: center; text-align: center; }
+            .hireai-single-employee__actions-row .hireai-btn { flex: 0 0 auto; }
         }
         .hireai-btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 28px; border-radius: 999px; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; transition: all 0.3s ease; cursor: pointer; }
         .hireai-btn--filled { background: var(--primary, #000); color: var(--on-primary, #fff); border: 1px solid var(--primary, #000); }

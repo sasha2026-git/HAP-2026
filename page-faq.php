@@ -585,15 +585,10 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     gap: clamp(16px, 2vw, 24px);
 }
 
-/* v3.11.39: featured category intro + tinted cards */
+/* v3.11.39: category intro (v3.13.1: featured tint removed, text only) */
 .hireai-faq-intro {
     padding: clamp(20px, 3vw, 32px);
-    border-left: 3px solid transparent;
     border-radius: 4px;
-}
-.hireai-faq-intro--featured {
-    border-left-color: #775a19;
-    background: var(--surface-container-low, #f3f3f3);
 }
 .hireai-faq-intro[hidden] { display: none; }
 .hireai-faq-intro__kicker {
@@ -640,16 +635,6 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     background-image: linear-gradient(135deg, rgba(233, 193, 118, 0.18), rgba(119, 90, 25, 0.08));
     box-shadow: 0 8px 40px rgba(0, 0, 0, 0.08);
     border-color: rgba(119, 90, 25, 0.45);
-}
-.hireai-faq-item[data-faq-featured="1"] {
-    background: var(--surface-container-low, #f3f3f3);
-    border-color: rgba(119, 90, 25, 0.35);
-    box-shadow: inset 3px 0 0 #775a19, 0 4px 30px rgba(0, 0, 0, 0.04);
-}
-.hireai-faq-item[data-faq-featured="1"]:hover {
-    background-image: linear-gradient(135deg, rgba(233, 193, 118, 0.18), rgba(119, 90, 25, 0.08));
-    border-color: rgba(119, 90, 25, 0.45);
-    box-shadow: inset 3px 0 0 #775a19, 0 8px 40px rgba(0, 0, 0, 0.08);
 }
 .hireai-faq-item__q {
     flex: 1;
@@ -747,8 +732,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     color: var(--on-surface-variant, #444748);
 }
 @media (prefers-reduced-motion: reduce) {
-    .hireai-faq-intro,
-    .hireai-faq-item[data-faq-featured="1"] {
+    .hireai-faq-intro {
         transition: none;
     }
 }
@@ -875,7 +859,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
                         $why_anchor_done = true;
                     }
         ?>
-          <div class="hireai-faq-intro<?php echo !empty($category['featured']) ? ' hireai-faq-intro--featured' : ''; ?>"
+          <div class="hireai-faq-intro"
                <?php echo $why_anchor_here ? 'id="why-hireai"' : ''; ?>
                data-faq-intro
                data-faq-category="<?php echo esc_attr($category_key); ?>">
@@ -895,7 +879,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
                 $qid = 'faq-' . $category_key . '-' . $item_number;
         ?>
           <?php $why_anchor_here = (!$why_anchor_done && ($category['key'] ?? '') === 'why-hireai'); if ($why_anchor_here) { $why_anchor_done = true; } ?>
-          <article class="hireai-faq-item" data-faq-item data-faq-category="<?php echo esc_attr($category_key); ?>"<?php echo $why_anchor_here ? ' id="why-hireai"' : ''; ?><?php echo !empty($category['featured']) ? ' data-faq-featured="1"' : ''; ?>>
+          <article class="hireai-faq-item" data-faq-item data-faq-category="<?php echo esc_attr($category_key); ?>"<?php echo $why_anchor_here ? ' id="why-hireai"' : ''; ?>>
             <h3 class="hireai-faq-item__q"><?php echo esc_html($item['q']); ?></h3>
             <div class="hireai-faq-item__a" id="<?php echo esc_attr($qid); ?>">
               <div class="hireai-faq-item__a-inner">

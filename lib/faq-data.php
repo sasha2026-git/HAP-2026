@@ -283,12 +283,12 @@ if (!function_exists('hireai_register_faq_data_fields')) {
                         ],
                         [
                             'key'           => 'field_faq_category_featured_zh',
-                            'label'         => '重点分类（淡色底 + 左侧金条）',
+                            'label'         => '重点分类（保留字段，当前版本不使用）',
                             'name'          => 'featured',
                             'type'          => 'true_false',
                             'ui'            => 1,
                             'default_value' => 0,
-                            'instructions'  => '打开后前台对该分类的引言和问答卡片加淡色底与左侧金条强调。',
+                            'instructions'  => '保留字段，当前版本不使用。v3.13.1 起前台不再据此改变背景、边框或金条；数据保留，可安全留空。',
                         ],
                         [
                             'key'           => 'field_faq_data_entries_zh',
@@ -356,12 +356,12 @@ if (!function_exists('hireai_register_faq_data_fields')) {
                         ],
                         [
                             'key'           => 'field_faq_category_featured_en',
-                            'label'         => 'Featured category (tinted background + left gold bar)',
+                            'label'         => 'Featured category (retained field, unused in current version)',
                             'name'          => 'featured',
                             'type'          => 'true_false',
                             'ui'            => 1,
                             'default_value' => 0,
-                            'instructions'  => 'When enabled, the category intro and Q&A cards receive a tinted background and a left gold bar.',
+                            'instructions'  => 'Retained field, unused in the current version. Since v3.13.1 the front end no longer changes background, border, or gold bar based on this value. Data is kept; leaving it empty is safe.',
                         ],
                         [
                             'key'          => 'field_faq_data_entries_en',

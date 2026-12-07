@@ -454,19 +454,27 @@ $raw_rows = array_slice($raw_rows, ($current_page - 1) * $per_page, $per_page);
     color: #775a19;
 }
 
-/* v3.12.0: 列表卡片「主按钮 + 案例&洞察」并排 */
+/* v3.12.0: 列表卡片「主按钮 + 案例&洞察」并排
+   v3.13.1: 两按钮等宽等高、同一行；英文长文案白空间不换行 */
 .lb-att .lb-row__actions {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 16px;
     margin-top: 20px;
 }
-.lb-att .lb-btn--scene {
-    min-height: 44px;
-    padding: 10px 22px;
-    font-size: 12px;
+.lb-att .lb-row__actions > .lb-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    text-align: center;
+    white-space: nowrap;
+    min-height: 52px;
+    padding: 14px 12px;
+    font-size: clamp(11px, 1.15vw, 12px);
+    letter-spacing: 0.04em;
 }
+.lb-att .lb-row__actions > .lb-btn--primary { border: 1px solid transparent; }
 
 .lb-att .lb-cta__heading {
     margin-bottom: clamp(24px, 3vw, 36px);
@@ -551,13 +559,18 @@ $raw_rows = array_slice($raw_rows, ($current_page - 1) * $per_page, $per_page);
         padding-top: 14px;
     }
 
-    /* v3.12.0: 窄屏双按钮上下堆叠、整行宽 */
+}
+
+/* v3.13.1: 卡片文字列在平板宽度仅约 250-300px，双按钮并排会溢出，
+   因此列表按钮组在 ≤900px 堆叠；桌面保持同一行等宽。 */
+@media (max-width: 900px) {
     .lb-att .lb-row__actions {
         flex-direction: column;
         align-items: stretch;
     }
     .lb-att .lb-row__actions .lb-btn {
         width: 100%;
+        flex: 0 0 auto;
     }
 }
 </style>
