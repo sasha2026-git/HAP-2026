@@ -1619,6 +1619,204 @@ function hireai_link_lang($name, $lang, $default_url = '#', $default_title = '',
     return site_link($name . (($lang === 'en') ? '_en' : '_zh'), $default_url, $default_title, $post_id);
 }
 
+/* -------------------------------------------------------------------------
+ * 咨询通道（v3.13.0）
+ *   - 全局配置来自「后台 → 咨询通道」ACF Options Page
+ *   - 三通道任一为空 → 对应块隐藏；全空或总开关关闭 → 不输出「立即咨询」按钮
+ *   - WhatsApp 链接只在 hireai_consult_whatsapp_url() 一处拼接
+ * ---------------------------------------------------------------------- */
+if (!function_exists('hireai_consult_config')) {
+    function hireai_consult_config() {
+        static $config = null;
+        if ($config !== null) {
+            return $config;
+        }
+
+        $lang = function_exists('hireai_current_lang') ? hireai_current_lang() : 'zh';
+        $get = function ($name, $default = '') {
+            if (!function_exists('get_field')) {
+                return $default;
+            }
+            $value = get_field($name, 'option');
+            return ($value === null || $value === false) ? $default : $value;
+        };
+
+        $enabled = $get('consult_enabled', 1);
+
+        $qr = $get('consult_wechat_qr', '');
+        if (is_array($qr)) {
+            $qr = isset($qr['url']) ? $qr['url'] : '';
+        }
+
+        $wechat_link = $get('consult_wechat_link', '');
+        if (is_array($wechat_link)) {
+            $wechat_link = isset($wechat_link['url']) ? $wechat_link['url'] : '';
+        }
+        $wechat_link = is_string($wechat_link) ? trim($wechat_link) : '';
+        if ($wechat_link !== '') {
+            $wechat_link = hireai_localized_url($wechat_link, $lang);
+        }
+
+        $whatsapp = $get('consult_whatsapp', '');
+        $whatsapp = is_string($whatsapp) ? preg_replace('/\D+/', '', $whatsapp) : '';
+
+        $form_url = $get('consult_form_url', '');
+        $form_url = is_string($form_url) ? trim($form_url) : '';
+        if ($form_url !== '') {
+            $form_url = hireai_localized_url($form_url, $lang);
+        }
+
+        $config = [
+            'enabled'     => (bool) $enabled,
+            'wechat_qr'   => is_string($qr) ? trim($qr) : '',
+            'wechat_link' => $wechat_link,
+            'whatsapp'    => $whatsapp,
+            'form_url'    => $form_url,
+        ];
+        $config['has_wechat']   = ($config['wechat_link'] !== '' || $config['wechat_qr'] !== '');
+        $config['has_whatsapp'] = ($config['whatsapp'] !== '');
+        $config['has_form']     = ($config['form_url'] !== '');
+        $config['has_any']      = ($config['has_wechat'] || $config['has_whatsapp'] || $config['has_form']);
+
+        return $config;
+    }
+}
+
+if (!function_exists('hireai_consult_ready')) {
+    function hireai_consult_ready() {
+        $config = hireai_consult_config();
+        return !empty($config['enabled']) && !empty($config['has_any']);
+    }
+}
+
+if (!function_exists('hireai_consult_copy')) {
+    function hireai_consult_copy($key, $default = '') {
+        $lang = (function_exists('hireai_current_lang') && hireai_current_lang() === 'en') ? 'en' : 'zh';
+        $name = 'consult_' . $key . '_' . $lang;
+        if (function_exists('get_field')) {
+            $value = get_field($name, 'option');
+            if (is_string($value) && $value !== '') {
+                return $value;
+            }
+        }
+        return $default;
+    }
+}
+
+if (!function_exists('hireai_consult_whatsapp_url')) {
+    function hireai_consult_whatsapp_url($text = '') {
+        $config = hireai_consult_config();
+        if (empty($config['whatsapp'])) {
+            return '';
+        }
+        $url = 'https://wa.me/' . $config['whatsapp'];
+        if ($text !== '') {
+            $url .= '?text=' . rawurlencode($text);
+        }
+        return $url;
+    }
+}
+
+if (!function_exists('hireai_consult_wa_text')) {
+    function hireai_consult_wa_text($product = '', $price = '') {
+        $is_en = function_exists('hireai_current_lang') && hireai_current_lang() === 'en';
+        $template = hireai_consult_copy(
+            'wa_text',
+            $is_en ? "Hi, I'd like to know more about {product} ({price})" : '你好，我想了解 {product}（{price}）'
+        );
+        $product = trim((string) $product);
+        $price = trim((string) $price);
+        if ($product === '') {
+            $product = $is_en ? 'your services' : '你们的服务';
+        }
+        $text = str_replace(['{product}', '{price}'], [$product, $price], $template);
+        if ($price === '') {
+            $text = str_replace(['（）', ' ()', '()'], '', $text);
+        }
+        return $text;
+    }
+}
+
+if (!function_exists('hireai_consult_modal_markup')) {
+    function hireai_consult_modal_markup() {
+        if (!hireai_consult_ready()) {
+            return;
+        }
+        $is_product = function_exists('is_product') && is_product();
+        if (!$is_product && !is_page_template('page-site-rescue.php')) {
+            return;
+        }
+
+        $config = hireai_consult_config();
+        $is_en = function_exists('hireai_current_lang') && hireai_current_lang() === 'en';
+
+        $title = hireai_consult_copy('modal_title', $is_en ? 'Pick whatever is easiest' : '选择你方便的方式');
+        $close_label = hireai_consult_copy('close_label', $is_en ? 'Close' : '关闭');
+        $wechat_heading = hireai_consult_copy('wechat_heading', $is_en ? 'WeChat' : '微信');
+        $wechat_note = hireai_consult_copy('wechat_note', $is_en ? 'Scan to add, note: {product}' : '扫码添加，备注：{product}');
+        $wechat_link_label = hireai_consult_copy('wechat_link_label', $is_en ? 'Open WeChat' : '打开微信咨询');
+        $whatsapp_label = hireai_consult_copy('whatsapp_label', $is_en ? 'Chat on WhatsApp' : 'WhatsApp 咨询');
+        $form_label = hireai_consult_copy('form_label', $is_en ? "Leave a request, we'll reach out" : '留个需求，我们联系你');
+        $form_note = hireai_consult_copy('form_note', $is_en ? 'We reply on weekdays, 10:00–19:00' : '提交后工作日 10:00–19:00 回复');
+        $wa_template = hireai_consult_copy('wa_text', $is_en ? "Hi, I'd like to know more about {product} ({price})" : '你好，我想了解 {product}（{price}）');
+        $wa_text = hireai_consult_wa_text();
+        $wa_base = hireai_consult_whatsapp_url();
+        ?>
+        <div class="consult-modal" id="hireai-consult-modal" data-consult-modal
+             data-consult-lang="<?php echo esc_attr($is_en ? 'en' : 'zh'); ?>"
+             data-wa-base="<?php echo esc_attr($wa_base); ?>"
+             data-wa-text="<?php echo esc_attr($wa_template); ?>"
+             data-form-base="<?php echo esc_attr($config['form_url']); ?>"
+             data-wechat-note="<?php echo esc_attr($wechat_note); ?>"
+             aria-hidden="true">
+            <div class="consult-modal__backdrop" data-consult-close></div>
+            <div class="consult-modal__dialog" role="dialog" aria-modal="true"
+                 aria-labelledby="hireai-consult-title" tabindex="-1">
+                <button type="button" class="consult-modal__close" data-consult-close aria-label="<?php echo esc_attr($close_label); ?>">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </button>
+                <h2 class="consult-modal__title" id="hireai-consult-title"><?php echo esc_html($title); ?></h2>
+                <div class="consult-modal__channels">
+                    <?php if ($config['has_wechat']) : ?>
+                        <section class="consult-channel consult-channel--wechat">
+                            <h3 class="consult-channel__title"><?php echo esc_html($wechat_heading); ?></h3>
+                            <?php if ($config['wechat_link'] !== '') : ?>
+                                <a class="btn btn-primary consult-channel__action" href="<?php echo esc_url($config['wechat_link']); ?>" target="_blank" rel="noopener">
+                                    <?php echo esc_html($wechat_link_label); ?>
+                                </a>
+                            <?php else : ?>
+                                <img class="consult-channel__qr" src="<?php echo esc_url($config['wechat_qr']); ?>" alt="<?php echo esc_attr($is_en ? 'WeChat QR code' : '微信二维码'); ?>" width="220" height="220" loading="lazy">
+                                <p class="consult-channel__note" data-consult-wechat-note-text><?php echo esc_html(str_replace('{product}', $is_en ? 'this product' : '该商品', $wechat_note)); ?></p>
+                            <?php endif; ?>
+                        </section>
+                    <?php endif; ?>
+
+                    <?php if ($config['has_whatsapp']) : ?>
+                        <section class="consult-channel consult-channel--whatsapp">
+                            <a class="btn btn-primary consult-channel__action" data-consult-wa
+                               href="<?php echo esc_url(hireai_consult_whatsapp_url($wa_text)); ?>" target="_blank" rel="noopener">
+                                <?php echo esc_html($whatsapp_label); ?>
+                            </a>
+                        </section>
+                    <?php endif; ?>
+
+                    <?php if ($config['has_form']) : ?>
+                        <section class="consult-channel consult-channel--form">
+                            <a class="btn btn-secondary consult-channel__action" data-consult-form
+                               href="<?php echo esc_url($config['form_url']); ?>">
+                                <?php echo esc_html($form_label); ?>
+                            </a>
+                            <p class="consult-channel__note"><?php echo esc_html($form_note); ?></p>
+                        </section>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+        <?php
+    }
+}
+add_action('wp_footer', 'hireai_consult_modal_markup', 5);
+
 /**
  * v3.7.21 曾把页面字段从 lookbook_* 改名为 employees_*，v3.7.23 已回滚代码。
  * 读取时保留两个 schema 的显式映射，避免旧 meta 因字段改名而丢失。
@@ -1997,6 +2195,306 @@ function hireai_svg($name = 'arrow', $size = 16, $class = 'hireai-icon') {
     $paths = isset($icons[$name]) ? $icons[$name] : $icons['arrow'];
     return '<svg class="' . esc_attr($class) . '" width="' . esc_attr($size) . '" height="' . esc_attr($size) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $paths . '</svg>';
 }
+
+/* -------------------------------------------------------------------------
+ * 免费自助体检（v3.13.0）
+ *   - 落地页 page-site-rescue.php 与短码 [hireai_checkup] 共用同一份渲染
+ *   - 纯前端计分，无接口、无第三方依赖；同一页面可安全实例化多次
+ *   - 每个实例拥有唯一容器 id，JS 以容器为作用域初始化
+ * ---------------------------------------------------------------------- */
+if (!function_exists('hireai_checkup_field')) {
+    /**
+     * 读取体检字段：当前页 ACF 值 → 落地页同语言 ACF 值 → 字段注册默认值 → 调用方兜底。
+     */
+    function hireai_checkup_field($name, $default = '', $post_id = 0) {
+        static $source_pages = [];
+
+        $suffix = function_exists('hireai_lang_suffix') ? hireai_lang_suffix() : '_zh';
+        $value  = function_exists('hireai_field') ? hireai_field($name, '', $post_id) : '';
+
+        // 商品页/普通页面没有体检字段值 → 回退到落地页（同语言）已保存的文案，
+        // 后台只需在 /site-rescue/ 改一次，所有嵌入位置同步。
+        if ($value === '' || $value === null || $value === false) {
+            $language = function_exists('hireai_current_lang') ? hireai_current_lang() : 'zh';
+            if (!array_key_exists($language, $source_pages)) {
+                $source_pages[$language] = (function_exists('hireai_polylang_page_for_language') && function_exists('hireai_field'))
+                    ? (int) hireai_polylang_page_for_language('site-rescue', 'page-site-rescue.php', $language)
+                    : 0;
+            }
+            $source_id = $source_pages[$language];
+            if ($source_id > 0 && $source_id !== (int) $post_id) {
+                $value = hireai_field($name, '', $source_id);
+            }
+        }
+
+        if (($value === '' || $value === null || $value === false) && function_exists('acf_get_field')) {
+            $field = acf_get_field($name . $suffix);
+            if (is_array($field) && isset($field['default_value'])) {
+                $value = $field['default_value'];
+            }
+        }
+
+        if ($value === '' || $value === null || $value === false) {
+            $value = $default;
+        }
+
+        return $value;
+    }
+}
+
+if (!function_exists('hireai_checkup_enqueue_assets')) {
+    /**
+     * 确保体检样式/脚本已入队（幂等）。
+     * wp_enqueue_scripts 里的上下文判断覆盖落地页/商品页/正文含短码的页面；
+     * 这里兜底 Elementor、区块、文章列表等渲染时 post_content 不含短码的场景。
+     */
+    function hireai_checkup_enqueue_assets() {
+        $dir = get_stylesheet_directory();
+        $uri = get_stylesheet_directory_uri();
+        $ver = function ($file) use ($dir) {
+            $path = $dir . $file;
+            $mtime = file_exists($path) ? filemtime($path) : (defined('HIREAI_VERSION') ? HIREAI_VERSION : '3.13.0');
+            return (defined('HIREAI_VERSION') ? HIREAI_VERSION : '3.13.0') . '-' . $mtime;
+        };
+
+        wp_enqueue_style(
+            'hireaipeople-site-rescue',
+            $uri . '/assets/css/site-rescue.css',
+            ['hireaipeople-style'],
+            $ver('/assets/css/site-rescue.css')
+        );
+        wp_enqueue_script(
+            'hireaipeople-site-rescue',
+            $uri . '/assets/js/site-rescue.js',
+            [],
+            $ver('/assets/js/site-rescue.js'),
+            true
+        );
+    }
+}
+
+if (!function_exists('hireai_checkup_default_cta_url')) {
+    /**
+     * 体检结果 CTA 默认地址：
+     *   落地页 → 页内 #sr-pricing（平滑滚动）
+     *   商品页 → 联系页（不把正在看商品的用户送回落地页价格区）
+     *   其他   → /site-rescue/#sr-pricing
+     */
+    function hireai_checkup_default_cta_url($context = '') {
+        if ($context === 'landing') {
+            return '#sr-pricing';
+        }
+
+        if (function_exists('is_product') && is_product()) {
+            $language = function_exists('hireai_current_lang') ? hireai_current_lang() : 'zh';
+            $contact_page_id = function_exists('hireai_polylang_page_for_language')
+                ? (int) hireai_polylang_page_for_language('contact', 'page-contact.php', $language)
+                : 0;
+            if ($contact_page_id <= 0 && function_exists('hireai_contact_page_id')) {
+                $contact_page_id = (int) hireai_contact_page_id();
+            }
+
+            $url = $contact_page_id > 0 ? get_permalink($contact_page_id) : '';
+            if (!is_string($url) || $url === '') {
+                $url = home_url($language === 'en' ? '/en/contact/' : '/contact/');
+            }
+            return $url;
+        }
+
+        $url = '/site-rescue/#sr-pricing';
+        return function_exists('hireai_localized_url') ? hireai_localized_url($url) : home_url($url);
+    }
+}
+
+if (!function_exists('hireai_checkup_render')) {
+    /**
+     * 渲染免费体检区块（落地页与短码共用）。
+     *
+     * @param array $args {
+     *     @type string $title      覆盖默认标题
+     *     @type string $cta_url    覆盖 CTA 地址（默认按上下文决定）
+     *     @type string $cta_label  覆盖 CTA 文案
+     *     @type bool   $compact    1 = 隐藏引导长说明，只保留分数 + 3 条建议
+     *     @type string $context    'landing' = 落地页（CTA 使用页内锚点）
+     *     @type int    $post_id    读取 ACF 的页面 ID（默认当前文章）
+     *     @type string $section_id 覆盖 section id（默认首个实例 sr-check）
+     * }
+     * @return string
+     */
+    function hireai_checkup_render(array $args = []) {
+        static $instance = 0;
+        $instance++;
+
+        if (function_exists('hireai_checkup_enqueue_assets')) {
+            hireai_checkup_enqueue_assets();
+        }
+
+        $suffix  = function_exists('hireai_lang_suffix') ? hireai_lang_suffix() : '_zh';
+        $is_en   = ($suffix === '_en');
+        $post_id = isset($args['post_id']) ? (int) $args['post_id'] : (function_exists('get_the_ID') ? (int) get_the_ID() : 0);
+        $context = isset($args['context']) ? (string) $args['context'] : '';
+
+        $compact = false;
+        if (isset($args['compact'])) {
+            $compact = filter_var($args['compact'], FILTER_VALIDATE_BOOLEAN);
+        }
+
+        $kicker = hireai_checkup_field('sr_check_kicker', $is_en ? 'Free self-check' : '免费自助体检', $post_id);
+        $title  = (isset($args['title']) && $args['title'] !== '')
+            ? (string) $args['title']
+            : hireai_checkup_field('sr_check_title', $is_en ? '10 questions to see how editable your site is' : '10 个问题，看看你的网站有多好改', $post_id);
+        $intro  = hireai_checkup_field('sr_check_intro', $is_en ? "Tick what's true today. Scored 0–10 in your browser only — nothing is uploaded." : '勾选符合现状的项，满分 10 分。结果只在浏览器本地计算，不会上传。', $post_id);
+        $submit = hireai_checkup_field('sr_check_submit', $is_en ? 'Show my score' : '查看体检结果', $post_id);
+        $reset  = hireai_checkup_field('sr_check_reset', $is_en ? 'Start over' : '重新填写', $post_id);
+        $score_label  = hireai_checkup_field('sr_check_score_label', $is_en ? 'Your site score' : '你的网站得分', $post_id);
+        $advice_title = hireai_checkup_field('sr_check_advice_title', $is_en ? 'Three targeted actions' : '3 条针对性建议', $post_id);
+        $cta_label    = (isset($args['cta_label']) && $args['cta_label'] !== '')
+            ? (string) $args['cta_label']
+            : hireai_checkup_field('sr_check_cta', $is_en ? 'See rescue plans' : '了解改造方案', $post_id);
+
+        $band_critical = hireai_checkup_field('sr_band_critical', $is_en ? 'Critical' : '危险', $post_id);
+        $band_fragile  = hireai_checkup_field('sr_band_fragile', $is_en ? 'Fragile' : '亚健康', $post_id);
+        $band_solid    = hireai_checkup_field('sr_band_solid', $is_en ? 'Solid' : '良好', $post_id);
+        $band_healthy  = hireai_checkup_field('sr_band_healthy', $is_en ? 'Healthy' : '健康', $post_id);
+
+        $advice_content      = hireai_checkup_field('sr_advice_content', '', $post_id);
+        $advice_update       = hireai_checkup_field('sr_advice_update', '', $post_id);
+        $advice_i18n         = hireai_checkup_field('sr_advice_i18n', '', $post_id);
+        $advice_content_good = hireai_checkup_field('sr_advice_content_good', '', $post_id);
+        $advice_update_good  = hireai_checkup_field('sr_advice_update_good', '', $post_id);
+        $advice_i18n_good    = hireai_checkup_field('sr_advice_i18n_good', '', $post_id);
+
+        $questions   = [];
+        $fix_advice  = [];
+        for ($i = 1; $i <= 10; $i++) {
+            $questions[]        = hireai_checkup_field('sr_check_' . $i, '', $post_id);
+            $fix_advice[$i - 1] = hireai_checkup_field('sr_fix_' . $i, '', $post_id);
+        }
+
+        /* 体检题分组：内容组 / 更新组 / 双语与 SEO 组（0-based 下标） */
+        $question_groups = [
+            ['key' => 'content', 'items' => [0, 1, 2, 3]],
+            ['key' => 'update',  'items' => [4, 5, 8]],
+            ['key' => 'i18n',    'items' => [6, 7, 9]],
+        ];
+        $group_of_question = [];
+        foreach ($question_groups as $group) {
+            foreach ($group['items'] as $q_index) {
+                $group_of_question[$q_index] = $group['key'];
+            }
+        }
+
+        $cta_url = isset($args['cta_url']) ? trim((string) $args['cta_url']) : '';
+        if ($cta_url === '') {
+            $cta_url = hireai_checkup_default_cta_url($context);
+        } elseif (strpos($cta_url, '#') !== 0 && function_exists('hireai_localized_url')) {
+            $cta_url = hireai_localized_url($cta_url);
+        }
+
+        $container_id = function_exists('wp_unique_id') ? wp_unique_id('hireai-checkup-') : 'hireai-checkup-' . $instance;
+        $section_id   = (isset($args['section_id']) && $args['section_id'] !== '')
+            ? (string) $args['section_id']
+            : ($instance === 1 ? 'sr-check' : 'sr-check-' . $instance);
+
+        ob_start();
+        ?>
+<section class="sr-section sr-check hireai-checkup<?php echo $compact ? ' hireai-checkup--compact' : ''; ?>" id="<?php echo esc_attr($section_id); ?>" data-hireai-checkup>
+	<div class="sr-container">
+		<div class="hireai-checkup__body" id="<?php echo esc_attr($container_id); ?>">
+			<header class="sr-section__head">
+				<?php if (!$compact) : ?>
+					<p class="sr-kicker"><?php echo esc_html($kicker); ?></p>
+				<?php endif; ?>
+				<h2 class="sr-section__title"><?php echo esc_html($title); ?></h2>
+				<?php if (!$compact) : ?>
+					<p class="sr-check__intro"><?php echo esc_html($intro); ?></p>
+				<?php endif; ?>
+			</header>
+
+			<div class="sr-check__layout is-awaiting">
+				<form class="sr-check__form" data-sr-check-form novalidate>
+					<ul class="sr-check__list">
+						<?php foreach ($questions as $q_index => $question) : ?>
+							<li class="sr-check__item">
+								<label class="sr-check__label">
+									<input type="checkbox"
+									       class="sr-check__box"
+									       data-sr-check-item
+									       data-group="<?php echo esc_attr($group_of_question[$q_index] ?? 'content'); ?>"
+									       data-advice="<?php echo esc_attr($fix_advice[$q_index] ?? ''); ?>"
+									       value="1">
+									<span class="sr-check__mark" aria-hidden="true"></span>
+									<span class="sr-check__text"><?php echo esc_html($question); ?></span>
+								</label>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+					<div class="sr-check__actions">
+						<button type="submit" class="btn btn-primary btn-lg"><?php echo esc_html($submit); ?></button>
+						<button type="reset" class="btn btn-secondary btn-lg" data-sr-check-reset><?php echo esc_html($reset); ?></button>
+					</div>
+				</form>
+
+				<div class="sr-check__result" data-sr-check-result hidden
+					data-band-critical="<?php echo esc_attr($band_critical); ?>"
+					data-band-fragile="<?php echo esc_attr($band_fragile); ?>"
+					data-band-solid="<?php echo esc_attr($band_solid); ?>"
+					data-band-healthy="<?php echo esc_attr($band_healthy); ?>"
+					data-advice-content="<?php echo esc_attr($advice_content); ?>"
+					data-advice-update="<?php echo esc_attr($advice_update); ?>"
+					data-advice-i18n="<?php echo esc_attr($advice_i18n); ?>"
+					data-advice-content-good="<?php echo esc_attr($advice_content_good); ?>"
+					data-advice-update-good="<?php echo esc_attr($advice_update_good); ?>"
+					data-advice-i18n-good="<?php echo esc_attr($advice_i18n_good); ?>"
+					data-advice-title="<?php echo esc_attr($advice_title); ?>"
+					data-score-label="<?php echo esc_attr($score_label); ?>"
+					data-cta-label="<?php echo esc_attr($cta_label); ?>"
+					data-cta-suffix="<?php echo esc_attr($is_en ? 'rescuing a site first.' : '先把网站救回来。'); ?>">
+					<div class="sr-score">
+						<div class="sr-score__ring" data-sr-score-ring style="--sr-score:0deg">
+							<span class="sr-score__value" data-sr-score>0</span>
+							<span class="sr-score__total">/10</span>
+						</div>
+						<p class="sr-score__label"><?php echo esc_html($score_label); ?></p>
+						<p class="sr-score__band" data-sr-band></p>
+					</div>
+					<div class="sr-check__advice">
+						<h3 class="sr-check__advice-title" data-sr-advice-title><?php echo esc_html($advice_title); ?></h3>
+						<ol class="sr-check__advice-list" data-sr-advice-list></ol>
+					</div>
+					<a class="btn btn-primary btn-lg sr-check__cta" href="<?php echo esc_url($cta_url); ?>"<?php echo (strpos($cta_url, '#') === 0 ? ' data-sr-scroll' : ''); ?> data-sr-check-cta><?php echo esc_html($cta_label); ?></a>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+		<?php
+        return trim(ob_get_clean());
+    }
+}
+
+if (!function_exists('hireai_checkup_shortcode')) {
+    /**
+     * [hireai_checkup] 短码：商品描述 / 普通页面均可嵌入。
+     */
+    function hireai_checkup_shortcode($atts = [], $content = null, $tag = '') {
+        $atts = shortcode_atts([
+            'title'     => '',
+            'cta_url'   => '',
+            'cta_label' => '',
+            'compact'   => '',
+        ], $atts, 'hireai_checkup');
+
+        return hireai_checkup_render([
+            'title'     => $atts['title'],
+            'cta_url'   => $atts['cta_url'],
+            'cta_label' => $atts['cta_label'],
+            'compact'   => $atts['compact'],
+            'post_id'   => function_exists('get_the_ID') ? (int) get_the_ID() : 0,
+        ]);
+    }
+}
+add_shortcode('hireai_checkup', 'hireai_checkup_shortcode');
 
 /**
  * 联系页模板对应页面 ID（表单处理器读取页面字段用）
@@ -3777,6 +4275,59 @@ add_action('wp_enqueue_scripts', function () use ($ver) {
     wp_localize_script('hireaipeople-main', 'HireAI', [
         'lang' => hireai_lang_suffix(),
     ]);
+
+    /* v3.13.0 咨询弹层：仅商品页与网站改造页需要 */
+    $needs_consult = (function_exists('is_product') && is_product()) || is_page_template('page-site-rescue.php');
+    if ($needs_consult) {
+        wp_enqueue_style(
+            'hireaipeople-consult',
+            get_stylesheet_directory_uri() . '/assets/css/consult.css',
+            ['hireaipeople-style'],
+            $ver('/assets/css/consult.css')
+        );
+        wp_enqueue_script(
+            'hireaipeople-consult',
+            get_stylesheet_directory_uri() . '/assets/js/consult-modal.js',
+            [],
+            $ver('/assets/js/consult-modal.js'),
+            true
+        );
+    }
+
+    /* v3.13.0 网站改造落地页 + 免费体检短码（落地页 / 商品页 / 任意页面） */
+    $needs_site_rescue_assets = is_page_template('page-site-rescue.php');
+    if (!$needs_site_rescue_assets && function_exists('is_product') && is_product()) {
+        $needs_site_rescue_assets = true;
+    }
+    if (!$needs_site_rescue_assets && is_singular()) {
+        $checkup_post = get_queried_object();
+        if ($checkup_post instanceof WP_Post) {
+            if (has_shortcode((string) $checkup_post->post_content, 'hireai_checkup')) {
+                $needs_site_rescue_assets = true;
+            } else {
+                // Elementor 把内容存在 _elementor_data，post_content 里看不到短码
+                $elementor_data = get_post_meta($checkup_post->ID, '_elementor_data', true);
+                if (is_string($elementor_data) && strpos($elementor_data, 'hireai_checkup') !== false) {
+                    $needs_site_rescue_assets = true;
+                }
+            }
+        }
+    }
+    if ($needs_site_rescue_assets) {
+        wp_enqueue_style(
+            'hireaipeople-site-rescue',
+            get_stylesheet_directory_uri() . '/assets/css/site-rescue.css',
+            ['hireaipeople-style'],
+            $ver('/assets/css/site-rescue.css')
+        );
+        wp_enqueue_script(
+            'hireaipeople-site-rescue',
+            get_stylesheet_directory_uri() . '/assets/js/site-rescue.js',
+            [],
+            $ver('/assets/js/site-rescue.js'),
+            true
+        );
+    }
 });
 
 /* -------------------------------------------------------------------------
@@ -5264,6 +5815,214 @@ add_action('acf/init', function () {
         'label_placement' => 'top',
         'instruction_placement' => 'label',
     ]);
+
+    /* ---- 11. 咨询通道（v3.13.0，ACF Options Page）---- */
+    if (function_exists('acf_add_options_page')) {
+        acf_add_options_page([
+            'page_title' => '咨询通道',
+            'menu_title' => '咨询通道',
+            'menu_slug'  => 'hireai-consult',
+            'capability' => 'manage_options',
+            'icon_url'   => 'dashicons-format-chat',
+            'position'   => 59,
+        ]);
+    }
+
+    acf_add_local_field_group([
+        'key'   => 'group_consult_channels',
+        'title' => '咨询通道 — 三通道配置',
+        'fields' => [
+            [
+                'key'           => 'field_consult_enabled',
+                'label'         => '启用「立即咨询」按钮',
+                'name'          => 'consult_enabled',
+                'type'          => 'true_false',
+                'default_value' => 1,
+                'ui'            => 1,
+                'ui_on_text'    => '启用',
+                'ui_off_text'   => '关闭',
+                'instructions'  => '关闭后全站商品页不显示「立即咨询」按钮。',
+            ],
+            [
+                'key'           => 'field_consult_wechat_qr',
+                'label'         => '微信二维码（个人微信 / 企业微信活码）',
+                'name'          => 'consult_wechat_qr',
+                'type'          => 'image',
+                'return_format' => 'url',
+                'preview_size'  => 'medium',
+                'instructions'  => '留空且未填下方链接时，微信块自动隐藏。后续换企业微信只需替换此图，不改代码。',
+            ],
+            [
+                'key'          => 'field_consult_wechat_link',
+                'label'        => '微信客服链接（可选，优先生效）',
+                'name'         => 'consult_wechat_link',
+                'type'         => 'url',
+                'instructions' => '填写后优先使用链接（企业微信「微信客服」接入链接），不再显示二维码；留空则使用二维码。',
+            ],
+            [
+                'key'          => 'field_consult_whatsapp',
+                'label'        => 'WhatsApp 号码',
+                'name'         => 'consult_whatsapp',
+                'type'         => 'text',
+                'instructions' => '只填数字含国家码，例如 8613800000000。留空则隐藏 WhatsApp 块。',
+            ],
+            [
+                'key'           => 'field_consult_form_url',
+                'label'         => '表单兜底链接',
+                'name'          => 'consult_form_url',
+                'type'          => 'url',
+                'default_value' => '/contact/',
+                'instructions'  => '留空则隐藏表单兜底块；默认 /contact/。',
+            ],
+        ],
+        'location' => [
+            [['param' => 'options_page', 'operator' => '==', 'value' => 'hireai-consult']],
+        ],
+        'menu_order'            => 0,
+        'position'              => 'normal',
+        'style'                 => 'default',
+        'label_placement'       => 'top',
+        'instruction_placement' => 'label',
+    ]);
+
+    acf_add_local_field_group(hireai_make_bilingual_group('group_consult_copy', '咨询通道 — 弹层文案与按钮', [
+        ['name' => 'consult_cta_label', 'label' => '商品页 · 立即咨询按钮', 'type' => 'text', 'zh' => '立即咨询', 'en' => 'Talk to Us'],
+        ['name' => 'consult_buy_label', 'label' => '商品页 · 立即购买按钮', 'type' => 'text', 'zh' => '立即购买', 'en' => 'Buy Now'],
+        ['name' => 'consult_modal_title', 'label' => '弹层 · 标题', 'type' => 'text', 'zh' => '选择你方便的方式', 'en' => 'Pick whatever is easiest'],
+        ['name' => 'consult_wechat_heading', 'label' => '弹层 · 微信小标题', 'type' => 'text', 'zh' => '微信', 'en' => 'WeChat'],
+        ['name' => 'consult_wechat_note', 'label' => '弹层 · 微信扫码说明（{product} 会替换为商品名）', 'type' => 'text', 'zh' => '扫码添加，备注：{product}', 'en' => 'Scan to add, note: {product}'],
+        ['name' => 'consult_wechat_link_label', 'label' => '弹层 · 微信链接按钮', 'type' => 'text', 'zh' => '打开微信咨询', 'en' => 'Open WeChat'],
+        ['name' => 'consult_whatsapp_label', 'label' => '弹层 · WhatsApp 按钮', 'type' => 'text', 'zh' => 'WhatsApp 咨询', 'en' => 'Chat on WhatsApp'],
+        ['name' => 'consult_wa_text', 'label' => '弹层 · WhatsApp 预填文案（{product} / {price}）', 'type' => 'text', 'zh' => '你好，我想了解 {product}（{price}）', 'en' => "Hi, I'd like to know more about {product} ({price})"],
+        ['name' => 'consult_form_label', 'label' => '弹层 · 表单兜底按钮', 'type' => 'text', 'zh' => '留个需求，我们联系你', 'en' => "Leave a request, we'll reach out"],
+        ['name' => 'consult_form_note', 'label' => '弹层 · 表单兜底说明', 'type' => 'text', 'zh' => '提交后工作日 10:00–19:00 回复', 'en' => 'We reply on weekdays, 10:00–19:00'],
+        ['name' => 'consult_close_label', 'label' => '弹层 · 关闭按钮 aria', 'type' => 'text', 'zh' => '关闭', 'en' => 'Close'],
+    ], [
+        [['param' => 'options_page', 'operator' => '==', 'value' => 'hireai-consult']],
+    ]));
+
+    /* ---- 12. 网站改造落地页（v3.13.0）---- */
+    acf_add_local_field_group(hireai_make_bilingual_group('group_site_rescue', '网站改造落地页 — 文案与价格', [
+        ['name' => 'sr_hero_kicker', 'label' => 'Hero · Kicker', 'type' => 'text', 'zh' => 'WEBSITE RESCUE', 'en' => 'WEBSITE RESCUE'],
+        ['name' => 'sr_hero_title', 'label' => 'Hero · 标题', 'type' => 'text', 'zh' => '你的网站，改一句话要等多久？', 'en' => 'How long does one line change take on your site?'],
+        ['name' => 'sr_hero_subtitle', 'label' => 'Hero · 副标题', 'type' => 'textarea', 'zh' => '把「只能看」的网站，变成你自己能改的资产。', 'en' => 'Turn a view-only website into an asset you can edit yourself.', 'extra' => ['rows' => 2]],
+        ['name' => 'sr_hero_cta_check', 'label' => 'Hero · 按钮 1', 'type' => 'text', 'zh' => '先做免费体检', 'en' => 'Run the free check'],
+        ['name' => 'sr_hero_cta_price', 'label' => 'Hero · 按钮 2', 'type' => 'text', 'zh' => '查看方案与价格', 'en' => 'See plans & pricing'],
+
+        ['name' => 'sr_symptoms_kicker', 'label' => '症状区 · Kicker', 'type' => 'text', 'zh' => '三种症状', 'en' => 'Three symptoms'],
+        ['name' => 'sr_symptoms_title', 'label' => '症状区 · 标题', 'type' => 'text', 'zh' => '网站是不是也这样？', 'en' => 'Does this sound familiar?'],
+        ['name' => 'sr_symptom_1_title', 'label' => '症状 1 · 标题', 'type' => 'text', 'zh' => '改一句话要找人等排期', 'en' => 'Every small change waits in a queue'],
+        ['name' => 'sr_symptom_1_desc', 'label' => '症状 1 · 说明', 'type' => 'textarea', 'zh' => '一个标题、一张图，都要发消息、等回复、排工期。', 'en' => 'Even a headline or an image means a message, a reply, and a schedule.', 'extra' => ['rows' => 3]],
+        ['name' => 'sr_symptom_2_title', 'label' => '症状 2 · 标题', 'type' => 'text', 'zh' => '后台字段乱到不敢动', 'en' => 'The admin is too messy to touch'],
+        ['name' => 'sr_symptom_2_desc', 'label' => '症状 2 · 说明', 'type' => 'textarea', 'zh' => '字段名是英文缩写，编辑器和前台对不上，改错一次就要回滚。', 'en' => 'Cryptic field names, no clear mapping to the page, and one wrong edit means a rollback.', 'extra' => ['rows' => 3]],
+        ['name' => 'sr_symptom_3_title', 'label' => '症状 3 · 标题', 'type' => 'text', 'zh' => '一次更新就白屏', 'en' => 'One update and the site goes blank'],
+        ['name' => 'sr_symptom_3_desc', 'label' => '症状 3 · 说明', 'type' => 'textarea', 'zh' => '没有备份、没有回滚、没有更新记录，出了问题只能等救火。', 'en' => 'No backup, no rollback, no update history — when it breaks, everyone waits for a rescue.', 'extra' => ['rows' => 3]],
+
+        ['name' => 'sr_steps_kicker', 'label' => '步骤区 · Kicker', 'type' => 'text', 'zh' => '我们做什么', 'en' => 'What we do'],
+        ['name' => 'sr_steps_title', 'label' => '步骤区 · 标题', 'type' => 'text', 'zh' => '四步，把网站交还给你', 'en' => 'Four steps to hand the site back to you'],
+        ['name' => 'sr_step_1_title', 'label' => '步骤 1 · 标题', 'type' => 'text', 'zh' => '内容盘点', 'en' => 'Content audit'],
+        ['name' => 'sr_step_1_desc', 'label' => '步骤 1 · 说明', 'type' => 'textarea', 'zh' => '把现有页面、栏目、图片和 SEO 资产逐项登记，明确哪些保留、哪些合并。', 'en' => 'We inventory every page, section, image and SEO asset, then decide what stays and what merges.', 'extra' => ['rows' => 3]],
+        ['name' => 'sr_step_2_title', 'label' => '步骤 2 · 标题', 'type' => 'text', 'zh' => '字段化', 'en' => 'Field modelling'],
+        ['name' => 'sr_step_2_desc', 'label' => '步骤 2 · 说明', 'type' => 'textarea', 'zh' => '把可编辑内容拆成有中文说明的后台字段，图文、案例、SEO 都对应到具体位置。', 'en' => 'Editable content becomes labelled admin fields mapped to exact page positions.', 'extra' => ['rows' => 3]],
+        ['name' => 'sr_step_3_title', 'label' => '步骤 3 · 标题', 'type' => 'text', 'zh' => '结构重构', 'en' => 'Structural rebuild'],
+        ['name' => 'sr_step_3_desc', 'label' => '步骤 3 · 说明', 'type' => 'textarea', 'zh' => '在不丢内容与 URL 的前提下整理模板、组件和双语结构。', 'en' => 'Templates, components and bilingual structure are rebuilt without losing content or URLs.', 'extra' => ['rows' => 3]],
+        ['name' => 'sr_step_4_title', 'label' => '步骤 4 · 标题', 'type' => 'text', 'zh' => '一键更新与培训', 'en' => 'One-click updates & training'],
+        ['name' => 'sr_step_4_desc', 'label' => '步骤 4 · 说明', 'type' => 'textarea', 'zh' => '交付更新记录、回滚路径和一次后台培训，让你自己就能改。', 'en' => 'You get an update history, a rollback path and a hands-on admin training session.', 'extra' => ['rows' => 3]],
+
+        ['name' => 'sr_pricing_kicker', 'label' => '价格区 · Kicker', 'type' => 'text', 'zh' => '方案与价格', 'en' => 'Plans & pricing'],
+        ['name' => 'sr_pricing_title', 'label' => '价格区 · 标题', 'type' => 'text', 'zh' => '按站点现状选，不按报价猜', 'en' => 'Choose by scope, not by guesswork'],
+        ['name' => 'sr_pricing_note', 'label' => '价格区 · 说明', 'type' => 'text', 'zh' => '价格为含税人民币，最终以评估后的书面报价为准。', 'en' => 'Prices are in CNY and confirmed by a written quote after assessment.'],
+        ['name' => 'sr_price_1_name', 'label' => '价格 1 · 名称', 'type' => 'text', 'zh' => '标准改造', 'en' => 'Standard Rescue'],
+        ['name' => 'sr_price_1_scope', 'label' => '价格 1 · 范围', 'type' => 'text', 'zh' => '≤12 页', 'en' => 'Up to 12 pages'],
+        ['name' => 'sr_price_1_price', 'label' => '价格 1 · 价格', 'type' => 'text', 'zh' => '¥38,000', 'en' => '¥38,000'],
+        ['name' => 'sr_price_1_note', 'label' => '价格 1 · 备注', 'type' => 'text', 'zh' => '适合内容结构清晰的企业站', 'en' => 'For corporate sites with a clear structure'],
+        ['name' => 'sr_price_2_name', 'label' => '价格 2 · 名称', 'type' => 'text', 'zh' => '全面改造', 'en' => 'Full Rescue'],
+        ['name' => 'sr_price_2_scope', 'label' => '价格 2 · 范围', 'type' => 'text', 'zh' => '≤25 页 + 中英双语 + 电商', 'en' => 'Up to 25 pages + bilingual + e-commerce'],
+        ['name' => 'sr_price_2_price', 'label' => '价格 2 · 价格', 'type' => 'text', 'zh' => '¥68,000', 'en' => '¥68,000'],
+        ['name' => 'sr_price_2_note', 'label' => '价格 2 · 备注', 'type' => 'text', 'zh' => '适合多语言与商品并存的站点', 'en' => 'For sites with multilingual content and products'],
+        ['name' => 'sr_price_3_name', 'label' => '价格 3 · 名称', 'type' => 'text', 'zh' => '长期托管（月付）', 'en' => 'Care Plan (Monthly)'],
+        ['name' => 'sr_price_3_scope', 'label' => '价格 3 · 范围', 'type' => 'text', 'zh' => '持续维护、更新与支持', 'en' => 'Ongoing maintenance, updates and support'],
+        ['name' => 'sr_price_3_price', 'label' => '价格 3 · 价格', 'type' => 'text', 'zh' => '¥4,800/月', 'en' => '¥4,800/mo'],
+        ['name' => 'sr_price_3_note', 'label' => '价格 3 · 备注', 'type' => 'text', 'zh' => '按月付，随时可停', 'en' => 'Monthly, cancel anytime'],
+        ['name' => 'sr_price_4_name', 'label' => '价格 4 · 名称', 'type' => 'text', 'zh' => '长期托管（年付）', 'en' => 'Care Plan (Annual)'],
+        ['name' => 'sr_price_4_scope', 'label' => '价格 4 · 范围', 'type' => 'text', 'zh' => '全年维护与优先响应', 'en' => 'A full year of maintenance and priority response'],
+        ['name' => 'sr_price_4_price', 'label' => '价格 4 · 价格', 'type' => 'text', 'zh' => '¥48,000/年', 'en' => '¥48,000/yr'],
+        ['name' => 'sr_price_4_note', 'label' => '价格 4 · 备注', 'type' => 'text', 'zh' => '年付相当于省两个月', 'en' => 'Annual billing saves two months'],
+        ['name' => 'sr_price_5_name', 'label' => '价格 5 · 名称', 'type' => 'text', 'zh' => '紧急接管（48 小时）', 'en' => 'Emergency Takeover (48h)'],
+        ['name' => 'sr_price_5_scope', 'label' => '价格 5 · 范围', 'type' => 'text', 'zh' => '48 小时内接管并恢复可维护状态', 'en' => 'Takeover and restore maintainability within 48 hours'],
+        ['name' => 'sr_price_5_price', 'label' => '价格 5 · 价格', 'type' => 'text', 'zh' => '¥8,800', 'en' => '¥8,800'],
+        ['name' => 'sr_price_5_note', 'label' => '价格 5 · 备注', 'type' => 'text', 'zh' => '适合更新事故或服务商失联', 'en' => 'For update incidents or a vanished agency'],
+
+        ['name' => 'sr_anchor_title', 'label' => '对比锚点 · 标题', 'type' => 'text', 'zh' => '重做，还是改造？', 'en' => 'Rebuild, or rescue?'],
+        ['name' => 'sr_anchor_rebuild', 'label' => '对比锚点 · 重做', 'type' => 'textarea', 'zh' => '重做定制站：¥20,000–60,000，周期长，内容与 SEO 容易断档。', 'en' => 'Rebuilding a custom site: ¥20,000–60,000, longer timeline, and content/SEO continuity is easily lost.', 'extra' => ['rows' => 2]],
+        ['name' => 'sr_anchor_rescue', 'label' => '对比锚点 · 改造', 'type' => 'textarea', 'zh' => '改造：¥38,000 起，保留现有内容与 SEO，交付后你自己能改。', 'en' => 'Rescue: from ¥38,000, keeping existing content and SEO, handed back editable.', 'extra' => ['rows' => 2]],
+
+        ['name' => 'sr_boundary_title', 'label' => '交付边界 · 标题', 'type' => 'text', 'zh' => '交付边界', 'en' => 'Delivery boundaries'],
+        ['name' => 'sr_boundary_1', 'label' => '交付边界 1', 'type' => 'text', 'zh' => '页面数：标准 ≤12 页 / 全面 ≤25 页，超出 ¥800/页', 'en' => 'Page count: Standard ≤12 pages / Full ≤25 pages; ¥800 per extra page'],
+        ['name' => 'sr_boundary_2', 'label' => '交付边界 2', 'type' => 'text', 'zh' => '改稿：2 轮，第 3 轮起按次计费', 'en' => 'Revisions: 2 rounds included; from round 3 billed per round'],
+        ['name' => 'sr_boundary_3', 'label' => '交付边界 3', 'type' => 'text', 'zh' => '不含：文案撰写、拍摄修图、第三方系统对接、新页面设计', 'en' => 'Not included: copywriting, photography/retouching, third-party integrations, new page design'],
+        ['name' => 'sr_boundary_4', 'label' => '交付边界 4', 'type' => 'text', 'zh' => '周期：标准 2–3 周 / 全面 4–6 周（自素材齐备起算）', 'en' => 'Timeline: 2–3 weeks standard / 4–6 weeks full, from asset readiness'],
+        ['name' => 'sr_boundary_5', 'label' => '交付边界 5', 'type' => 'text', 'zh' => '响应：工作日 10:00–19:00，非即时响应', 'en' => 'Response: weekdays 10:00–19:00, not instant'],
+
+        ['name' => 'sr_objections_kicker', 'label' => '异议区 · Kicker', 'type' => 'text', 'zh' => '常见异议', 'en' => 'Common objections'],
+        ['name' => 'sr_objections_title', 'label' => '异议区 · 标题', 'type' => 'text', 'zh' => '先把顾虑说清楚', 'en' => "Let's address the concerns first"],
+        ['name' => 'sr_objection_1_q', 'label' => '异议 1 · 问题', 'type' => 'text', 'zh' => '会不会打乱 SEO？', 'en' => 'Will this hurt SEO?'],
+        ['name' => 'sr_objection_1_a', 'label' => '异议 1 · 回答', 'type' => 'textarea', 'zh' => '保留现有 URL、标题与内容；迁移前做抓取与重定向清单，改动范围逐项确认。', 'en' => 'Existing URLs, titles and content are preserved; we crawl and map redirects before migration and confirm every change.', 'extra' => ['rows' => 3]],
+        ['name' => 'sr_objection_2_q', 'label' => '异议 2 · 问题', 'type' => 'text', 'zh' => '多久能完成？', 'en' => 'How long does it take?'],
+        ['name' => 'sr_objection_2_a', 'label' => '异议 2 · 回答', 'type' => 'textarea', 'zh' => '标准 2–3 周，全面 4–6 周，自素材齐备起算；紧急接管 48 小时内介入。', 'en' => '2–3 weeks standard, 4–6 weeks full, from asset readiness; emergency takeover starts within 48 hours.', 'extra' => ['rows' => 3]],
+        ['name' => 'sr_objection_3_q', 'label' => '异议 3 · 问题', 'type' => 'text', 'zh' => '我能改多少？', 'en' => 'How much can I edit?'],
+        ['name' => 'sr_objection_3_a', 'label' => '异议 3 · 回答', 'type' => 'textarea', 'zh' => '页面文案、图片、案例、SEO 标题描述和中英内容都能在后台改。', 'en' => 'Page copy, images, cases, SEO titles/descriptions and bilingual content are all editable in the admin.', 'extra' => ['rows' => 3]],
+        ['name' => 'sr_objection_4_q', 'label' => '异议 4 · 问题', 'type' => 'text', 'zh' => '出问题怎么办？', 'en' => 'What if something breaks?'],
+        ['name' => 'sr_objection_4_a', 'label' => '异议 4 · 回答', 'type' => 'textarea', 'zh' => '上线前备份，更新可回滚；托管期内工作日响应，紧急情况按预案处理。', 'en' => 'We back up before launch and keep updates rollback-ready; care plans include weekday response and an incident playbook.', 'extra' => ['rows' => 3]],
+
+        ['name' => 'sr_check_kicker', 'label' => '体检区 · Kicker', 'type' => 'text', 'zh' => '免费自助体检', 'en' => 'Free self-check'],
+        ['name' => 'sr_check_title', 'label' => '体检区 · 标题', 'type' => 'text', 'zh' => '10 个问题，看看你的网站有多好改', 'en' => '10 questions to see how editable your site is'],
+        ['name' => 'sr_check_intro', 'label' => '体检区 · 说明', 'type' => 'textarea', 'zh' => '勾选符合现状的项，满分 10 分。结果只在浏览器本地计算，不会上传。', 'en' => "Tick what's true today. Scored 0–10 in your browser only — nothing is uploaded.", 'extra' => ['rows' => 2]],
+        ['name' => 'sr_check_1', 'label' => '体检题 1', 'type' => 'text', 'zh' => '改首页标题在后台就能完成', 'en' => 'I can change the homepage headline from the admin'],
+        ['name' => 'sr_check_2', 'label' => '体检题 2', 'type' => 'text', 'zh' => '换 banner 图不需要找技术', 'en' => "Swapping a hero image doesn't need a developer"],
+        ['name' => 'sr_check_3', 'label' => '体检题 3', 'type' => 'text', 'zh' => '新增案例能自动出现在列表页', 'en' => 'New case studies show up in the list automatically'],
+        ['name' => 'sr_check_4', 'label' => '体检题 4', 'type' => 'text', 'zh' => '后台字段有中文说明，不是英文缩写', 'en' => 'Backend fields are labelled, not cryptic slugs'],
+        ['name' => 'sr_check_5', 'label' => '体检题 5', 'type' => 'text', 'zh' => '主题能一键更新，且有过更新记录', 'en' => 'The theme can be updated in one click, with a history'],
+        ['name' => 'sr_check_6', 'label' => '体检题 6', 'type' => 'text', 'zh' => '更新出问题能退回上一版本', 'en' => 'I can roll back to the previous version'],
+        ['name' => 'sr_check_7', 'label' => '体检题 7', 'type' => 'text', 'zh' => '中英文内容能分别编辑', 'en' => 'Chinese and English content are edited separately'],
+        ['name' => 'sr_check_8', 'label' => '体检题 8', 'type' => 'text', 'zh' => '页面标题/描述（SEO）能在后台改', 'en' => 'SEO title and description are editable in the admin'],
+        ['name' => 'sr_check_9', 'label' => '体检题 9', 'type' => 'text', 'zh' => '网站没有「点开就白屏」的历史', 'en' => 'The site has never white-screened after an update'],
+        ['name' => 'sr_check_10', 'label' => '体检题 10', 'type' => 'text', 'zh' => '换服务商不需要从头重做', 'en' => "Switching agencies wouldn't mean starting over"],
+        ['name' => 'sr_check_submit', 'label' => '体检 · 提交按钮', 'type' => 'text', 'zh' => '查看体检结果', 'en' => 'Show my score'],
+        ['name' => 'sr_check_reset', 'label' => '体检 · 重置按钮', 'type' => 'text', 'zh' => '重新填写', 'en' => 'Start over'],
+        ['name' => 'sr_check_score_label', 'label' => '体检 · 分数标签', 'type' => 'text', 'zh' => '你的网站得分', 'en' => 'Your site score'],
+        ['name' => 'sr_check_advice_title', 'label' => '体检 · 建议标题', 'type' => 'text', 'zh' => '3 条针对性建议', 'en' => 'Three targeted actions'],
+        ['name' => 'sr_check_cta', 'label' => '体检 · 结果 CTA', 'type' => 'text', 'zh' => '了解改造方案', 'en' => 'See rescue plans'],
+        ['name' => 'sr_band_critical', 'label' => '分档 · 0–3', 'type' => 'text', 'zh' => '危险', 'en' => 'Critical'],
+        ['name' => 'sr_band_fragile', 'label' => '分档 · 4–6', 'type' => 'text', 'zh' => '亚健康', 'en' => 'Fragile'],
+        ['name' => 'sr_band_solid', 'label' => '分档 · 7–8', 'type' => 'text', 'zh' => '良好', 'en' => 'Solid'],
+        ['name' => 'sr_band_healthy', 'label' => '分档 · 9–10', 'type' => 'text', 'zh' => '健康', 'en' => 'Healthy'],
+        ['name' => 'sr_advice_content', 'label' => '建议 · 内容与后台', 'type' => 'textarea', 'zh' => '先把内容编辑权收回：为页面文案、图片和案例建立带中文说明的后台字段，再谈改版。', 'en' => 'Start by taking back content control: add labelled admin fields for copy, images and cases before any redesign.', 'extra' => ['rows' => 2]],
+        ['name' => 'sr_advice_update', 'label' => '建议 · 更新与回滚', 'type' => 'textarea', 'zh' => '补上更新与回滚：建立版本记录、备份和回滚路径，避免一次更新就白屏。', 'en' => "Add update and rollback discipline: version history, backups and a rollback path so one update can't blank the site.", 'extra' => ['rows' => 2]],
+        ['name' => 'sr_advice_i18n', 'label' => '建议 · 双语与 SEO', 'type' => 'textarea', 'zh' => '把双语与 SEO 拆开管理：中英文分别编辑，标题与描述进入后台字段。', 'en' => 'Separate bilingual and SEO management: edit Chinese and English independently, with titles and descriptions in admin fields.', 'extra' => ['rows' => 2]],
+        ['name' => 'sr_advice_content_good', 'label' => '建议（良好）· 内容与后台', 'type' => 'textarea', 'zh' => '内容编辑已基本可控，下一步是把字段说明和培训补齐，让团队不依赖原服务商。', 'en' => "Content editing is largely under control; next, complete field labelling and training so the team isn't dependent on the original vendor.", 'extra' => ['rows' => 2]],
+        ['name' => 'sr_advice_update_good', 'label' => '建议（良好）· 更新与回滚', 'type' => 'textarea', 'zh' => '更新流程已较稳，建议把回滚演练和更新记录固定成季度动作。', 'en' => 'Updates are relatively stable; make rollback drills and update logs a quarterly routine.', 'extra' => ['rows' => 2]],
+        ['name' => 'sr_advice_i18n_good', 'label' => '建议（良好）· 双语与 SEO', 'type' => 'textarea', 'zh' => '双语与 SEO 已可维护，建议定期检查 hreflang、canonical 与标题描述的一致性。', 'en' => 'Bilingual and SEO are maintainable; review hreflang, canonical and title/description consistency regularly.', 'extra' => ['rows' => 2]],
+        ['name' => 'sr_fix_1', 'label' => '体检题 1 · 未达标建议', 'type' => 'textarea', 'zh' => '先把首页标题、副标等高频文案做成带中文说明的后台字段，日常改字不再碰代码。', 'en' => "Turn the homepage headline and subtitle into labelled admin fields so routine copy edits never touch code.", 'extra' => ['rows' => 2]],
+        ['name' => 'sr_fix_2', 'label' => '体检题 2 · 未达标建议', 'type' => 'textarea', 'zh' => '为每个 banner 位置绑定图片字段，写清推荐尺寸与替换步骤。', 'en' => "Bind every hero position to an image field with a recommended size and clear swap steps.", 'extra' => ['rows' => 2]],
+        ['name' => 'sr_fix_3', 'label' => '体检题 3 · 未达标建议', 'type' => 'textarea', 'zh' => '把案例接入分类与列表模板，发布后自动进入列表和筛选。', 'en' => "Connect case studies to categories and the list template so new entries appear automatically.", 'extra' => ['rows' => 2]],
+        ['name' => 'sr_fix_4', 'label' => '体检题 4 · 未达标建议', 'type' => 'textarea', 'zh' => '给字段补中文名称、填写说明和示例，编辑时不用靠猜。', 'en' => "Add Chinese labels, helper text and examples to fields so editors no longer guess.", 'extra' => ['rows' => 2]],
+        ['name' => 'sr_fix_5', 'label' => '体检题 5 · 未达标建议', 'type' => 'textarea', 'zh' => '接入主题更新通道与版本记录，让每次更新可见、可追踪。', 'en' => "Set up a theme update channel and version log so every update is visible and traceable.", 'extra' => ['rows' => 2]],
+        ['name' => 'sr_fix_6', 'label' => '体检题 6 · 未达标建议', 'type' => 'textarea', 'zh' => '建立更新前备份与回滚步骤，出问题能在十分钟内退回上一版。', 'en' => "Add pre-update backups and a rollback path so a bad update can be reversed in minutes.", 'extra' => ['rows' => 2]],
+        ['name' => 'sr_fix_7', 'label' => '体检题 7 · 未达标建议', 'type' => 'textarea', 'zh' => '把中英文内容拆成独立字段或独立页面，避免互相覆盖。', 'en' => "Split Chinese and English into independent fields or pages so edits never overwrite each other.", 'extra' => ['rows' => 2]],
+        ['name' => 'sr_fix_8', 'label' => '体检题 8 · 未达标建议', 'type' => 'textarea', 'zh' => '把 SEO 标题、描述和 canonical 做成页面字段，并接入校验。', 'en' => "Expose SEO titles, descriptions and canonicals as page fields, with validation.", 'extra' => ['rows' => 2]],
+        ['name' => 'sr_fix_9', 'label' => '体检题 9 · 未达标建议', 'type' => 'textarea', 'zh' => '更新前先在测试环境验证并保留回滚点，再推正式站。', 'en' => "Test updates on staging with a rollback point before pushing to production.", 'extra' => ['rows' => 2]],
+        ['name' => 'sr_fix_10', 'label' => '体检题 10 · 未达标建议', 'type' => 'textarea', 'zh' => '用标准主题、字段和文档交付，换服务商时资产可以直接迁移。', 'en' => "Deliver on standard themes, fields and documentation so switching agencies doesn't restart the build.", 'extra' => ['rows' => 2]],
+
+        ['name' => 'sr_cta_kicker', 'label' => '底部 CTA · Kicker', 'type' => 'text', 'zh' => '下一步', 'en' => 'Next step'],
+        ['name' => 'sr_cta_title', 'label' => '底部 CTA · 标题', 'type' => 'text', 'zh' => '先体检，再决定要不要改', 'en' => 'Start with the check, then decide'],
+        ['name' => 'sr_cta_text', 'label' => '底部 CTA · 说明', 'type' => 'textarea', 'zh' => '把网站现状发给我们，24 小时内给出可执行的改造范围与报价。', 'en' => "Send us the current state; we'll return an actionable scope and quote within 24 hours.", 'extra' => ['rows' => 2]],
+        ['name' => 'sr_cta_primary', 'label' => '底部 CTA · 主按钮', 'type' => 'text', 'zh' => '提交需求', 'en' => 'Send a request'],
+        ['name' => 'sr_cta_whatsapp', 'label' => '底部 CTA · WhatsApp 按钮', 'type' => 'text', 'zh' => 'WhatsApp 咨询', 'en' => 'Chat on WhatsApp'],
+    ], [
+        [['param' => 'page_template', 'operator' => '==', 'value' => 'page-site-rescue.php']],
+    ]));
+
 });
 
 // ============================================================

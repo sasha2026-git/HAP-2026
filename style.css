@@ -4,7 +4,7 @@ Theme URI:    https://github.com/sasha2026-git/HAP-2026
 Template:     hello-elementor
 Description:  聘AI (Hire AI People) — AI 数字员工与 AI 解决方案平台。Aether Luxe AI — Minimalist Luxury。
 Author:       sasha
-Version: 3.12.0
+Version: 3.13.0
 Text Domain:  hireaipeople
 */
 
@@ -6246,4 +6246,89 @@ body.woocommerce-account .hireai-account .hireai-invoice__pagination .button {
 /* v3.12.0: FAQ「为什么合作聘AI」锚点留出吸顶导航高度 */
 #why-hireai {
   scroll-margin-top: 96px;
+}
+
+/* ==========================================================================
+   v3.13.0 — 商品页双 CTA（立即咨询 + 立即购买/加入购物车，平级并列）
+   原生 WooCommerce 加购表单流程不变，仅在同一行内并排显示。
+   ========================================================================== */
+.hireai-wc-scope .product-single__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.hireai-wc-scope .product-single__actions .product-single__action {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+}
+
+.hireai-wc-scope .product-single__actions .btn.product-single__action {
+  align-items: center;
+  justify-content: center;
+}
+
+.hireai-wc-scope .product-single__actions .product-single__buy {
+  display: flex;
+}
+
+.hireai-wc-scope .product-single__actions .product-single__buy form.cart {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+}
+
+/* 让原生购买按钮与「立即咨询」同尺寸、同视觉权重（覆盖 WooCommerce .button.alt） */
+.hireai-wc-scope .product-single__actions .cart button.single_add_to_cart_button {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 56px;
+  padding: 18px 36px;
+  border: 1px solid var(--gold-leaf);
+  border-radius: var(--radius-default);
+  background: var(--gold-leaf);
+  background-image: none;
+  color: var(--ink-charcoal);
+  font-family: var(--font-label);
+  font-size: var(--fs-button);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+}
+
+.hireai-wc-scope .product-single__actions .cart button.single_add_to_cart_button:hover,
+.hireai-wc-scope .product-single__actions .cart button.single_add_to_cart_button:focus {
+  background: var(--inverse-primary);
+  background-image: none;
+  border-color: var(--inverse-primary);
+  color: var(--ink-charcoal);
+}
+
+.hireai-wc-scope .product-single__actions .cart .quantity {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .hireai-wc-scope .product-single__actions,
+  .hireai-wc-scope .product-single__actions .product-single__action,
+  .hireai-wc-scope .product-single__actions .btn.product-single__action {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .hireai-wc-scope .product-single__actions .cart button.single_add_to_cart_button {
+    width: 100%;
+  }
 }

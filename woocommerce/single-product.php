@@ -60,6 +60,10 @@ while (have_posts()) :
 	}
 	$product_url = get_permalink($product->get_id());
 	$product_title = wp_strip_all_tags(get_the_title($product->get_id()));
+	$product_price_text = '';
+	if ($product instanceof WC_Product) {
+		$product_price_text = trim(preg_replace('/\s+/u', ' ', wp_strip_all_tags(html_entity_decode((string) $product->get_price_html(), ENT_QUOTES, 'UTF-8'))));
+	}
 
 	$product_terms = get_the_terms($product->get_id(), 'product_cat');
 	$primary_term = null;
@@ -180,15 +184,38 @@ while (have_posts()) :
 					</div>
 					<?php
 				};
-				$render_product_actions = function () use ($suffix, $contact_url) {
+				$render_product_actions = function () use ($is_en, $product_title, $product_price_text) {
+					$consult_ready = function_exists('hireai_consult_ready') && hireai_consult_ready();
+					$consult_label = function_exists('hireai_consult_copy')
+						? hireai_consult_copy('cta_label', $is_en ? 'Talk to Us' : '立即咨询')
+						: ($is_en ? 'Talk to Us' : '立即咨询');
+					$buy_label = function_exists('hireai_consult_copy')
+						? hireai_consult_copy('buy_label', $is_en ? 'Buy Now' : '立即购买')
+						: ($is_en ? 'Buy Now' : '立即购买');
 					?>
 					<div class="product-single__actions">
-						<a class="btn btn-primary btn-lg" href="<?php echo esc_url($contact_url); ?>">
-							<?php echo esc_html($suffix === '_en' ? 'Inquire for Bespoke Deployment' : '咨询专属部署'); ?>
-						</a>
-						<a class="btn btn-secondary btn-lg" href="<?php echo esc_url($contact_url); ?>">
-							<?php echo esc_html($suffix === '_en' ? 'Download Brief' : '下载方案简介'); ?>
-						</a>
+						<?php if ($consult_ready) : ?>
+							<a class="btn btn-primary btn-lg product-single__action product-single__consult"
+							   href="#hireai-consult-modal"
+							   data-consult-open
+							   data-product-name="<?php echo esc_attr($product_title); ?>"
+							   data-product-price="<?php echo esc_attr($product_price_text); ?>">
+								<?php echo esc_html($consult_label); ?>
+							</a>
+						<?php endif; ?>
+						<div class="product-single__action product-single__buy">
+							<?php
+							if (function_exists('woocommerce_template_single_add_to_cart')) {
+								// 保留原生 WooCommerce 加购/购买表单与流程，仅替换按钮文案。
+								$buy_text_filter = function () use ($buy_label) {
+									return $buy_label;
+								};
+								add_filter('woocommerce_product_single_add_to_cart_text', $buy_text_filter, 99);
+								woocommerce_template_single_add_to_cart();
+								remove_filter('woocommerce_product_single_add_to_cart_text', $buy_text_filter, 99);
+							}
+							?>
+						</div>
 					</div>
 					<?php
 				};
@@ -197,6 +224,8 @@ while (have_posts()) :
 				// 优先级 10 注册价格。必须用同一优先级移除，否则原生标题/价格会与模板输出重复。
 				remove_action('woocommerce_single_product_summary', 'woocommerce_template_single_title', 5);
 				remove_action('woocommerce_single_product_summary', 'woocommerce_template_single_price', 10);
+				// v3.13.0: 原生加购表单改在 actions(55) 内输出，与「立即咨询」并列；流程本身不变。
+				remove_action('woocommerce_single_product_summary', 'woocommerce_template_single_add_to_cart', 30);
 				$meta_buffer_state = ['active' => false];
 				$start_meta_sku_buffer = function () use ($product, &$meta_buffer_state) {
 					if ($product instanceof WC_Product && '' === (string) $product->get_sku()) {
@@ -219,6 +248,7 @@ while (have_posts()) :
 				add_action('woocommerce_single_product_summary', $render_product_features, 45);
 				add_action('woocommerce_single_product_summary', $render_product_actions, 55);
 				do_action('woocommerce_single_product_summary');
+				add_action('woocommerce_single_product_summary', 'woocommerce_template_single_add_to_cart', 30);
 				remove_action('woocommerce_single_product_summary', $render_retainer_with_price, 30);
 				remove_action('woocommerce_single_product_summary', $render_product_features, 45);
 				remove_action('woocommerce_single_product_summary', $render_product_actions, 55);

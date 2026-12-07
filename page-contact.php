@@ -126,6 +126,16 @@ $msg_error = hireai_field(
 $sent_status = isset($_GET['sent']) ? sanitize_text_field(wp_unslash($_GET['sent'])) : '';
 $form_action = esc_url(admin_url('admin-post.php'));
 
+/* v3.13.0 商品页咨询弹层的表单兜底：/contact/?product=<名称>&price=<价格> 预填需求描述 */
+$prefill_product = isset($_GET['product']) ? sanitize_text_field(wp_unslash($_GET['product'])) : '';
+$prefill_price   = isset($_GET['price']) ? sanitize_text_field(wp_unslash($_GET['price'])) : '';
+$prefill_msg     = '';
+if ($prefill_product !== '') {
+    $prefill_msg = $is_en
+        ? sprintf('I would like to know more about %s%s.', $prefill_product, $prefill_price !== '' ? ' (' . $prefill_price . ')' : '')
+        : sprintf('我想了解「%s」%s。', $prefill_product, $prefill_price !== '' ? '（' . $prefill_price . '）' : '');
+}
+
 /* --------------------------------------------------------------------
  * 6. PAGE-SPECIFIC STYLES
  *    Uses --hp-* variables from style.css. No CDN, no Tailwind.
@@ -334,7 +344,7 @@ html body .hireai-c-form__actions .hireai-c-form__submit:hover,html body .hireai
                       name="message"
                       rows="4"
                       placeholder="<?php echo esc_attr($is_en ? 'Tell us about your digital human needs…' : '告诉我们您的数字员工需求…'); ?>"
-                      required></textarea>
+                      required><?php echo esc_textarea($prefill_msg); ?></textarea>
           </div>
 
           <div class="hireai-c-form__actions">
