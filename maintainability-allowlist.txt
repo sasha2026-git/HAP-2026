@@ -1,0 +1,13 @@
+# 可维护性扫描例外清单
+# 说明：本文件仅登记「静态扫描无法识别、但已在后台可编辑」或「历史遗留且有默认值兜底」的字段。
+# 规则：每行 `字段名  # 原因`；新增例外必须写清原因，不允许空理由。
+
+header_title_zh   # 由 hireai_make_bilingual_group('group_page_contact') 动态生成 name+_zh，后台可见
+header_title_en   # 同上，动态生成 name+_en，后台可见
+fp_cta_btn_title  # 首页 CTA 旧版字段，读取处带默认值兜底；当前由 fp_* 新组覆盖
+fp_cta_btn_url    # 同上
+fp_cta_desc       # 同上
+fp_prod1_image_zh # 首页产品区历史字段，读取处有 fallback 链（v3.0.8 多 suffix 回退）
+fp_prod2_image_zh # 同上
+fp_prod3_image_zh # 同上
+lookbook_button_style # 模板读取处带默认值（primary），历史遗留字段

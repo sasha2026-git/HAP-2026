@@ -24,7 +24,9 @@ while (have_posts()) :
     $categories = wp_get_post_terms($post_id, 'category', ['fields' => 'slugs']);
     $cats       = is_wp_error($categories) ? [] : (array) $categories;
     $is_employee = in_array('ai-employee', $cats, true);
-    $is_faq      = in_array('faq', $cats, true);
+    $faq_group_terms = wp_get_post_terms($post_id, 'faq_group');
+    $faq_group_terms = is_wp_error($faq_group_terms) ? [] : (array) $faq_group_terms;
+    $is_faq      = in_array('faq', $cats, true) || !empty($faq_group_terms);
 
     if ($is_employee) :
         $role      = hireai_field('employee_role', $is_en ? 'Digital Employee' : '数字员工', $post_id);
@@ -160,7 +162,10 @@ while (have_posts()) :
             'privacy-security' => $is_en ? 'Privacy & Security' : '隐私和安全',
             'other'            => $is_en ? 'Other' : '其他',
         ];
-        $group_label = isset($group_labels[$faq_group]) ? $group_labels[$faq_group] : $group_labels['other'];
+        $group_label = !empty($faq_group_terms[0]) ? (string) $faq_group_terms[0]->name : '';
+        if ($group_label === '') {
+            $group_label = isset($group_labels[$faq_group]) ? $group_labels[$faq_group] : $group_labels['other'];
+        }
         ?>
         <article class="hireai-single-faq container">
             <header class="hireai-single-faq__header">

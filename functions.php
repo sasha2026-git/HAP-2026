@@ -1660,11 +1660,16 @@ if (!function_exists('hireai_consult_config')) {
         $whatsapp = $get('consult_whatsapp', '');
         $whatsapp = is_string($whatsapp) ? preg_replace('/\D+/', '', $whatsapp) : '';
 
-        $form_url = $get('consult_form_url', '');
+        $form_url = $get('consult_form_url', '/contact/');
         $form_url = is_string($form_url) ? trim($form_url) : '';
+        if ($form_url === '') {
+            $form_url = '/contact/';
+        }
         if ($form_url !== '') {
             $form_url = hireai_localized_url($form_url, $lang);
         }
+
+        $hide_form = (bool) $get('consult_hide_form', 0);
 
         $config = [
             'enabled'     => (bool) $enabled,
@@ -1672,10 +1677,11 @@ if (!function_exists('hireai_consult_config')) {
             'wechat_link' => $wechat_link,
             'whatsapp'    => $whatsapp,
             'form_url'    => $form_url,
+            'hide_form'   => $hide_form,
         ];
         $config['has_wechat']   = ($config['wechat_link'] !== '' || $config['wechat_qr'] !== '');
         $config['has_whatsapp'] = ($config['whatsapp'] !== '');
-        $config['has_form']     = ($config['form_url'] !== '');
+        $config['has_form']     = ($config['form_url'] !== '' && !$config['hide_form']);
         $config['has_any']      = ($config['has_wechat'] || $config['has_whatsapp'] || $config['has_form']);
 
         return $config;
@@ -5872,7 +5878,18 @@ add_action('acf/init', function () {
                 'name'          => 'consult_form_url',
                 'type'          => 'url',
                 'default_value' => '/contact/',
-                'instructions'  => '留空则隐藏表单兜底块；默认 /contact/。',
+                'instructions'  => '留空时默认使用 /contact/（按当前语言解析）；需要彻底关闭表单块请勾选下一项。',
+            ],
+            [
+                'key'           => 'field_consult_hide_form',
+                'label'         => '隐藏表单通道',
+                'name'          => 'consult_hide_form',
+                'type'          => 'true_false',
+                'default_value' => 0,
+                'ui'            => 1,
+                'ui_on_text'    => '隐藏',
+                'ui_off_text'   => '显示',
+                'instructions'  => '勾选后不再显示表单兜底块；微信 / WhatsApp 已配置时仍会显示。默认关闭，表单通道使用 /contact/。',
             ],
         ],
         'location' => [
@@ -6465,6 +6482,1086 @@ add_filter('the_content', function ($content) {
 
 /* FAQ 自由分类/问答数据层（独立加载，避免改动上方既有函数） */
 require_once get_stylesheet_directory() . '/lib/faq-data.php';
+
+/* FAQ repeater -> posts 迁移唯一实现（init 自动迁移与 WP-CLI 脚本共用） */
+require_once get_stylesheet_directory() . '/lib/faq-migrate.php';
+
+/* =========================================================================
+ * v3.14.0 — FAQ 文章模式：faq_group taxonomy + term meta + 后台维护 UI
+ *
+ * 背景：站点是 ACF Free，repeater 字段后台不渲染。FAQ 改为「一篇文章 =
+ * 一道问答」，分组用 faq_group taxonomy。repeater 仍保留为只读回退源。
+ * ========================================================================= */
+
+if (!function_exists('hireai_faq_admin_ui_lang')) {
+    /**
+     * Admin UI language for FAQ taxonomy labels and columns.
+     *
+     * @return string zh|en
+     */
+    function hireai_faq_admin_ui_lang() {
+        if (is_admin() && function_exists('pll_current_language')) {
+            $lang = strtolower((string) pll_current_language('slug'));
+            if (in_array($lang, ['zh', 'en'], true)) {
+                return $lang;
+            }
+        }
+
+        $locale = function_exists('get_user_locale') ? get_user_locale() : get_locale();
+
+        return stripos((string) $locale, 'en') === 0 ? 'en' : 'zh';
+    }
+}
+
+if (!function_exists('hireai_faq_group_default_definitions')) {
+    /**
+     * Canonical FAQ group terms required by the posts model.
+     *
+     * @return array<string,array{zh:string,en:string,order:int}>
+     */
+    function hireai_faq_group_default_definitions() {
+        return [
+            'why-hireai'      => ['zh' => '为什么选择 HireAIPeople？', 'en' => 'Why HireAIPeople?', 'order' => 10],
+            'getting-started' => ['zh' => '入门与运作方式', 'en' => 'Getting Started', 'order' => 20],
+            'services'        => ['zh' => '服务与交付成果', 'en' => 'Services & Deliverables', 'order' => 30],
+            'experts-ai'      => ['zh' => '人类专家、AI 数字员工与技术', 'en' => 'Experts, AI Employees & Technology', 'order' => 40],
+            'pricing'         => ['zh' => '定价、付款与开票', 'en' => 'Pricing, Payment & Invoicing', 'order' => 50],
+            'privacy'         => ['zh' => '隐私、安全与保密', 'en' => 'Privacy, Security & Confidentiality', 'order' => 60],
+            'other'           => ['zh' => '其他', 'en' => 'Other', 'order' => 90],
+        ];
+    }
+}
+
+if (!function_exists('hireai_register_faq_group_taxonomy')) {
+    /**
+     * Register the FAQ group taxonomy and its term metadata.
+     *
+     * @return void
+     */
+    function hireai_register_faq_group_taxonomy() {
+        $is_en  = ('en' === hireai_faq_admin_ui_lang());
+        $labels = $is_en ? [
+            'name'                       => 'FAQ Groups',
+            'singular_name'              => 'FAQ Group',
+            'menu_name'                  => 'FAQ Group',
+            'all_items'                  => 'All FAQ Groups',
+            'edit_item'                  => 'Edit FAQ Group',
+            'view_item'                  => 'View FAQ Group',
+            'update_item'                => 'Update FAQ Group',
+            'add_new_item'               => 'Add FAQ Group',
+            'new_item_name'              => 'New FAQ Group Name',
+            'search_items'               => 'Search FAQ Groups',
+            'not_found'                  => 'No FAQ groups found.',
+            'no_terms'                   => 'No FAQ groups',
+            'items_list_navigation'      => 'FAQ groups list navigation',
+            'items_list'                 => 'FAQ groups list',
+            'back_to_items'              => 'Back to FAQ groups',
+        ] : [
+            'name'                       => 'FAQ 分组',
+            'singular_name'              => 'FAQ 分组',
+            'menu_name'                  => 'FAQ 分组',
+            'all_items'                  => '全部 FAQ 分组',
+            'edit_item'                  => '编辑 FAQ 分组',
+            'view_item'                  => '查看 FAQ 分组',
+            'update_item'                => '更新 FAQ 分组',
+            'add_new_item'               => '新增 FAQ 分组',
+            'new_item_name'              => '新 FAQ 分组名称',
+            'search_items'               => '搜索 FAQ 分组',
+            'not_found'                  => '未找到 FAQ 分组。',
+            'no_terms'                   => '暂无 FAQ 分组',
+            'items_list_navigation'      => 'FAQ 分组列表导航',
+            'items_list'                 => 'FAQ 分组列表',
+            'back_to_items'              => '返回 FAQ 分组',
+        ];
+
+        register_taxonomy('faq_group', 'post', [
+            'labels'            => $labels,
+            'public'            => false,
+            'show_ui'           => true,
+            'show_in_rest'      => true,
+            'hierarchical'      => false,
+            'show_admin_column' => false,
+            'show_tagcloud'     => false,
+            'show_in_quick_edit'=> true,
+            'rewrite'           => false,
+            'query_var'         => false,
+        ]);
+
+        register_term_meta('faq_group', 'faq_group_order', [
+            'type'              => 'integer',
+            'single'            => true,
+            'show_in_rest'      => true,
+            'sanitize_callback' => 'absint',
+        ]);
+        register_term_meta('faq_group', 'faq_group_key', [
+            'type'              => 'string',
+            'single'            => true,
+            'show_in_rest'      => true,
+            'sanitize_callback' => 'sanitize_title',
+        ]);
+        register_term_meta('faq_group', 'faq_group_kicker', [
+            'type'              => 'string',
+            'single'            => true,
+            'show_in_rest'      => true,
+            'sanitize_callback' => 'sanitize_text_field',
+        ]);
+        register_term_meta('faq_group', 'faq_group_lang', [
+            'type'              => 'string',
+            'single'            => true,
+            'show_in_rest'      => true,
+            'sanitize_callback' => 'sanitize_key',
+        ]);
+    }
+}
+add_action('init', 'hireai_register_faq_group_taxonomy', 5);
+
+if (!function_exists('hireai_faq_group_term_language')) {
+    /**
+     * Language for one faq_group term.
+     *
+     * Polylang only stores term languages for taxonomies marked as translated.
+     * faq_group is a plain taxonomy, so faq_group_lang termmeta is the primary
+     * source of truth and Polylang is only a fallback.
+     *
+     * @param int $term_id Term ID.
+     * @return string zh|en|''
+     */
+    function hireai_faq_group_term_language($term_id) {
+        $stored = strtolower(substr((string) get_term_meta((int) $term_id, 'faq_group_lang', true), 0, 2));
+        if (in_array($stored, ['zh', 'en'], true)) {
+            return $stored;
+        }
+
+        if (!function_exists('pll_get_term_language')) {
+            return '';
+        }
+
+        $lang = strtolower(substr((string) pll_get_term_language((int) $term_id), 0, 2));
+
+        return in_array($lang, ['zh', 'en'], true) ? $lang : '';
+    }
+}
+
+if (!function_exists('hireai_faq_group_terms_by_key')) {
+    /**
+     * Return all faq_group terms carrying a logical key.
+     *
+     * @param string $key Stable logical group key.
+     * @return WP_Term[]
+     */
+    function hireai_faq_group_terms_by_key($key) {
+        $key = sanitize_title((string) $key);
+        if ($key === '' || !taxonomy_exists('faq_group')) {
+            return [];
+        }
+
+        $terms = get_terms([
+            'taxonomy'   => 'faq_group',
+            'hide_empty' => false,
+            'meta_key'   => 'faq_group_key',
+            'meta_value' => $key,
+        ]);
+
+        $found = is_wp_error($terms) ? [] : (array) $terms;
+
+        foreach ([$key, $key . '-zh', $key . '-en'] as $slug) {
+            $by_slug = get_terms([
+                'taxonomy'   => 'faq_group',
+                'hide_empty' => false,
+                'slug'       => $slug,
+            ]);
+            if (!is_wp_error($by_slug)) {
+                $found = array_merge($found, (array) $by_slug);
+            }
+        }
+
+        $unique = [];
+        foreach ($found as $term) {
+            if ($term instanceof WP_Term) {
+                $unique[(int) $term->term_id] = $term;
+            }
+        }
+
+        return array_values($unique);
+    }
+}
+
+if (!function_exists('hireai_faq_group_find_term')) {
+    /**
+     * Find a logical group term for one language.
+     *
+     * @param string $key  Stable logical group key.
+     * @param string $lang zh|en
+     * @return WP_Term|null
+     */
+    function hireai_faq_group_find_term($key, $lang) {
+        $lang  = ('en' === $lang) ? 'en' : 'zh';
+        $terms = hireai_faq_group_terms_by_key($key);
+
+        foreach ($terms as $term) {
+            if (hireai_faq_group_term_language($term->term_id) === $lang) {
+                return $term;
+            }
+        }
+
+        /* Adopt unassigned legacy terms into the default Chinese language. */
+        if ('zh' === $lang) {
+            foreach ($terms as $term) {
+                if (hireai_faq_group_term_language($term->term_id) === '') {
+                    return $term;
+                }
+            }
+        }
+
+        return null;
+    }
+}
+
+if (!function_exists('hireai_faq_group_sync_translations')) {
+    /**
+     * Save Polylang translations for one logical group when both exist.
+     *
+     * @param string $key Stable logical group key.
+     * @return void
+     */
+    function hireai_faq_group_sync_translations($key) {
+        if (!function_exists('pll_save_term_translations') || !function_exists('pll_get_term_language')) {
+            return;
+        }
+        if (function_exists('pll_is_translated_taxonomy') && !pll_is_translated_taxonomy('faq_group')) {
+            return;
+        }
+
+        $translations = [];
+        foreach (['zh', 'en'] as $lang) {
+            foreach (hireai_faq_group_terms_by_key($key) as $term) {
+                if (hireai_faq_group_term_language($term->term_id) === $lang) {
+                    $translations[$lang] = (int) $term->term_id;
+                    break;
+                }
+            }
+        }
+
+        if (count($translations) >= 2) {
+            pll_save_term_translations($translations);
+        }
+    }
+}
+
+if (!function_exists('hireai_faq_group_ensure_term')) {
+    /**
+     * Idempotently create or return one faq_group term per language.
+     *
+     * @param string $key   Stable logical group key.
+     * @param string $name  Display name.
+     * @param int    $order Sidebar order.
+     * @param string $lang  zh|en
+     * @param array  $extra Optional kicker/intro metadata.
+     * @return int|WP_Error Term ID or error.
+     */
+    function hireai_faq_group_ensure_term($key, $name, $order = 90, $lang = 'zh', $extra = []) {
+        $key  = sanitize_title((string) $key);
+        $name = trim((string) $name);
+        $lang = ('en' === $lang) ? 'en' : 'zh';
+
+        if ($key === '') {
+            $key = 'other';
+        }
+        if ($name === '') {
+            $name = ('en' === $lang) ? 'Other' : '其他';
+        }
+        if (!taxonomy_exists('faq_group')) {
+            return new WP_Error('hireai_faq_group_missing', 'faq_group taxonomy is not registered.');
+        }
+
+        $existing = hireai_faq_group_find_term($key, $lang);
+        if ($existing instanceof WP_Term) {
+            if (strtolower((string) get_term_meta($existing->term_id, 'faq_group_lang', true)) !== $lang) {
+                update_term_meta($existing->term_id, 'faq_group_lang', $lang);
+                if (function_exists('pll_set_term_language')) {
+                    pll_set_term_language($existing->term_id, $lang);
+                }
+            }
+            if ('1' !== (string) get_term_meta($existing->term_id, '_hireai_faq_group_seeded', true)) {
+                if ((int) $order > 0 && '' === (string) get_term_meta($existing->term_id, 'faq_group_order', true)) {
+                    update_term_meta($existing->term_id, 'faq_group_order', (int) $order);
+                }
+                if ('' === (string) get_term_meta($existing->term_id, 'faq_group_key', true)) {
+                    update_term_meta($existing->term_id, 'faq_group_key', $key);
+                }
+                if (!empty($extra['kicker']) && '' === (string) get_term_meta($existing->term_id, 'faq_group_kicker', true)) {
+                    update_term_meta($existing->term_id, 'faq_group_kicker', sanitize_text_field($extra['kicker']));
+                }
+                if (!empty($extra['intro']) && '' === trim((string) $existing->description)) {
+                    wp_update_term($existing->term_id, 'faq_group', ['description' => (string) $extra['intro']]);
+                }
+            }
+            hireai_faq_group_sync_translations($key);
+            return (int) $existing->term_id;
+        }
+
+        $args = ['slug' => $key];
+        if (!empty($extra['intro'])) {
+            $args['description'] = (string) $extra['intro'];
+        }
+
+        $result = wp_insert_term($name, 'faq_group', $args);
+        if (is_wp_error($result)) {
+            $existing_id = (int) $result->get_error_data();
+            if ($result->get_error_code() === 'term_exists' && $existing_id > 0) {
+                if (hireai_faq_group_term_language($existing_id) === $lang) {
+                    update_term_meta($existing_id, 'faq_group_lang', $lang);
+                    return $existing_id;
+                }
+
+                /* Same slug is taken by the other language: use a language suffix. */
+                $args['slug'] = $key . '-' . $lang;
+                $result = wp_insert_term($name, 'faq_group', $args);
+
+                /* The suffixed slug may already exist from a manual import that
+                 * never recorded a language; adopt it instead of looping. */
+                if (is_wp_error($result) && $result->get_error_code() === 'term_exists') {
+                    $suffixed_id = (int) $result->get_error_data();
+                    $suffixed_lang = ($suffixed_id > 0) ? hireai_faq_group_term_language($suffixed_id) : '';
+                    if ($suffixed_id > 0 && ($suffixed_lang === '' || $suffixed_lang === $lang)) {
+                        update_term_meta($suffixed_id, 'faq_group_lang', $lang);
+                        if ('' === (string) get_term_meta($suffixed_id, 'faq_group_key', true)) {
+                            update_term_meta($suffixed_id, 'faq_group_key', $key);
+                        }
+                        if ((int) $order > 0 && '' === (string) get_term_meta($suffixed_id, 'faq_group_order', true)) {
+                            update_term_meta($suffixed_id, 'faq_group_order', (int) $order);
+                        }
+                        if (function_exists('pll_set_term_language')) {
+                            pll_set_term_language($suffixed_id, $lang);
+                        }
+                        hireai_faq_group_sync_translations($key);
+                        return $suffixed_id;
+                    }
+                }
+            }
+
+            if (is_wp_error($result)) {
+                return $result;
+            }
+        }
+
+        $term_id = (int) ($result['term_id'] ?? 0);
+        if ($term_id <= 0) {
+            return new WP_Error('hireai_faq_group_insert_failed', 'faq_group term was not created.');
+        }
+
+        if (function_exists('pll_set_term_language')) {
+            pll_set_term_language($term_id, $lang);
+        }
+
+        update_term_meta($term_id, 'faq_group_lang', $lang);
+        update_term_meta($term_id, 'faq_group_key', $key);
+        update_term_meta($term_id, 'faq_group_order', max(0, (int) $order));
+        if (!empty($extra['kicker'])) {
+            update_term_meta($term_id, 'faq_group_kicker', sanitize_text_field($extra['kicker']));
+        }
+
+        hireai_faq_group_sync_translations($key);
+
+        return $term_id;
+    }
+}
+
+if (!function_exists('hireai_faq_group_term_order')) {
+    /**
+     * Return the sidebar sort value for a term.
+     *
+     * @param WP_Term $term Term object.
+     * @return int
+     */
+    function hireai_faq_group_term_order($term) {
+        $order = (int) get_term_meta((int) $term->term_id, 'faq_group_order', true);
+        if ($order > 0) {
+            return $order;
+        }
+
+        $key = (string) get_term_meta((int) $term->term_id, 'faq_group_key', true);
+        $definitions = hireai_faq_group_default_definitions();
+        if ($key !== '' && isset($definitions[$key]['order'])) {
+            return (int) $definitions[$key]['order'];
+        }
+
+        return 100;
+    }
+}
+
+if (!function_exists('hireai_faq_group_terms_for_lang')) {
+    /**
+     * Return faq_group terms visible to one language, sorted for the sidebar.
+     *
+     * @param string $lang zh|en
+     * @return WP_Term[]
+     */
+    function hireai_faq_group_terms_for_lang($lang = 'zh') {
+        $lang = ('en' === $lang) ? 'en' : 'zh';
+        if (!taxonomy_exists('faq_group')) {
+            return [];
+        }
+
+        $terms = get_terms([
+            'taxonomy'   => 'faq_group',
+            'hide_empty' => false,
+        ]);
+        if (is_wp_error($terms)) {
+            return [];
+        }
+
+        $filtered = [];
+        foreach ((array) $terms as $term) {
+            if (!($term instanceof WP_Term)) {
+                continue;
+            }
+            $term_lang = hireai_faq_group_term_language($term->term_id);
+            if ($term_lang !== $lang && !('' === $term_lang && 'zh' === $lang)) {
+                continue;
+            }
+            $filtered[] = $term;
+        }
+
+        usort($filtered, static function ($left, $right) {
+            $left_order  = hireai_faq_group_term_order($left);
+            $right_order = hireai_faq_group_term_order($right);
+            if ($left_order !== $right_order) {
+                return $left_order <=> $right_order;
+            }
+            return strcasecmp((string) $left->name, (string) $right->name);
+        });
+
+        return $filtered;
+    }
+}
+
+if (!function_exists('hireai_faq_group_seed_default_terms')) {
+    /**
+     * Seed the seven canonical groups once, per language.
+     *
+     * @return void
+     */
+    function hireai_faq_group_seed_default_terms() {
+        if (get_option('hireai_faq_group_seeded_v1')) {
+            return;
+        }
+        if (!taxonomy_exists('faq_group')) {
+            return;
+        }
+
+        $definitions = hireai_faq_group_default_definitions();
+        $payload     = function_exists('hireai_faq_why_hireai_seed_payload')
+            ? hireai_faq_why_hireai_seed_payload()
+            : [];
+        $failed      = false;
+
+        foreach ($definitions as $key => $definition) {
+            foreach (['zh', 'en'] as $lang) {
+                $extra = [];
+                if ('why-hireai' === $key && isset($payload[$lang]['category'])) {
+                    $extra['kicker'] = (string) ($payload[$lang]['category']['kicker'] ?? '');
+                    $extra['intro']  = (string) ($payload[$lang]['category']['intro'] ?? '');
+                }
+
+                $result = hireai_faq_group_ensure_term(
+                    $key,
+                    (string) ($definition[$lang] ?? $definition['zh']),
+                    (int) $definition['order'],
+                    $lang,
+                    $extra
+                );
+                if (is_wp_error($result)) {
+                    $failed = true;
+                    error_log(sprintf(
+                        '[hireai faq group seed] %s/%s failed: %s',
+                        $key,
+                        $lang,
+                        $result->get_error_message()
+                    ));
+                }
+            }
+        }
+
+        if (!$failed) {
+            update_option('hireai_faq_group_seeded_v1', time(), false);
+        }
+    }
+}
+add_action('init', 'hireai_faq_group_seed_default_terms', 21);
+
+/* =========================================================================
+ * v3.14.1 — FAQ repeater -> posts 自动迁移（无需 WP-CLI）
+ *
+ * 唯一实现位于 lib/faq-migrate.php：init 25 与
+ * scripts/migrate-faq-to-posts.php 都调用 hireai_faq_migrate_run()。
+ * ========================================================================= */
+
+if (!function_exists('hireai_faq_posts_maybe_migrate')) {
+    /**
+     * Run the FAQ repeater -> posts migration once after a theme update.
+     *
+     * Guard order:
+     *   1. hireai_faq_posts_migrated_v1 option exists -> done / rolled back
+     *   2. hireai_faq_posts_migrate_cooldown transient -> failed recently
+     *   3. at least one existing faq_group post -> user data already exists
+     *
+     * @return void
+     */
+    function hireai_faq_posts_maybe_migrate() {
+        if (get_option('hireai_faq_posts_migrated_v1')) {
+            return;
+        }
+
+        if (get_transient('hireai_faq_posts_migrate_cooldown')) {
+            return;
+        }
+
+        if (!function_exists('hireai_faq_migrate_run') || !function_exists('hireai_faq_posts_count')) {
+            set_transient('hireai_faq_posts_migrate_cooldown', 1, HOUR_IN_SECONDS);
+            error_log('[hireai faq posts migrate] shared implementation missing (lib/faq-migrate.php).');
+            return;
+        }
+
+        $existing = (int) hireai_faq_posts_count();
+        if ($existing >= 1) {
+            update_option('hireai_faq_posts_migrated_v1', time(), false);
+            update_option('hireai_faq_posts_migrated_count_v1', $existing, false);
+            delete_transient('hireai_faq_posts_migrate_cooldown');
+            error_log(sprintf(
+                '[hireai faq posts migrate] skipped: %d faq_group post(s) already exist',
+                $existing
+            ));
+            return;
+        }
+
+        $result = hireai_faq_migrate_run('run');
+        $status = (string) ($result['status'] ?? 'error');
+
+        if (in_array($status, ['complete', 'empty'], true)) {
+            $count = function_exists('hireai_faq_posts_count') ? (int) hireai_faq_posts_count() : 0;
+            update_option('hireai_faq_posts_migrated_v1', time(), false);
+            update_option('hireai_faq_posts_migrated_count_v1', $count, false);
+            delete_transient('hireai_faq_posts_migrate_cooldown');
+            error_log(sprintf(
+                '[hireai faq posts migrate] %s: created=%d updated=%d skipped=%d errors=%d groups_created=%d groups_found=%d source_rows=%d backup=%s cache=%s/%s',
+                $status,
+                (int) ($result['totals']['created'] ?? 0),
+                (int) ($result['totals']['updated'] ?? 0),
+                (int) ($result['totals']['skipped'] ?? 0),
+                (int) ($result['totals']['errors'] ?? 0),
+                (int) ($result['totals']['groups_created'] ?? 0),
+                (int) ($result['totals']['groups_found'] ?? 0),
+                (int) ($result['source_rows'] ?? 0),
+                !empty($result['backup_saved']) ? 'yes' : 'no',
+                !empty($result['cache']['litespeed']) ? 'yes' : 'no',
+                !empty($result['cache']['wp_cache']) ? 'yes' : 'no'
+            ));
+            return;
+        }
+
+        set_transient('hireai_faq_posts_migrate_cooldown', 1, HOUR_IN_SECONDS);
+        error_log(sprintf(
+            '[hireai faq posts migrate] %s: %s (zh_page=%d en_page=%d errors=%d)',
+            $status,
+            (string) ($result['message'] ?? ''),
+            (int) ($result['targets']['zh'] ?? 0),
+            (int) ($result['targets']['en'] ?? 0),
+            (int) ($result['totals']['errors'] ?? 0)
+        ));
+    }
+}
+add_action('init', 'hireai_faq_posts_maybe_migrate', 25);
+
+if (!function_exists('hireai_faq_posts_handle_notice_dismiss')) {
+    /**
+     * Persist dismissal of the one-time FAQ posts migration notice.
+     *
+     * @return void
+     */
+    function hireai_faq_posts_handle_notice_dismiss() {
+        if (!isset($_GET['hireai_faq_posts_dismiss'])) {
+            return;
+        }
+
+        if (!current_user_can('manage_options')) {
+            return;
+        }
+
+        $nonce = isset($_GET['_wpnonce']) ? sanitize_text_field(wp_unslash($_GET['_wpnonce'])) : '';
+        if (!wp_verify_nonce($nonce, 'hireai_faq_posts_dismiss_notice')) {
+            return;
+        }
+
+        update_option('hireai_faq_posts_notice_dismissed', time(), false);
+        wp_safe_redirect(remove_query_arg(['hireai_faq_posts_dismiss', '_wpnonce']));
+        exit;
+    }
+}
+add_action('admin_init', 'hireai_faq_posts_handle_notice_dismiss');
+
+if (!function_exists('hireai_faq_posts_migrate_admin_notice')) {
+    /**
+     * One-time admin notice after the automatic migration.
+     *
+     * @return void
+     */
+    function hireai_faq_posts_migrate_admin_notice() {
+        if (!current_user_can('manage_options')) {
+            return;
+        }
+
+        $migrated = get_option('hireai_faq_posts_migrated_v1');
+        if (!$migrated || 'rolled_back' === (string) $migrated) {
+            return;
+        }
+
+        if (get_option('hireai_faq_posts_notice_dismissed')) {
+            return;
+        }
+
+        $count = (int) get_option('hireai_faq_posts_migrated_count_v1', 0);
+        if ($count <= 0 && function_exists('hireai_faq_posts_count')) {
+            $count = (int) hireai_faq_posts_count();
+        }
+
+        $posts_url = admin_url('edit.php');
+        $dismiss   = wp_nonce_url(
+            add_query_arg('hireai_faq_posts_dismiss', '1'),
+            'hireai_faq_posts_dismiss_notice'
+        );
+
+        echo '<div class="notice notice-success"><p><strong>聘AI：</strong>FAQ 已转换为文章模式（' . esc_html((string) $count) . ' 条），可在 <a href="' . esc_url($posts_url) . '">文章</a> 列表中编辑。</p>'
+            . '<p><a class="button button-secondary" href="' . esc_url($dismiss) . '">关闭</a></p></div>';
+    }
+}
+add_action('admin_notices', 'hireai_faq_posts_migrate_admin_notice');
+
+if (!function_exists('hireai_consult_channels_admin_notice')) {
+    /**
+     * Channel summary on the 「咨询通道」 options page.
+     *
+     * @return void
+     */
+    function hireai_consult_channels_admin_notice() {
+        if (!current_user_can('manage_options') || !function_exists('get_field')) {
+            return;
+        }
+
+        $screen    = function_exists('get_current_screen') ? get_current_screen() : null;
+        $screen_id = $screen ? (string) $screen->id : '';
+        if ($screen_id === '' || strpos($screen_id, 'hireai-consult') === false) {
+            return;
+        }
+
+        $qr = get_field('consult_wechat_qr', 'option');
+        if (is_array($qr)) {
+            $qr = (string) ($qr['url'] ?? '');
+        }
+        $qr = trim((string) $qr);
+
+        $wechat_link = get_field('consult_wechat_link', 'option');
+        if (is_array($wechat_link)) {
+            $wechat_link = (string) ($wechat_link['url'] ?? '');
+        }
+        $wechat_link = trim((string) $wechat_link);
+
+        $whatsapp = get_field('consult_whatsapp', 'option');
+        $whatsapp = is_string($whatsapp) ? preg_replace('/\D+/', '', $whatsapp) : '';
+
+        $hide_form = (bool) get_field('consult_hide_form', 'option');
+        $form_url  = get_field('consult_form_url', 'option');
+        $form_url  = is_string($form_url) ? trim($form_url) : '';
+        if ($form_url === '') {
+            $form_url = '/contact/';
+        }
+
+        $has_wechat   = ($qr !== '' || $wechat_link !== '');
+        $has_whatsapp = ($whatsapp !== '');
+        $has_form     = (!$hide_form && $form_url !== '');
+
+        if (!$has_wechat && !$has_whatsapp) {
+            $message = $has_form
+                ? '当前仅启用表单通道（默认 /contact/），建议补微信或 WhatsApp。'
+                : '当前未启用任何咨询通道；「立即咨询」按钮不会显示。请填写微信 / WhatsApp，或取消勾选「隐藏表单通道」。';
+            echo '<div class="notice notice-warning"><p><strong>聘AI 咨询通道：</strong>' . esc_html($message) . '</p></div>';
+            return;
+        }
+
+        $channels = [];
+        if ($has_wechat) {
+            $channels[] = '微信';
+        }
+        if ($has_whatsapp) {
+            $channels[] = 'WhatsApp';
+        }
+        if ($has_form) {
+            $channels[] = '表单（' . $form_url . '）';
+        }
+
+        echo '<div class="notice" style="border-left-color:#8c8f94;"><p><strong>聘AI 咨询通道：</strong>当前启用：'
+            . esc_html(implode('、', $channels)) . '。</p></div>';
+    }
+}
+add_action('admin_notices', 'hireai_consult_channels_admin_notice');
+
+if (!function_exists('hireai_faq_group_admin_order_field')) {
+    /**
+     * Render the order input on the add-term form.
+     *
+     * @return void
+     */
+    function hireai_faq_group_admin_order_field() {
+        $lang  = hireai_faq_admin_ui_lang();
+        $label = ('en' === $lang) ? 'Sidebar order' : '侧边栏排序';
+        $lang_label = ('en' === $lang) ? 'Language' : '语言';
+        $hint  = ('en' === $lang)
+            ? 'Lower numbers appear first. Recommended: 10, 20, 30…'
+            : '数值越小越靠前，建议按 10 / 20 / 30 递增。';
+        wp_nonce_field('hireai_faq_group_order', 'hireai_faq_group_order_nonce');
+        ?>
+        <div class="form-field term-faq-group-lang-wrap">
+            <label for="faq_group_lang"><?php echo esc_html($lang_label); ?></label>
+            <select name="faq_group_lang" id="faq_group_lang">
+                <option value="zh"<?php selected('zh', $lang); ?>>中文</option>
+                <option value="en"<?php selected('en', $lang); ?>>English</option>
+            </select>
+            <p><?php echo esc_html(('en' === $lang) ? 'Each group needs one term per language.' : '每个分组请按语言各建一个 term。'); ?></p>
+        </div>
+        <div class="form-field term-faq-group-order-wrap">
+            <label for="faq_group_order"><?php echo esc_html($label); ?></label>
+            <input type="number" name="faq_group_order" id="faq_group_order" value="90" min="0" step="1">
+            <p><?php echo esc_html($hint); ?></p>
+        </div>
+        <?php
+    }
+}
+add_action('faq_group_add_form_fields', 'hireai_faq_group_admin_order_field');
+
+if (!function_exists('hireai_faq_group_admin_edit_order_field')) {
+    /**
+     * Render the order input on the edit-term form.
+     *
+     * @param WP_Term $term Term object.
+     * @return void
+     */
+    function hireai_faq_group_admin_edit_order_field($term) {
+        $lang  = hireai_faq_admin_ui_lang();
+        $label = ('en' === $lang) ? 'Sidebar order' : '侧边栏排序';
+        $lang_label = ('en' === $lang) ? 'Language' : '语言';
+        $hint  = ('en' === $lang)
+            ? 'Lower numbers appear first. Recommended: 10, 20, 30…'
+            : '数值越小越靠前，建议按 10 / 20 / 30 递增。';
+        $term_lang = hireai_faq_group_term_language((int) $term->term_id);
+        if ($term_lang === '') {
+            $term_lang = $lang;
+        }
+        $value = (string) get_term_meta((int) $term->term_id, 'faq_group_order', true);
+        if ($value === '') {
+            $value = '90';
+        }
+        wp_nonce_field('hireai_faq_group_order', 'hireai_faq_group_order_nonce');
+        ?>
+        <tr class="form-field term-faq-group-lang-wrap">
+            <th scope="row"><label for="faq_group_lang"><?php echo esc_html($lang_label); ?></label></th>
+            <td>
+                <select name="faq_group_lang" id="faq_group_lang">
+                    <option value="zh"<?php selected('zh', $term_lang); ?>>中文</option>
+                    <option value="en"<?php selected('en', $term_lang); ?>>English</option>
+                </select>
+                <p class="description"><?php echo esc_html(('en' === $lang) ? 'Each group needs one term per language.' : '每个分组请按语言各建一个 term。'); ?></p>
+            </td>
+        </tr>
+        <tr class="form-field term-faq-group-order-wrap">
+            <th scope="row"><label for="faq_group_order"><?php echo esc_html($label); ?></label></th>
+            <td>
+                <input type="number" name="faq_group_order" id="faq_group_order" value="<?php echo esc_attr($value); ?>" min="0" step="1">
+                <p class="description"><?php echo esc_html($hint); ?></p>
+            </td>
+        </tr>
+        <?php
+    }
+}
+add_action('faq_group_edit_form_fields', 'hireai_faq_group_admin_edit_order_field');
+
+if (!function_exists('hireai_faq_group_save_admin_order')) {
+    /**
+     * Persist faq_group_order from the term add/edit forms.
+     *
+     * @param int $term_id Term ID.
+     * @return void
+     */
+    function hireai_faq_group_save_admin_order($term_id) {
+        if (!current_user_can('manage_categories')) {
+            return;
+        }
+        if (!isset($_POST['hireai_faq_group_order_nonce'])) {
+            return;
+        }
+        $nonce = sanitize_text_field(wp_unslash($_POST['hireai_faq_group_order_nonce']));
+        if (!wp_verify_nonce($nonce, 'hireai_faq_group_order')) {
+            return;
+        }
+
+        $order = isset($_POST['faq_group_order']) ? absint(wp_unslash($_POST['faq_group_order'])) : 90;
+        update_term_meta((int) $term_id, 'faq_group_order', $order);
+
+        $lang = isset($_POST['faq_group_lang'])
+            ? sanitize_key(wp_unslash($_POST['faq_group_lang']))
+            : '';
+        if (in_array($lang, ['zh', 'en'], true)) {
+            update_term_meta((int) $term_id, 'faq_group_lang', $lang);
+            if (function_exists('pll_set_term_language')) {
+                pll_set_term_language((int) $term_id, $lang);
+            }
+        }
+    }
+}
+add_action('created_faq_group', 'hireai_faq_group_save_admin_order');
+add_action('edited_faq_group', 'hireai_faq_group_save_admin_order');
+
+if (!function_exists('hireai_faq_group_default_language_on_create')) {
+    /**
+     * Give terms created outside the term form (REST, imports) a language.
+     *
+     * @param int $term_id Term ID.
+     * @return void
+     */
+    function hireai_faq_group_default_language_on_create($term_id) {
+        $stored = strtolower(substr((string) get_term_meta((int) $term_id, 'faq_group_lang', true), 0, 2));
+        if (in_array($stored, ['zh', 'en'], true)) {
+            return;
+        }
+
+        $lang = hireai_faq_admin_ui_lang();
+        update_term_meta((int) $term_id, 'faq_group_lang', $lang);
+        if (function_exists('pll_set_term_language')) {
+            pll_set_term_language((int) $term_id, $lang);
+        }
+    }
+}
+add_action('created_faq_group', 'hireai_faq_group_default_language_on_create', 5);
+
+if (!function_exists('hireai_faq_group_admin_term_columns')) {
+    /**
+     * Add a sortable-style order column to the FAQ Group term list.
+     *
+     * @param array $columns Existing columns.
+     * @return array
+     */
+    function hireai_faq_group_admin_term_columns($columns) {
+        $lang = hireai_faq_admin_ui_lang();
+        $new  = [];
+        foreach ((array) $columns as $key => $label) {
+            $new[$key] = $label;
+            if ('name' === $key) {
+                $new['faq_group_order'] = ('en' === $lang) ? 'Order' : '排序';
+                $new['faq_group_lang']  = ('en' === $lang) ? 'Language' : '语言';
+            }
+        }
+        if (!isset($new['faq_group_order'])) {
+            $new['faq_group_order'] = ('en' === $lang) ? 'Order' : '排序';
+        }
+        if (!isset($new['faq_group_lang'])) {
+            $new['faq_group_lang'] = ('en' === $lang) ? 'Language' : '语言';
+        }
+        return $new;
+    }
+}
+add_filter('manage_edit-faq_group_columns', 'hireai_faq_group_admin_term_columns');
+
+if (!function_exists('hireai_faq_group_admin_term_column_value')) {
+    /**
+     * Render the order and language column values.
+     *
+     * @param string $content Existing content.
+     * @param string $column  Column key.
+     * @param int    $term_id Term ID.
+     * @return string
+     */
+    function hireai_faq_group_admin_term_column_value($content, $column, $term_id) {
+        if ('faq_group_lang' === $column) {
+            $term_lang = hireai_faq_group_term_language((int) $term_id);
+            return ('en' === $term_lang) ? 'English' : (('zh' === $term_lang) ? '中文' : '—');
+        }
+        if ('faq_group_order' !== $column) {
+            return $content;
+        }
+        $term = get_term((int) $term_id, 'faq_group');
+        return ($term instanceof WP_Term) ? (string) hireai_faq_group_term_order($term) : $content;
+    }
+}
+add_filter('manage_faq_group_custom_column', 'hireai_faq_group_admin_term_column_value', 10, 3);
+
+if (!function_exists('hireai_faq_group_admin_post_column_title')) {
+    function hireai_faq_group_admin_post_column_title() {
+        return ('en' === hireai_faq_admin_ui_lang()) ? 'FAQ Group' : 'FAQ 分组';
+    }
+}
+
+if (!function_exists('hireai_faq_group_admin_add_post_column')) {
+    /**
+     * Add the FAQ Group column to the posts list.
+     *
+     * @param array  $columns   Existing columns.
+     * @param string $post_type Current post type.
+     * @return array
+     */
+    function hireai_faq_group_admin_add_post_column($columns, $post_type) {
+        if ('post' !== $post_type || !is_array($columns)) {
+            return $columns;
+        }
+
+        $new = [];
+        $anchors = ['hireai_case_scene', 'categories', 'title'];
+        $insert_after = '';
+        foreach ($anchors as $anchor) {
+            if (isset($columns[$anchor])) {
+                $insert_after = $anchor;
+                break;
+            }
+        }
+
+        foreach ($columns as $key => $label) {
+            $new[$key] = $label;
+            if ($key === $insert_after) {
+                $new['hireai_faq_group'] = hireai_faq_group_admin_post_column_title();
+            }
+        }
+        if (!isset($new['hireai_faq_group'])) {
+            $new['hireai_faq_group'] = hireai_faq_group_admin_post_column_title();
+        }
+
+        return $new;
+    }
+}
+add_filter('manage_posts_columns', 'hireai_faq_group_admin_add_post_column', 11, 2);
+
+if (!function_exists('hireai_faq_group_admin_render_post_column')) {
+    /**
+     * Render the FAQ Group column value for one post.
+     *
+     * @param string $column  Column key.
+     * @param int    $post_id Post ID.
+     * @return void
+     */
+    function hireai_faq_group_admin_render_post_column($column, $post_id) {
+        if ('hireai_faq_group' !== $column) {
+            return;
+        }
+
+        $terms = get_the_terms((int) $post_id, 'faq_group');
+        if (empty($terms) || is_wp_error($terms)) {
+            echo '<span style="color:#8c8f94">—</span>';
+            return;
+        }
+
+        $links = [];
+        foreach ($terms as $term) {
+            $url = get_edit_term_link((int) $term->term_id, 'faq_group');
+            $links[] = $url
+                ? '<a href="' . esc_url($url) . '">' . esc_html($term->name) . '</a>'
+                : esc_html($term->name);
+        }
+        echo implode(', ', $links);
+    }
+}
+add_action('manage_posts_custom_column', 'hireai_faq_group_admin_render_post_column', 10, 2);
+
+if (!function_exists('hireai_faq_post_order_metabox')) {
+    /**
+     * Register the FAQ order metabox. Inside one group the lowest menu_order
+     * renders first; ties fall back to the question title.
+     *
+     * @return void
+     */
+    function hireai_faq_post_order_metabox() {
+        if (!taxonomy_exists('faq_group')) {
+            return;
+        }
+        add_meta_box(
+            'hireai_faq_post_order',
+            ('en' === hireai_faq_admin_ui_lang()) ? 'FAQ position' : 'FAQ 组内排序',
+            'hireai_faq_post_order_metabox_render',
+            'post',
+            'side',
+            'default'
+        );
+    }
+}
+add_action('add_meta_boxes_post', 'hireai_faq_post_order_metabox');
+
+if (!function_exists('hireai_faq_post_order_metabox_render')) {
+    /**
+     * Render the menu_order input for a FAQ post.
+     *
+     * @param WP_Post $post Current post.
+     * @return void
+     */
+    function hireai_faq_post_order_metabox_render($post) {
+        $lang  = hireai_faq_admin_ui_lang();
+        $value = (int) get_post_field('menu_order', $post->ID);
+        $terms = get_the_terms((int) $post->ID, 'faq_group');
+        $has_group = !empty($terms) && !is_wp_error($terms);
+        wp_nonce_field('hireai_faq_post_order', 'hireai_faq_post_order_nonce');
+        ?>
+        <p>
+            <label for="hireai_faq_menu_order"><strong><?php echo esc_html(('en' === $lang) ? 'Order in group' : '组内序号'); ?></strong></label>
+            <input type="number" name="hireai_faq_menu_order" id="hireai_faq_menu_order" value="<?php echo esc_attr((string) $value); ?>" min="0" step="1" class="widefat">
+        </p>
+        <p class="description">
+            <?php echo esc_html(('en' === $lang)
+                ? 'Lower numbers render first. Suggested: 10, 20, 30… Ties sort by question title.'
+                : '数值越小越靠前，建议按 10 / 20 / 30 递增；同序号按问题标题排序。'); ?>
+        </p>
+        <?php if (!$has_group) : ?>
+            <p class="description" style="color:#b32d2e;">
+                <?php echo esc_html(('en' === $lang)
+                    ? 'This post is not assigned to a FAQ group yet, so it will not appear on the FAQ page.'
+                    : '本文章尚未选择「FAQ 分组」，不会出现在 FAQ 页面。'); ?>
+            </p>
+        <?php endif; ?>
+        <?php
+    }
+}
+
+if (!function_exists('hireai_faq_post_order_save')) {
+    /**
+     * Persist the FAQ order into menu_order on save.
+     *
+     * Uses wp_insert_post_data instead of wp_update_post() so a normal post
+     * save does not recurse into itself.
+     *
+     * @param array $data    Slashed post data about to be inserted.
+     * @param array $postarr Raw post array.
+     * @return array
+     */
+    function hireai_faq_post_order_save($data, $postarr) {
+        if (('post' !== ($data['post_type'] ?? '')) || !isset($_POST['hireai_faq_post_order_nonce'])) {
+            return $data;
+        }
+        if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
+            return $data;
+        }
+        $nonce = sanitize_text_field(wp_unslash($_POST['hireai_faq_post_order_nonce']));
+        if (!wp_verify_nonce($nonce, 'hireai_faq_post_order')) {
+            return $data;
+        }
+        $post_id = (int) ($postarr['ID'] ?? 0);
+        $allowed = ($post_id > 0) ? current_user_can('edit_post', $post_id) : current_user_can('edit_posts');
+        if (!$allowed) {
+            return $data;
+        }
+        if (!isset($_POST['hireai_faq_menu_order'])) {
+            return $data;
+        }
+
+        $data['menu_order'] = absint(wp_unslash($_POST['hireai_faq_menu_order']));
+
+        return $data;
+    }
+}
+add_filter('wp_insert_post_data', 'hireai_faq_post_order_save', 10, 2);
 
 /* =========================================================================
  * v3.11.40 — FAQ「Why HireAIPeople?」自动入库
@@ -7389,6 +8486,110 @@ if (!function_exists('hireai_faq_why_hireai_debug_text')) {
             function_exists('update_field') ? 'yes' : 'no',
             did_action('acf/init') ? 'yes' : 'no'
         );
+
+        $acf_version = defined('ACF_VERSION') ? (string) ACF_VERSION : '';
+        if ($acf_version === '' && function_exists('acf_get_setting')) {
+            $acf_version = (string) acf_get_setting('version');
+        }
+        $acf_pro = (defined('ACF_PRO') && ACF_PRO) || class_exists('ACF_Pro') ? 'yes' : 'no';
+        $repeater_supported = (class_exists('acf_field_repeater') || 'yes' === $acf_pro) ? 'yes' : 'no';
+        $lines[] = 'ACF_VERSION=' . ($acf_version !== '' ? $acf_version : 'unknown');
+        $lines[] = 'ACF_PRO=' . $acf_pro;
+        $lines[] = 'REPEATER_SUPPORTED=' . $repeater_supported;
+        $lines[] = '';
+
+        $faq_mode = 'legacy';
+        foreach (['zh', 'en'] as $lang) {
+            $group_terms = function_exists('hireai_faq_group_terms_for_lang')
+                ? hireai_faq_group_terms_for_lang($lang)
+                : [];
+            $group_ids = array_map('intval', wp_list_pluck($group_terms, 'term_id'));
+            $post_count = 0;
+            $group_counts = [];
+
+            if (!empty($group_ids)) {
+                $post_query = new WP_Query([
+                    'post_type'      => 'post',
+                    'post_status'    => 'publish',
+                    'posts_per_page' => -1,
+                    'fields'         => 'ids',
+                    'no_found_rows'  => true,
+                    'tax_query'      => [
+                        [
+                            'taxonomy' => 'faq_group',
+                            'field'    => 'term_id',
+                            'terms'    => $group_ids,
+                            'operator' => 'IN',
+                        ],
+                    ],
+                    'lang'           => $lang,
+                ]);
+                $post_count = count((array) $post_query->posts);
+
+                foreach ($group_terms as $group_term) {
+                    $group_query = new WP_Query([
+                        'post_type'      => 'post',
+                        'post_status'    => 'publish',
+                        'posts_per_page' => -1,
+                        'fields'         => 'ids',
+                        'no_found_rows'  => true,
+                        'tax_query'      => [
+                            [
+                                'taxonomy' => 'faq_group',
+                                'field'    => 'term_id',
+                                'terms'    => [(int) $group_term->term_id],
+                                'operator' => 'IN',
+                            ],
+                        ],
+                        'lang'           => $lang,
+                    ]);
+                    $group_key = (string) get_term_meta((int) $group_term->term_id, 'faq_group_key', true);
+                    if ($group_key === '') {
+                        $group_key = (string) $group_term->slug;
+                    }
+                    $group_counts[] = $group_key . ':' . count((array) $group_query->posts);
+                }
+            }
+
+            $repeater_categories = 0;
+            $repeater_rows       = 0;
+            $field_name          = ('en' === $lang) ? 'faq_data_categories_en' : 'faq_data_categories_zh';
+            $target_page_id      = (int) ($targets[$lang] ?? 0);
+            if ($target_page_id > 0 && function_exists('get_field')) {
+                $repeater_rows_value = get_field($field_name, $target_page_id);
+                if (is_array($repeater_rows_value)) {
+                    $repeater_categories = count($repeater_rows_value);
+                    foreach ($repeater_rows_value as $repeater_row) {
+                        if (is_array($repeater_row) && is_array($repeater_row['faq_entries'] ?? null)) {
+                            $repeater_rows += count($repeater_row['faq_entries']);
+                        }
+                    }
+                }
+            }
+
+            $lines[] = sprintf(
+                '%s FAQ posts: posts=%d groups=%d group_counts=%s',
+                $lang,
+                $post_count,
+                count($group_terms),
+                empty($group_counts) ? '(none)' : implode(', ', $group_counts)
+            );
+            $lines[] = sprintf(
+                '%s repeater snapshot: categories=%d rows=%d field=%s page_id=%d',
+                $lang,
+                $repeater_categories,
+                $repeater_rows,
+                $field_name,
+                $target_page_id
+            );
+
+            if ($post_count > 0) {
+                $faq_mode = 'posts';
+            } elseif ('posts' !== $faq_mode && $repeater_rows > 0) {
+                $faq_mode = 'repeater';
+            }
+        }
+        $lines[] = 'FAQ_MODE=' . $faq_mode;
         $lines[] = '';
 
         foreach (['zh', 'en'] as $lang) {

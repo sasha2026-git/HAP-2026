@@ -10,8 +10,9 @@
  *
  * 数据源：
  *   - Hero / 分组标签 / CTA：ACF group_page_faq（hireai_field 自动按语言取 _zh/_en）
- *   - FAQ 分类/问答：ACF nested repeater faq_data_categories_zh / faq_data_categories_en；
- *     为空时按当前语言回退旧 repeater、category=faq 文章和内置默认内容。
+ *   - FAQ 分类/问答（v3.14.0）：优先读取 category=faq + faq_group 分组的文章
+ *     （一篇文章 = 一道问答）；没有文章时回退 ACF repeater faq_data_categories_zh /
+ *     faq_data_categories_en，再回退旧 repeater、category=faq 文章和内置默认内容。
  *
  * 修复记录（v3.0.0 → v3.0.1）：
  *   v3.0.0 把 ABSPATH 守卫放在 Template Name 注释之前；这在部分 WP 版本下会让
@@ -23,7 +24,7 @@
  *   v3.11.39：FAQ 分类支持 category_key / kicker / intro / featured；
  *             重点分类新增引言块与淡色底 + 左侧金条强调。
  *
- * @version 3.11.39
+ * @version 3.14.0
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
@@ -101,14 +102,117 @@ if (!$hero_image) {
 }
 
 /* --------------------------------------------------------------------
- * 3. FAQ DATA — free-form nested repeater first; legacy sources retained
+ * 3. FAQ DATA — posts (faq_group) first, then repeater, then legacy sources
  * -------------------------------------------------------------------- */
 $faq_categories       = [];
 $has_faq_data_source  = false;
+
+/* --------------------------------------------------------------------
+ * 3a. POSTS FIRST (v3.14.0)
+ *     One FAQ = one post, grouped by the faq_group taxonomy. This path is
+ *     intentionally checked before the ACF repeater so the page keeps
+ *     working on ACF Free installations.
+ * -------------------------------------------------------------------- */
+$faq_lang = $is_en ? 'en' : 'zh';
+if (!$has_faq_data_source && taxonomy_exists('faq_group') && function_exists('hireai_faq_group_terms_for_lang')) {
+    $faq_group_terms = hireai_faq_group_terms_for_lang($faq_lang);
+    $faq_group_ids   = array_map('intval', wp_list_pluck($faq_group_terms, 'term_id'));
+
+    if (!empty($faq_group_ids)) {
+        $faq_posts_query = new WP_Query([
+            'post_type'           => 'post',
+            'post_status'         => 'publish',
+            'posts_per_page'      => -1,
+            'orderby'             => ['menu_order' => 'ASC', 'title' => 'ASC'],
+            'order'               => 'ASC',
+            'tax_query'           => [
+                [
+                    'taxonomy' => 'faq_group',
+                    'field'    => 'term_id',
+                    'terms'    => $faq_group_ids,
+                    'operator' => 'IN',
+                ],
+            ],
+            'lang'                => $faq_lang,
+            'no_found_rows'       => true,
+            'ignore_sticky_posts' => true,
+        ]);
+
+        if ($faq_posts_query->have_posts()) {
+            $faq_posts_by_group = [];
+
+            foreach ((array) $faq_posts_query->posts as $faq_post) {
+                if (!($faq_post instanceof WP_Post)) {
+                    continue;
+                }
+
+                $post_terms = wp_get_post_terms((int) $faq_post->ID, 'faq_group');
+                if (is_wp_error($post_terms) || empty($post_terms)) {
+                    continue;
+                }
+
+                $matched_group_id = 0;
+                foreach ($post_terms as $post_term) {
+                    if (in_array((int) $post_term->term_id, $faq_group_ids, true)) {
+                        $matched_group_id = (int) $post_term->term_id;
+                        break;
+                    }
+                }
+                if ($matched_group_id <= 0) {
+                    continue;
+                }
+
+                $question = trim((string) get_the_title($faq_post));
+                $answer   = (string) $faq_post->post_content;
+                $answer   = preg_replace('#<br\s*/?>#i', "\n", $answer);
+                $answer   = preg_replace('#</(p|div|li|h[1-6]|blockquote)>#i', "\n", (string) $answer);
+                $answer   = wp_strip_all_tags((string) $answer);
+                $answer   = html_entity_decode((string) $answer, ENT_QUOTES, get_bloginfo('charset') ?: 'UTF-8');
+                $answer   = preg_replace("/[ \t]+\n/", "\n", (string) $answer);
+                $answer   = trim((string) preg_replace("/\n{3,}/", "\n\n", (string) $answer));
+                if ($question === '' && $answer === '') {
+                    continue;
+                }
+
+                $faq_posts_by_group[$matched_group_id][] = [
+                    'q' => $question,
+                    'a' => $answer,
+                ];
+            }
+
+            foreach ($faq_group_terms as $faq_group_term) {
+                $group_items = $faq_posts_by_group[(int) $faq_group_term->term_id] ?? [];
+                if (empty($group_items)) {
+                    continue;
+                }
+
+                $group_key = (string) get_term_meta((int) $faq_group_term->term_id, 'faq_group_key', true);
+                if ($group_key === '') {
+                    $group_key = (string) $faq_group_term->slug;
+                }
+
+                $faq_categories[] = [
+                    'key'      => $group_key,
+                    'label'    => (string) $faq_group_term->name,
+                    'kicker'   => (string) get_term_meta((int) $faq_group_term->term_id, 'faq_group_kicker', true),
+                    'intro'    => trim((string) $faq_group_term->description),
+                    'featured' => false,
+                    'items'    => $group_items,
+                ];
+            }
+
+            if (!empty($faq_categories)) {
+                $has_faq_data_source = true;
+            }
+            wp_reset_postdata();
+        }
+    }
+}
+
 $faq_repeater_name    = $is_en ? 'faq_data_categories_en' : 'faq_data_categories_zh';
 $faq_data_value       = function_exists('get_field') ? get_field($faq_repeater_name, $page_id) : null;
 
-if (is_array($faq_data_value) && !empty($faq_data_value)) {
+if (!$has_faq_data_source && is_array($faq_data_value) && !empty($faq_data_value)) {
     $has_faq_data_source = true;
     foreach ($faq_data_value as $category_row) {
         $category_label    = trim((string) ($category_row['category_label'] ?? ''));
@@ -172,10 +276,18 @@ if (!$has_faq_data_source) {
     $faq_query = new WP_Query([
         'post_type'      => 'post',
         'posts_per_page' => 60,
-        'category_name'  => 'faq',
         'no_found_rows'  => true,
         'orderby'        => 'menu_order date',
         'order'          => 'ASC',
+        'tax_query'      => [
+            [
+                'taxonomy' => 'category',
+                'field'    => 'slug',
+                'terms'    => ['faq', 'faq-en', 'faq-zh', '常见问题'],
+                'operator' => 'IN',
+            ],
+        ],
+        'lang'           => $faq_lang,
     ]);
 
     if ($faq_query->have_posts()) {
