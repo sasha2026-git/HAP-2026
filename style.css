@@ -4,7 +4,7 @@ Theme URI:    https://github.com/sasha2026-git/HAP-2026
 Template:     hello-elementor
 Description:  聘AI (Hire AI People) — AI 数字员工与 AI 解决方案平台。Aether Luxe AI — Minimalist Luxury。
 Author:       sasha
-Version: 3.14.8
+Version: 3.14.9
 Text Domain:  hireaipeople
 */
 
@@ -6329,6 +6329,362 @@ body.woocommerce-account .hireai-account .hireai-invoice__pagination .button {
   }
 
   .hireai-wc-scope .product-single__actions .cart button.single_add_to_cart_button {
+    width: 100%;
+  }
+}
+
+/* ==========================================================================
+   Invite & Earn MVP — v3.14.9
+   /invite/<code> friendly notice + My Account "My Invites" card.
+   Reuses the existing light gold-brown VI tokens; no external assets/fonts.
+   ========================================================================== */
+.hireai-invite-page {
+  background: var(--surface, #f9f9f9);
+  color: var(--on-surface, #1a1c1c);
+}
+.hireai-invite-page__section {
+  padding-block: clamp(72px, 9vw, 120px);
+}
+.hireai-invite-page__inner {
+  width: 100%;
+  max-width: 920px;
+  margin-inline: auto;
+  padding-inline: var(--hp-margin, clamp(20px, 5vw, 80px));
+}
+.hireai-invite-page__card {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(32px, 5vw, 64px) clamp(24px, 5vw, 56px);
+  border: 1px solid #e8e5df;
+  border-radius: 4px;
+  background: #ffffff;
+  box-shadow: 0 18px 48px rgba(26, 28, 28, 0.06);
+  text-align: center;
+}
+.hireai-invite-page__card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, #775a19 0%, #e9c176 50%, #775a19 100%);
+}
+.hireai-invite-page__kicker {
+  display: block;
+  margin: 0 0 22px;
+  color: #775a19;
+  font-family: var(--font-label, 'Inter', 'Noto Sans SC', sans-serif);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.hireai-invite-page__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  background: rgba(233, 193, 118, 0.2);
+  color: #775a19;
+}
+.hireai-invite-page__title {
+  margin: 0 0 18px;
+  color: #1a1c1c;
+  font-family: var(--font-serif, 'Playfair Display', 'Noto Serif SC', serif);
+  font-size: clamp(30px, 4vw, 46px);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.hireai-invite-page__desc {
+  max-width: 640px;
+  margin: 0 auto;
+  color: #444748;
+  font-family: var(--font-body, 'Inter', 'Noto Sans SC', sans-serif);
+  font-size: 16px;
+  line-height: 1.8;
+}
+.hireai-invite-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 30px;
+}
+.hireai-invite-page .hireai-invite-page__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 164px;
+  padding: 12px 26px;
+  border-radius: 3px;
+  font-family: var(--font-label, 'Inter', 'Noto Sans SC', sans-serif);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+.hireai-invite-page .hireai-invite-page__button--primary {
+  border: 1px solid #775a19;
+  background-color: #775a19;
+  background-image: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
+  color: #ffffff;
+}
+.hireai-invite-page .hireai-invite-page__button--secondary {
+  border: 1px solid #d0c5af;
+  background: #ffffff;
+  color: #775a19;
+}
+.hireai-invite-page .hireai-invite-page__button:hover,
+.hireai-invite-page .hireai-invite-page__button:focus-visible {
+  opacity: 0.9;
+  transform: translateY(-1px);
+  outline: none;
+}
+.hireai-invite-page .hireai-invite-page__button--secondary:hover,
+.hireai-invite-page .hireai-invite-page__button--secondary:focus-visible {
+  border-color: #775a19;
+}
+.hireai-invite-page__note {
+  margin: 26px 0 0;
+  color: #6b6152;
+  font-family: var(--font-body, 'Inter', 'Noto Sans SC', sans-serif);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+body.woocommerce-account .hireai-account .hireai-invite-card {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(24px, 4vw, 40px);
+  border: 1px solid #e8e5df;
+  border-radius: 4px;
+  background: #ffffff;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, #775a19 0%, #e9c176 50%, #775a19 100%);
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__header {
+  margin: 0 0 28px;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__kicker {
+  display: block;
+  margin: 0 0 10px;
+  color: #775a19;
+  font-family: var(--font-label, 'Inter', sans-serif);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card h2 {
+  margin: 0 0 12px;
+  color: #1a1c1c;
+  font-family: var(--font-serif, 'Playfair Display', 'Noto Serif SC', serif);
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 600;
+  line-height: 1.25;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__intro {
+  max-width: 700px;
+  margin: 0;
+  color: #444748;
+  font-size: 16px;
+  line-height: 1.75;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__empty {
+  padding: 18px 20px;
+  border: 1px dashed #d0c5af;
+  border-radius: 4px;
+  background: #fdfdfc;
+  color: #6b6152;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__code-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 22px;
+  border: 1px solid #e8e5df;
+  border-radius: 4px;
+  background: #f9f9f9;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__code-block {
+  min-width: 0;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__label {
+  display: block;
+  margin: 0 0 6px;
+  color: #6b6152;
+  font-family: var(--font-label, 'Inter', sans-serif);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__code {
+  display: block;
+  color: #775a19;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__copy {
+  flex: 0 0 auto;
+  min-width: 132px;
+  min-height: 48px;
+  padding: 10px 18px;
+  white-space: nowrap;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__link-block {
+  margin-top: 22px;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__link-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 0;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card input.hireai-invite-card__link-input[readonly] {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid #d0c5af;
+  border-radius: 3px;
+  background: #f9f9f9;
+  color: #1a1c1c;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__rules {
+  margin: 24px 0 0;
+  padding: 14px 18px;
+  border-left: 3px solid #e9c176;
+  background: #f4f3f3;
+  color: #4d4635;
+  font-size: 14px;
+  line-height: 1.75;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__step {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #e8e5df;
+  border-radius: 4px;
+  background: #faf9f9;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__step-no {
+  display: block;
+  margin: 0 0 12px;
+  color: #775a19;
+  font-family: var(--font-serif, 'Playfair Display', 'Noto Serif SC', serif);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__step h3 {
+  margin: 0 0 8px;
+  color: #1a1c1c;
+  font-family: var(--font-label, 'Inter', sans-serif);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__step p {
+  margin: 0;
+  color: #444748;
+  font-size: 14px;
+  line-height: 1.7;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__terms {
+  margin: 24px 0 0;
+  padding-left: 20px;
+  color: #6b6152;
+  font-size: 13px;
+  line-height: 1.8;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__terms li + li {
+  margin-top: 4px;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__placeholder {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 26px;
+  padding: 16px 18px;
+  border: 1px dashed #d0c5af;
+  border-radius: 4px;
+  background: #fdfdfc;
+  color: #6b6152;
+  font-size: 14px;
+  line-height: 1.7;
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__placeholder-dot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: #e9c176;
+  box-shadow: 0 0 0 4px rgba(233, 193, 118, 0.2);
+}
+body.woocommerce-account .hireai-account .hireai-invite-card__placeholder strong {
+  display: block;
+  margin-bottom: 2px;
+  color: #775a19;
+  font-family: var(--font-label, 'Inter', sans-serif);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 899px) {
+  body.woocommerce-account .hireai-account .hireai-invite-card__steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .hireai-invite-page__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .hireai-invite-page .hireai-invite-page__button {
+    width: 100%;
+  }
+  body.woocommerce-account .hireai-account .hireai-invite-card__code-panel {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  body.woocommerce-account .hireai-account .hireai-invite-card__copy {
+    width: 100%;
+  }
+  body.woocommerce-account .hireai-account .hireai-invite-card__link-row {
+    flex-direction: column;
+  }
+  body.woocommerce-account .hireai-account .hireai-invite-card input.hireai-invite-card__link-input[readonly] {
     width: 100%;
   }
 }

@@ -5827,6 +5827,29 @@ add_action('acf/init', function () {
         'instruction_placement' => 'label',
     ]);
 
+    /* ---- 10.1 邀约礼遇（v3.14.9）：邀请链接落地后的跳转地址 ---- */
+    acf_add_local_field_group([
+        'key'   => 'group_invite_settings',
+        'title' => '邀约礼遇 — 邀请链接',
+        'fields' => [
+            [
+                'key'           => 'field_invite_signup_url',
+                'label'         => '邀请注册跳转地址',
+                'name'          => 'invite_signup_url',
+                'type'          => 'text',
+                'instructions'  => '留空时跳转 WooCommerce 账户页（已开启注册）；可填相对路径（如 /register/）或完整 URL。英文站会按 Polylang 规则本地化；没有注册页时回退到首页并带 ?invite=邀请码。',
+            ],
+        ],
+        'location' => [
+            [['param' => 'options_page', 'operator' => '==', 'value' => 'hireai-settings']],
+        ],
+        'menu_order'            => 12,
+        'position'              => 'normal',
+        'style'                 => 'default',
+        'label_placement'       => 'top',
+        'instruction_placement' => 'label',
+    ]);
+
     /* ---- 11. 咨询通道（v3.13.0，ACF Options Page）---- */
     if (function_exists('acf_add_options_page')) {
         acf_add_options_page([
@@ -6490,6 +6513,9 @@ require_once get_stylesheet_directory() . '/lib/faq-data.php';
 
 /* FAQ repeater -> posts 迁移唯一实现（init 自动迁移与 WP-CLI 脚本共用） */
 require_once get_stylesheet_directory() . '/lib/faq-migrate.php';
+
+/* 邀约礼遇 MVP：/invite/<code> 落地路由 + 账户页「我的邀请」（插件无关） */
+require_once get_stylesheet_directory() . '/lib/invite.php';
 
 /* =========================================================================
  * v3.14.0 — FAQ 文章模式：faq_group taxonomy + term meta + 后台维护 UI
