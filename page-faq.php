@@ -334,8 +334,12 @@ if (!$has_faq_data_source) {
 }
 
 $faq_category_keys = [];
+$faq_category_numbers = [];
+$faq_category_number = 0;
 foreach ($faq_categories as $category_index => $category) {
     $faq_category_keys[$category_index] = 'faq-category-' . ($category_index + 1);
+    $faq_category_number++;
+    $faq_category_numbers[$category_index] = $faq_category_number;
 }
 
 /* --------------------------------------------------------------------
@@ -468,6 +472,12 @@ foreach ($faq_categories as $category_index => $category) {
     color: var(--on-surface-variant, #444748);
     cursor: pointer;
     transition: color 0.25s ease, border-color 0.25s ease;
+}
+.hireai-faq-cat-num {
+    display: inline-block;
+    margin-right: 0.4em;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.85;
 }
 .hireai-faq-sidebar__btn:hover { color: #1a1c1c; }
 .hireai-faq-sidebar__btn:hover,
@@ -759,6 +769,20 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     color: #1a1c1c;
     overflow-wrap: anywhere;
 }
+.hireai-faq-item__num {
+    display: inline-block;
+    margin-right: 0.55em;
+    color: #775a19;
+    font-family: var(--font-body-en, 'Inter'), sans-serif;
+    font-size: 0.82em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    vertical-align: 0.05em;
+    white-space: nowrap;
+    -webkit-text-fill-color: #775a19;
+    user-select: none;
+}
 .hireai-faq-item:hover .hireai-faq-item__q,
 .hireai-faq-item:focus-within .hireai-faq-item__q {
     background-image: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
@@ -911,6 +935,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
             </button>
         <?php foreach ($faq_categories as $gkey => $category) :
                 $category_key = $faq_category_keys[$gkey];
+                $category_number = $faq_category_numbers[$gkey] ?? ($gkey + 1);
                 $has_items = !empty($category['items']);
         ?>
             <button type="button"
@@ -920,6 +945,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
                     data-faq-category="<?php echo esc_attr($category_key); ?>"
                     data-faq-filter-option
                     <?php echo $has_items ? '' : 'disabled aria-disabled="true"'; ?>>
+              <span class="hireai-faq-cat-num" aria-hidden="true"><?php echo esc_html($category_number . '.'); ?></span>
               <?php echo esc_html($category['label']); ?>
             </button>
         <?php endforeach; ?>
@@ -936,6 +962,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
           </li>
       <?php foreach ($faq_categories as $gkey => $category) :
               $category_key = $faq_category_keys[$gkey];
+              $category_number = $faq_category_numbers[$gkey] ?? ($gkey + 1);
               $has_items = !empty($category['items']);
           ?>
             <li>
@@ -944,6 +971,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
                       aria-pressed="false"
                       data-faq-category="<?php echo esc_attr($category_key); ?>"
                       <?php echo $has_items ? '' : 'disabled'; ?>>
+                <span class="hireai-faq-cat-num" aria-hidden="true"><?php echo esc_html($category_number . '.'); ?></span>
                 <?php echo esc_html($category['label']); ?>
               </button>
             </li>
@@ -959,10 +987,12 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
         <?php $why_anchor_done = false; ?>
         <?php foreach ($faq_categories as $gkey => $category) :
             $category_key = $faq_category_keys[$gkey];
+            $category_number = $faq_category_numbers[$gkey] ?? ($gkey + 1);
             $category_kicker = trim((string) ($category['kicker'] ?? ''));
             $category_intro  = trim((string) ($category['intro'] ?? ''));
             $has_category_intro = ($category_kicker !== '' || $category_intro !== '');
             $category_intro_rendered = false;
+            $category_item_number = 0;
             foreach ($category['items'] as $item) :
                 if ($has_category_intro && !$category_intro_rendered) :
                     $category_intro_rendered = true;
@@ -988,11 +1018,15 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
         <?php
                 endif;
                 $item_number++;
+                $category_item_number++;
                 $qid = 'faq-' . $category_key . '-' . $item_number;
         ?>
           <?php $why_anchor_here = (!$why_anchor_done && ($category['key'] ?? '') === 'why-hireai'); if ($why_anchor_here) { $why_anchor_done = true; } ?>
           <article class="hireai-faq-item" data-faq-item data-faq-category="<?php echo esc_attr($category_key); ?>"<?php echo $why_anchor_here ? ' id="why-hireai"' : ''; ?>>
-            <h3 class="hireai-faq-item__q"><?php echo esc_html($item['q']); ?></h3>
+            <h3 class="hireai-faq-item__q">
+              <span class="hireai-faq-item__num" aria-hidden="true"><?php echo esc_html($category_number . '.' . $category_item_number); ?></span>
+              <span class="hireai-faq-item__q-text"><?php echo esc_html($item['q']); ?></span>
+            </h3>
             <div class="hireai-faq-item__a" id="<?php echo esc_attr($qid); ?>">
               <div class="hireai-faq-item__a-inner">
                 <?php echo nl2br(esc_html($item['a'])); ?>

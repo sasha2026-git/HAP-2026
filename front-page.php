@@ -357,12 +357,53 @@ if (count($faq_items) < 5) {
             4 => ['q' => '合作流程和交付周期是怎样的？',       'a' => '我们通常按照需求梳理、方案确认、制作交付和上线优化四个阶段推进。标准项目一般需要 2–4 周，复杂定制项目会根据功能范围提供专属排期。'],
             5 => ['q' => '支持哪些语言和付款方式？',           'a' => '数字员工目前支持中文、英文等主流语言，可按业务需求扩展语种。我们支持对公转账及主流国际支付方式，具体条款会在合作确认阶段书面明确。'],
         ];
-        $d = $dflt[$i];
+        $dflt_en = [
+            1 => ['q' => 'How long does it take to customize a digital employee?', 'a' => 'This depends on the complexity of the customization. Basic model fine-tuning typically takes 2-4 weeks, while full customization may require 8-12 weeks.'],
+            2 => ['q' => "Can a digital employee's knowledge base be updated in real-time?", 'a' => 'Yes, our system supports real-time knowledge base updates via API.'],
+            3 => ['q' => 'How do you ensure data privacy and security?', 'a' => 'We employ enterprise-grade encryption standards. All interaction data is processed in local or dedicated private clouds.'],
+            4 => ['q' => 'What are the collaboration process and delivery timelines?', 'a' => 'We typically work through requirements, solution confirmation, production delivery, and launch optimization. Standard projects usually take 2–4 weeks, while complex custom projects receive a dedicated schedule based on scope.'],
+            5 => ['q' => 'Which languages and payment methods are supported?', 'a' => 'Digital employees currently support Chinese, English, and other major languages, with additional languages available by business need. We support corporate transfers and major international payment methods; exact terms are confirmed in writing at the engagement stage.'],
+        ];
+        $d = $is_en ? $dflt_en[$i] : $dflt[$i];
         $faq_items[] = [
             'q' => hireai_field_lang("fp_faq{$i}_q", $lang, $d['q'], $front_page_id),
             'a' => hireai_field_lang("fp_faq{$i}_a", $lang, $d['a'], $front_page_id),
         ];
     }
+}
+
+/* v3.14.4: 首页 FAQ 置顶插入一条（ACF 可编辑，空值用默认文案；已手填同题则不重复） */
+$faq0_default_q = $is_en
+    ? 'General AI models and AI tools are already powerful — why do I still need HireAIPeople\'s "AI employees + human experts" model?'
+    : '既然通用大模型和 AI 工具已经很强大，为什么还需要跟聘AI合作"AI员工+人工专家"的模式？';
+$faq0_default_a = $is_en
+    ? 'Because your time and professional judgment are valuable. You understand your industry, your customers, the problems your business faces, and the real constraints on the ground. But exploring AI tools, learning how to use them, and managing complex AI workflows takes away from the time you spend on what you do best. That is exactly where we come in: you bring the industry knowledge, goals, and real requirements; our human experts act as the bridge, translating them into actionable plans, coordinating dedicated AI employees, and reviewing the final results. You focus on the business — we focus on making AI serve the business.'
+    : '因为你的时间和专业判断很宝贵。你懂你的行业、客户、业务难题和现场的真实约束；但摸索 AI 工具、学习怎么用、管理复杂的 AI 工作流，会占掉你最擅长的那部分时间。这正是我们的位置：你带来行业知识、目标和真实需求，我们的人工专家作为桥梁，把它们翻译成可执行的方案，协调专属 AI 员工，并审核最终结果。你专注业务，我们专注让 AI 为业务服务。';
+$faq0_q = hireai_field_lang('fp_faq0_q', $lang, $faq0_default_q, $front_page_id);
+$faq0_a = hireai_field_lang('fp_faq0_a', $lang, $faq0_default_a, $front_page_id);
+$faq0_q = (is_string($faq0_q) && trim($faq0_q) !== '') ? trim($faq0_q) : $faq0_default_q;
+$faq0_a = (is_string($faq0_a) && trim($faq0_a) !== '') ? trim($faq0_a) : $faq0_default_a;
+$faq0_normalize = function ($text) {
+    $text = is_string($text) ? preg_replace('/\s+/u', '', trim($text)) : '';
+    $text = is_string($text) ? $text : '';
+    return function_exists('mb_strtolower') ? mb_strtolower($text, 'UTF-8') : strtolower($text);
+};
+$faq0_q_key = $faq0_normalize($faq0_q);
+$faq0_duplicate = false;
+if ($faq0_q_key !== '') {
+    foreach ($faq_items as $faq_existing) {
+        $faq_existing_key = $faq0_normalize(isset($faq_existing['q']) ? $faq_existing['q'] : '');
+        if ($faq_existing_key === '') continue;
+        $faq0_pos = function_exists('mb_strpos') ? mb_strpos($faq_existing_key, $faq0_q_key) : strpos($faq_existing_key, $faq0_q_key);
+        $faq_existing_pos = function_exists('mb_strpos') ? mb_strpos($faq0_q_key, $faq_existing_key) : strpos($faq0_q_key, $faq_existing_key);
+        if ($faq_existing_key === $faq0_q_key || $faq0_pos !== false || $faq_existing_pos !== false) {
+            $faq0_duplicate = true;
+            break;
+        }
+    }
+}
+if (!$faq0_duplicate) {
+    array_unshift($faq_items, ['q' => $faq0_q, 'a' => $faq0_a]);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════

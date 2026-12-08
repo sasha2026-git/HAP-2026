@@ -5589,6 +5589,9 @@ add_action('acf/init', function () {
         ['name' => 'fp_faq_explore_label', 'label' => '⑥ FAQ · 按钮文字', 'type' => 'text', 'zh' => '探索更多', 'en' => 'Explore More'],
         ['name' => 'fp_faq_explore_url', 'label' => '⑥ FAQ · 按钮链接', 'type' => 'text', 'zh' => '/faq/', 'en' => '/faq/'],
 
+        ['name' => 'fp_faq0_q', 'label' => '⑥ FAQ · 首条问题（置顶插入）', 'type' => 'textarea', 'zh' => '既然通用大模型和 AI 工具已经很强大，为什么还需要跟聘AI合作"AI员工+人工专家"的模式？', 'en' => 'General AI models and AI tools are already powerful — why do I still need HireAIPeople\'s "AI employees + human experts" model?', 'extra' => ['rows' => 2]],
+        ['name' => 'fp_faq0_a', 'label' => '⑥ FAQ · 首条回答（置顶插入）', 'type' => 'textarea', 'zh' => '因为你的时间和专业判断很宝贵。你懂你的行业、客户、业务难题和现场的真实约束；但摸索 AI 工具、学习怎么用、管理复杂的 AI 工作流，会占掉你最擅长的那部分时间。这正是我们的位置：你带来行业知识、目标和真实需求，我们的人工专家作为桥梁，把它们翻译成可执行的方案，协调专属 AI 员工，并审核最终结果。你专注业务，我们专注让 AI 为业务服务。', 'en' => 'Because your time and professional judgment are valuable. You understand your industry, your customers, the problems your business faces, and the real constraints on the ground. But exploring AI tools, learning how to use them, and managing complex AI workflows takes away from the time you spend on what you do best. That is exactly where we come in: you bring the industry knowledge, goals, and real requirements; our human experts act as the bridge, translating them into actionable plans, coordinating dedicated AI employees, and reviewing the final results. You focus on the business — we focus on making AI serve the business.', 'extra' => ['rows' => 4]],
+
         ['name' => 'fp_faq1_q', 'label' => '⑥ 兜底问答 1 · 问题', 'type' => 'text', 'zh' => '定制一位数字员工需要多长时间？', 'en' => 'How long does it take to customize a digital employee?'],
         ['name' => 'fp_faq1_a', 'label' => '⑥ 兜底问答 1 · 回答', 'type' => 'textarea', 'zh' => '这取决于定制的复杂程度。基础模型微调通常需要2-4周，而完全定制化可能需要8-12周。', 'en' => 'This depends on the complexity of the customization. Basic model fine-tuning typically takes 2-4 weeks, while full customization may require 8-12 weeks.', 'extra' => ['rows' => 4]],
         ['name' => 'fp_faq2_q', 'label' => '⑥ 兜底问答 2 · 问题', 'type' => 'text', 'zh' => '数字员工的知识库可以实时更新吗？', 'en' => "Can a digital employee's knowledge base be updated in real-time?"],
@@ -6916,6 +6919,17 @@ if (!function_exists('hireai_faq_group_terms_for_lang')) {
             if (!($term instanceof WP_Term)) {
                 continue;
             }
+
+            /* The homepage FAQ lives in its own faq_group (key=home). It must
+             * never surface on the /faq/ landing page: no sidebar item, no
+             * filter chip and no questions. Keep the term and its posts in the
+             * database; this is a display-only exclusion. */
+            $group_key  = strtolower((string) get_term_meta((int) $term->term_id, 'faq_group_key', true));
+            $group_slug = strtolower((string) $term->slug);
+            if ('home' === $group_key || in_array($group_slug, ['home', 'home-zh', 'home-en'], true)) {
+                continue;
+            }
+
             $term_lang = hireai_faq_group_term_language($term->term_id);
             if ($term_lang !== $lang && !('' === $term_lang && 'zh' === $lang)) {
                 continue;
