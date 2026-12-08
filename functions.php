@@ -6483,9 +6483,6 @@ add_filter('the_content', function ($content) {
 /* FAQ 自由分类/问答数据层（独立加载，避免改动上方既有函数） */
 require_once get_stylesheet_directory() . '/lib/faq-data.php';
 
-/* 首页 FAQ 数据层 + 一次性内容修复（v3.14.2：faq_group=home 文章，第 6 条新问答） */
-require_once get_stylesheet_directory() . '/lib/faq-home.php';
-
 /* FAQ repeater -> posts 迁移唯一实现（init 自动迁移与 WP-CLI 脚本共用） */
 require_once get_stylesheet_directory() . '/lib/faq-migrate.php';
 
@@ -6917,9 +6914,6 @@ if (!function_exists('hireai_faq_group_terms_for_lang')) {
         $filtered = [];
         foreach ((array) $terms as $term) {
             if (!($term instanceof WP_Term)) {
-                continue;
-            }
-            if (function_exists('hireai_faq_group_is_home_term') && hireai_faq_group_is_home_term($term)) {
                 continue;
             }
             $term_lang = hireai_faq_group_term_language($term->term_id);
