@@ -326,7 +326,8 @@ if (count($side_cases) < 2) {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   ④ FAQ — 双层 fallback (NEW ACF repeater → 旧 fp_faq1..3 + 默认值)
+   ④ FAQ — v3.14.2 posts 优先（faq_group=home，6 条）
+             → 空时回退 ACF repeater → 旧 fp_faq1..5 + 默认值
    ═══════════════════════════════════════════════════════════════════════ */
 $faq_kicker        = $hireai_v360('fp_faq_kicker',        $lang) ?: hireai_field_lang('fp_faq_kicker',        $lang, $is_en ? 'FAQ' : '常见问题', $front_page_id);
 $faq_title         = $hireai_v360('fp_faq_title',         $lang) ?: hireai_field_lang('fp_faq_title',         $lang, $is_en ? 'Answers to your questions about digital employees.' : '解答关于数字员工的疑虑，开启智能新纪元。', $front_page_id);
@@ -334,36 +335,55 @@ $faq_title         = $hireai_v360('fp_faq_title',         $lang) ?: hireai_field
 $faq_explore_label = $hireai_v360('fp_faq_explore_label', $lang) ?: hireai_field_lang('fp_faq_explore_label', $lang, $is_en ? 'Explore More' : '探索更多', $front_page_id);
 $faq_explore_url   = $hireai_v360_url('fp_faq_explore_url') ?: hireai_field('fp_faq_explore_url', home_url('/faq/'), $front_page_id);
 
-$faq_items = [];
-$_v360_faq = function_exists('get_field') && $front_page_id ? get_field('fp_faq_repeater', $front_page_id) : null;
-if (is_array($_v360_faq) && !empty($_v360_faq)) {
-    foreach (array_slice($_v360_faq, 0, 10) as $_row) {
-        if (!is_array($_row)) continue;
-        $_q = $is_en ? ($_row['question_en'] ?? '') : ($_row['question_zh'] ?? '');
-        if (!is_string($_q) || trim($_q) === '') continue;
-        $faq_items[] = [
-            'q' => $_q,
-            'a' => $is_en ? ($_row['answer_en'] ?? '') : ($_row['answer_zh'] ?? ''),
-        ];
+$faq_items = function_exists('hireai_faq_home_get_items')
+    ? hireai_faq_home_get_items($lang)
+    : [];
+
+/* 旧 ACF repeater / fp_faq1..5 仅作只读兜底：posts 数据层为空时才启用。 */
+if (empty($faq_items)) {
+    $_v360_faq = function_exists('get_field') && $front_page_id ? get_field('fp_faq_repeater', $front_page_id) : null;
+    if (is_array($_v360_faq) && !empty($_v360_faq)) {
+        foreach (array_slice($_v360_faq, 0, 10) as $_row) {
+            if (!is_array($_row)) continue;
+            $_q = $is_en ? ($_row['question_en'] ?? '') : ($_row['question_zh'] ?? '');
+            if (!is_string($_q) || trim($_q) === '') continue;
+            $faq_items[] = [
+                'q' => $_q,
+                'a' => $is_en ? ($_row['answer_en'] ?? '') : ($_row['answer_zh'] ?? ''),
+            ];
+        }
+    }
+    if (count($faq_items) < 5) {
+        foreach ([1, 2, 3, 4, 5] as $i) {
+            if (count($faq_items) >= 5) break;
+            $dflt = [
+                1 => ['q' => '定制一位数字员工需要多长时间？', 'a' => '这取决于定制的复杂程度。基础模型微调通常需要 2–4 周，而完全定制化（包括独特外观建模、声音克隆和深度行业知识库训练）可能需要 8–12 周。'],
+                2 => ['q' => '数字员工的知识库可以实时更新吗？', 'a' => '是的，我们的系统支持通过 API 进行实时知识库更新。您可以随时添加新的产品信息、政策变更或行业动态，确保数字员工始终掌握最新资讯。'],
+                3 => ['q' => '如何保障数据隐私与安全？',         'a' => '我们采用企业级加密标准，所有交互数据均在本地或专属私有云中处理。我们严格遵守全球数据保护法规，确保您的商业机密与客户隐私绝对安全。'],
+                4 => ['q' => '合作流程和交付周期是怎样的？',       'a' => '我们通常按照需求梳理、方案确认、制作交付和上线优化四个阶段推进。标准项目一般需要 2–4 周，复杂定制项目会根据功能范围提供专属排期。'],
+                5 => ['q' => '支持哪些语言和付款方式？',           'a' => '数字员工目前支持中文、英文等主流语言，可按业务需求扩展语种。我们支持对公转账及主流国际支付方式，具体条款会在合作确认阶段书面明确。'],
+            ];
+            $d = $dflt[$i];
+            $faq_items[] = [
+                'q' => hireai_field_lang("fp_faq{$i}_q", $lang, $d['q'], $front_page_id),
+                'a' => hireai_field_lang("fp_faq{$i}_a", $lang, $d['a'], $front_page_id),
+            ];
+        }
     }
 }
-if (count($faq_items) < 5) {
-    foreach ([1, 2, 3, 4, 5] as $i) {
-        if (count($faq_items) >= 5) break;
-        $dflt = [
-            1 => ['q' => '定制一位数字员工需要多长时间？', 'a' => '这取决于定制的复杂程度。基础模型微调通常需要 2–4 周，而完全定制化（包括独特外观建模、声音克隆和深度行业知识库训练）可能需要 8–12 周。'],
-            2 => ['q' => '数字员工的知识库可以实时更新吗？', 'a' => '是的，我们的系统支持通过 API 进行实时知识库更新。您可以随时添加新的产品信息、政策变更或行业动态，确保数字员工始终掌握最新资讯。'],
-            3 => ['q' => '如何保障数据隐私与安全？',         'a' => '我们采用企业级加密标准，所有交互数据均在本地或专属私有云中处理。我们严格遵守全球数据保护法规，确保您的商业机密与客户隐私绝对安全。'],
-            4 => ['q' => '合作流程和交付周期是怎样的？',       'a' => '我们通常按照需求梳理、方案确认、制作交付和上线优化四个阶段推进。标准项目一般需要 2–4 周，复杂定制项目会根据功能范围提供专属排期。'],
-            5 => ['q' => '支持哪些语言和付款方式？',           'a' => '数字员工目前支持中文、英文等主流语言，可按业务需求扩展语种。我们支持对公转账及主流国际支付方式，具体条款会在合作确认阶段书面明确。'],
-        ];
-        $d = $dflt[$i];
-        $faq_items[] = [
-            'q' => hireai_field_lang("fp_faq{$i}_q", $lang, $d['q'], $front_page_id),
-            'a' => hireai_field_lang("fp_faq{$i}_a", $lang, $d['a'], $front_page_id),
-        ];
+
+/* v3.14.2: 剥离后台手工编号前缀（1. / 1.1 / 1、），避免与模板编号叠加。 */
+if (function_exists('hireai_faq_home_strip_manual_number')) {
+    foreach ($faq_items as $faq_index => $faq_item) {
+        if (!is_array($faq_item) || !isset($faq_item['q'])) {
+            continue;
+        }
+        $faq_items[$faq_index]['q'] = hireai_faq_home_strip_manual_number((string) $faq_item['q']);
     }
 }
+
+/* v3.14.2: 首页 FAQ 固定最多 6 条；posts 路径已 LIMIT 6，兜底路径也统一上限。 */
+$faq_items = array_slice($faq_items, 0, 6);
 
 /* ═══════════════════════════════════════════════════════════════════════
    ⑤ CTA — NEW ACF 优先 → 旧字段 fallback
@@ -835,7 +855,7 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════════════
-     5) FAQ  ── 设计基准 常见问题 (5 项手风琴 + ghost CTA)
+     5) FAQ  ── 设计基准 常见问题 (6 项手风琴 + ghost CTA)
      ═══════════════════════════════════════════════════════════════════════ -->
 <section class="hireai-fp hireai-fp-faq" id="hireai-fp-faq" aria-labelledby="hireai-fp-faq-title">
     <h2 class="hireai-fp-faq__title" id="hireai-fp-faq-title"><?php echo esc_html($faq_kicker); ?></h2>
