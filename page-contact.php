@@ -80,12 +80,38 @@ $concierge_desc = hireai_field('concierge_desc', $is_en
 $invite_kicker        = hireai_contact_invite_field('invite_kicker', $language, $is_en ? 'INVITE & EARN' : '邀约礼遇', $page_id);
 $invite_title         = hireai_contact_invite_field('invite_title', $language, $is_en ? 'Invite & Earn' : '邀约礼遇 / Invite & Earn', $page_id);
 $invite_subtitle      = hireai_contact_invite_field('invite_subtitle', $language, $is_en ? 'Share your exclusive invite code with peers to enjoy the Aurelian AI experience together.' : '分享您的专属邀请码，与友共赏 AI 数字人卓越体验。', $page_id);
-$invite_code          = hireai_contact_invite_field('invite_code', $language, 'hireaipeople.com/invite/VIP001', $page_id);
 $invite_copy_text     = hireai_contact_invite_field('invite_copy_text', $language, $is_en ? 'Copy Link' : '复制链接', $page_id);
-$invite_reward_amount = hireai_contact_invite_field('invite_reward_amount', $language, $is_en ? '¥500' : '￥500', $page_id);
-$invite_reward_label  = hireai_contact_invite_field('invite_reward_label', $language, $is_en ? 'Both you and your invitee earn a ¥500 bespoke credit toward your next AI service upgrade.' : '双方均可获得 ￥500 定制额度奖励，用于您的下一次 AI 服务升级。', $page_id);
+$invite_reward_amount = hireai_contact_invite_field('invite_reward_amount', $language, '5%', $page_id);
+$invite_reward_label  = hireai_contact_invite_field('invite_reward_label', $language, $is_en
+    ? 'Your friend gets 5% off their first order; once their first order is completed, you earn 5% of the amount paid as in-site reward credit.'
+    : '好友首单立减 5%；好友完成首单后，您可获得实付金额 5% 的站内奖励金。', $page_id);
+$invite_settlement_note = hireai_contact_invite_field('invite_settlement_note', $language, $is_en
+    ? 'Rewards settle within 7 business days after project delivery is completed and payment is received (postponed on statutory holidays); refunds before settlement are not counted.'
+    : '奖励金于项目交付完成且收款后 7 个工作日结算（遇法定节假日顺延）；结算前退款则不计入。', $page_id);
 $invite_steps_label   = hireai_contact_invite_field('invite_steps_label', $language, $is_en ? 'How It Works' : '如何运作', $page_id);
 $invite_steps         = hireai_contact_invite_steps($language, $page_id);
+
+$is_logged_in       = is_user_logged_in();
+$invite_user_code   = '';
+$invite_public_url  = '';
+$invite_account_url = '';
+$invite_signup_url  = '';
+
+if ($is_logged_in) {
+    if (function_exists('hireai_invite_user_code') && function_exists('hireai_invite_public_url')) {
+        $invite_user_code  = hireai_invite_user_code(get_current_user_id());
+        $invite_public_url = $invite_user_code !== '' ? hireai_invite_public_url($invite_user_code, $language) : '';
+    }
+    $invite_account_url = function_exists('hireai_invite_endpoint_url')
+        ? hireai_invite_endpoint_url()
+        : (function_exists('hireai_account_page_url') ? hireai_account_page_url($language) : home_url('/'));
+} else {
+    $invite_signup_url = function_exists('hireai_invite_signup_url')
+        ? hireai_invite_signup_url('', $language)
+        : (function_exists('hireai_account_page_url') ? hireai_account_page_url($language) : home_url('/'));
+}
+
+$invite_has_link = $is_logged_in && $invite_public_url !== '';
 
 // QR codes (admin upload) — fallback empty box if not set.
 // zh: 企业微信 + 咨询顾问个人微信; en: WhatsApp only.
@@ -221,12 +247,20 @@ html body .hireai-c-form__actions .hireai-c-form__submit:hover,html body .hireai
 .hireai-c-invite__kicker{display:inline-block;margin-bottom:14px;color:var(--hp-secondary,#775a19);font-family:var(--hp-font-body);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;}
 .hireai-c-invite__title{margin:0 0 14px;font-family:var(--hp-font-serif);font-size:clamp(30px,4vw,52px);line-height:1.15;font-weight:700;color:var(--hp-on-surface,#1a1c1c);}
 .hireai-c-invite__subtitle{max-width:640px;margin:0 auto 40px;font-family:var(--hp-font-body);font-size:16px;line-height:1.7;color:var(--hp-on-surface-var);}
-.hireai-c-invite__row{display:flex;flex-direction:column;justify-content:center;gap:14px;max-width:720px;margin:0 auto 38px;}
-.hireai-c-invite__code{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:58px;padding:16px 22px;border:1px solid rgba(119,90,25,.35);border-radius:10px;background:#fff;overflow:hidden;}
-.hireai-c-invite__code code{font-family:var(--hp-font-mono,monospace);font-size:15px;word-break:break-all;}
-.hireai-c-invite__copy{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:16px 32px;border:1px solid rgba(119,90,25,.4);border-radius:10px;background:transparent;color:var(--hp-on-surface,#1a1c1c);font-family:var(--hp-font-body);font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .3s ease;}
+.hireai-c-invite__row{display:flex;flex-direction:column;justify-content:center;gap:14px;max-width:720px;margin:0 auto 38px;min-width:0;}
+.hireai-c-invite__code{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-width:0;max-width:100%;min-height:58px;padding:16px 22px;border:1px solid rgba(119,90,25,.35);border-radius:10px;background:#fff;overflow:hidden;}
+.hireai-c-invite__code code{display:block;max-width:100%;font-family:var(--hp-font-mono,monospace);font-size:15px;line-height:1.5;word-break:break-all;overflow-wrap:anywhere;white-space:normal;}
+.hireai-c-invite__code--hint{border-style:dashed;background:rgba(244,243,243,.7);}
+.hireai-c-invite__code--hint span{font-family:var(--hp-font-body);font-size:14px;line-height:1.6;color:var(--hp-on-surface-var);}
+.hireai-c-invite__copy,.hireai-c-invite__cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;max-width:100%;padding:16px 32px;border-radius:10px;font-family:var(--hp-font-body);font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;white-space:nowrap;cursor:pointer;transition:all .3s ease;}
+.hireai-c-invite__copy{border:1px solid rgba(119,90,25,.4);background:transparent;color:var(--hp-on-surface,#1a1c1c);}
 .hireai-c-invite__copy:hover{border-color:var(--hp-secondary,#775a19);color:var(--hp-secondary,#775a19);background:rgba(119,90,25,.05);}
-.hireai-c-invite__reward-label{max-width:640px;margin:-18px auto 38px;font-family:var(--hp-font-body);font-size:14px;line-height:1.6;color:var(--hp-on-surface-var);}
+.hireai-c-invite__cta--primary{border:1px solid #e9c176;background:linear-gradient(135deg,#775a19 0%,#8d6a1d 100%);color:#fff;}
+.hireai-c-invite__cta--primary:hover,.hireai-c-invite__cta--primary:focus-visible{background:linear-gradient(135deg,#8d6a1d 0%,#775a19 100%);color:#fff;box-shadow:0 0 20px rgba(233,193,118,.45);}
+.hireai-c-invite__cta--ghost{border:1px solid rgba(119,90,25,.4);background:transparent;color:var(--hp-on-surface,#1a1c1c);}
+.hireai-c-invite__cta--ghost:hover,.hireai-c-invite__cta--ghost:focus-visible{border-color:var(--hp-secondary,#775a19);color:var(--hp-secondary,#775a19);background:rgba(119,90,25,.05);}
+.hireai-c-invite__reward-label{max-width:640px;margin:-18px auto 10px;font-family:var(--hp-font-body);font-size:14px;line-height:1.6;color:var(--hp-on-surface-var);}
+.hireai-c-invite__settlement{max-width:640px;margin:0 auto 38px;font-family:var(--hp-font-body);font-size:12px;line-height:1.6;color:var(--hp-on-surface-var);opacity:.8;}
 .hireai-c-invite__steps{max-width:720px;margin:0 auto;padding:0;list-style:none;text-align:left;display:flex;flex-direction:column;gap:22px;}
 .hireai-c-invite__step{display:flex;gap:22px;align-items:flex-start;}
 .hireai-c-invite__step-no{min-width:56px;font-family:var(--hp-font-serif);font-size:32px;line-height:1;color:var(--hp-secondary,#775a19);opacity:.55;}
@@ -411,13 +445,29 @@ html body .hireai-c-form__actions .hireai-c-form__submit:hover,html body .hireai
     </header>
 
     <div class="hireai-c-invite__row">
-      <div class="hireai-c-invite__code">
-        <code id="hireai-invite-code"><?php echo esc_html($invite_code); ?></code>
-      </div>
-      <button class="hireai-c-invite__copy" type="button" data-copy-target="hireai-invite-code" data-copied="<?php echo esc_attr($is_en ? 'Copied' : '已复制'); ?>">
-        <?php echo function_exists('hireai_svg') ? hireai_svg('content-copy', 14) : ''; ?>
-        <span><?php echo esc_html($invite_copy_text); ?></span>
-      </button>
+      <?php if ($invite_has_link) : ?>
+        <div class="hireai-c-invite__code">
+          <code id="hireai-invite-code"><?php echo esc_html($invite_public_url); ?></code>
+        </div>
+        <button class="hireai-c-invite__copy" type="button" data-copy-value="<?php echo esc_attr($invite_public_url); ?>" data-copied="<?php echo esc_attr($is_en ? 'Copied' : '已复制'); ?>">
+          <?php echo function_exists('hireai_svg') ? hireai_svg('content-copy', 14) : ''; ?>
+          <span><?php echo esc_html($invite_copy_text); ?></span>
+        </button>
+        <?php if ($invite_account_url !== '') : ?>
+          <a class="hireai-c-invite__cta hireai-c-invite__cta--ghost" href="<?php echo esc_url($invite_account_url); ?>"><?php echo esc_html($is_en ? 'View My Invites' : '查看我的邀请'); ?></a>
+        <?php endif; ?>
+      <?php else : ?>
+        <div class="hireai-c-invite__code hireai-c-invite__code--hint">
+          <span><?php echo esc_html($is_logged_in
+            ? ($is_en ? 'Open My Invites to view your exclusive invite code.' : '请前往「我的邀请」查看您的专属邀请码。')
+            : ($is_en ? 'Sign up to get your exclusive invite code' : '注册后即可获取您的专属邀请码')); ?></span>
+        </div>
+        <?php if ($is_logged_in && $invite_account_url !== '') : ?>
+          <a class="hireai-c-invite__cta hireai-c-invite__cta--primary" href="<?php echo esc_url($invite_account_url); ?>"><?php echo esc_html($is_en ? 'View My Invites' : '查看我的邀请'); ?></a>
+        <?php elseif (!$is_logged_in) : ?>
+          <a class="hireai-c-invite__cta hireai-c-invite__cta--primary" href="<?php echo esc_url($invite_signup_url); ?>"><?php echo esc_html($is_en ? 'Sign Up / Log In' : '注册 / 登录'); ?></a>
+        <?php endif; ?>
+      <?php endif; ?>
     </div>
 
     <p class="hireai-c-invite__reward-label">
@@ -428,6 +478,10 @@ html body .hireai-c-form__actions .hireai-c-form__submit:hover,html body .hireai
       echo wp_kses($reward_label_html, ['span' => ['class' => []]]);
       ?>
     </p>
+
+    <?php if ($invite_settlement_note !== '') : ?>
+      <p class="hireai-c-invite__settlement"><?php echo esc_html($invite_settlement_note); ?></p>
+    <?php endif; ?>
 
     <ol class="hireai-c-invite__steps" aria-label="<?php echo esc_attr($invite_steps_label); ?>">
       <?php foreach ($invite_steps as $step) :
@@ -458,9 +512,12 @@ html body .hireai-c-form__actions .hireai-c-form__submit:hover,html body .hireai
   var button = document.querySelector('.hireai-c-invite__copy');
   if (!button) return;
   button.addEventListener('click', function () {
-    var target = document.getElementById(button.getAttribute('data-copy-target'));
-    if (!target) return;
-    var text = target.textContent || '';
+    var text = button.getAttribute('data-copy-value') || '';
+    if (!text) {
+      var target = document.getElementById(button.getAttribute('data-copy-target') || '');
+      text = target ? (target.textContent || '').trim() : '';
+    }
+    if (!text) return;
     function done() {
       var label = button.querySelector('span');
       if (!label) return;

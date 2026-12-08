@@ -2521,10 +2521,27 @@ function hireai_contact_page_id() {
     return $id;
 }
 
+function hireai_contact_invite_has_legacy_copy($value) {
+    if (!is_string($value) || trim($value) === '') {
+        return false;
+    }
+    if (preg_match('/VIP\s*0{2,}\d+/i', $value)) {
+        return true;
+    }
+    if (preg_match('/[\x{00A5}\x{FFE5}]\s*500/u', $value)) {
+        return true;
+    }
+    if (preg_match('/500\s*(?:元|块)?\s*(?:定制额度|定制奖励|bespoke credit|credit)/iu', $value)) {
+        return true;
+    }
+    return false;
+}
+
 function hireai_contact_invite_field($field_name, $language, $default, $contact_page_id = 0) {
     $value = hireai_field_lang($field_name, $language, '', (int) $contact_page_id);
     if (is_string($value) && trim($value) !== '') {
-        return trim($value);
+        $value = trim($value);
+        return hireai_contact_invite_has_legacy_copy($value) ? $default : $value;
     }
 
     $source_page_id = function_exists('hireai_polylang_page_for_language')
@@ -2533,7 +2550,8 @@ function hireai_contact_invite_field($field_name, $language, $default, $contact_
     if ($source_page_id > 0) {
         $legacy_value = hireai_field_lang($field_name, $language, '', $source_page_id);
         if (is_string($legacy_value) && trim($legacy_value) !== '') {
-            return trim($legacy_value);
+            $legacy_value = trim($legacy_value);
+            return hireai_contact_invite_has_legacy_copy($legacy_value) ? $default : $legacy_value;
         }
     }
     return $default;
@@ -2543,18 +2561,18 @@ function hireai_contact_invite_steps($language, $contact_page_id = 0) {
     $fallback = [
         [
             'step_no' => '01',
-            'step_zh' => '分享您的专属推荐链接。',
-            'step_en' => 'Share your exclusive referral link.',
+            'step_zh' => '分享您的专属邀请链接',
+            'step_en' => 'Share your exclusive invite link',
         ],
         [
             'step_no' => '02',
-            'step_zh' => '好友加入并完成首笔订阅。',
-            'step_en' => 'Your friend signs up and completes their first subscription.',
+            'step_zh' => '好友通过链接注册并完成首单（立减 5%）',
+            'step_en' => 'Your friend signs up via the link and completes their first order (5% off)',
         ],
         [
             'step_no' => '03',
-            'step_zh' => '双方均可获得 ￥500 定制额度奖励。',
-            'step_en' => 'Both you and your invitee earn a ¥500 bespoke credit.',
+            'step_zh' => '交付完成 + 7 个工作日后，您获得 5% 站内奖励金',
+            'step_en' => '7 business days after delivery is completed, you receive 5% in-site reward credit',
         ],
     ];
 
@@ -2564,6 +2582,15 @@ function hireai_contact_invite_steps($language, $contact_page_id = 0) {
         }
         $rows = get_field('solutions_invite_steps', $source_page_id);
         if (is_array($rows) && !empty($rows)) {
+            foreach ($rows as $row) {
+                if (!is_array($row)) {
+                    return $fallback;
+                }
+                if (hireai_contact_invite_has_legacy_copy((string) ($row['step_zh'] ?? ''))
+                    || hireai_contact_invite_has_legacy_copy((string) ($row['step_en'] ?? ''))) {
+                    return $fallback;
+                }
+            }
             return $rows;
         }
     }
@@ -5368,10 +5395,11 @@ add_action('acf/init', function () {
         ['name' => 'invite_kicker', 'label' => '邀约礼遇 · 眉题', 'type' => 'text', 'zh' => '邀约礼遇', 'en' => 'INVITE & EARN'],
         ['name' => 'invite_title', 'label' => '邀约礼遇 · 标题', 'type' => 'textarea', 'zh' => '邀约礼遇 / Invite & Earn', 'en' => 'Invite & Earn', 'extra' => ['rows' => 1]],
         ['name' => 'invite_subtitle', 'label' => '邀约礼遇 · 副标题', 'type' => 'textarea', 'zh' => '分享您的专属邀请码，与友共赏 AI 数字人卓越体验。', 'en' => 'Share your exclusive invite code with peers to enjoy the Aurelian AI experience together.', 'extra' => ['rows' => 2]],
-        ['name' => 'invite_code', 'label' => '邀约礼遇 · 推荐码', 'type' => 'text', 'zh' => 'hireaipeople.com/invite/VIP001', 'en' => 'hireaipeople.com/invite/VIP001'],
+        ['name' => 'invite_code', 'label' => '邀约礼遇 · 推荐码（已停用，前端使用登录用户真实邀请码）', 'type' => 'text', 'zh' => '', 'en' => ''],
         ['name' => 'invite_copy_text', 'label' => '邀约礼遇 · 复制按钮文字', 'type' => 'text', 'zh' => '复制链接', 'en' => 'Copy Link'],
-        ['name' => 'invite_reward_amount', 'label' => '邀约礼遇 · 奖励金额', 'type' => 'text', 'zh' => '￥500', 'en' => '¥500'],
-        ['name' => 'invite_reward_label', 'label' => '邀约礼遇 · 奖励描述', 'type' => 'textarea', 'zh' => '双方均可获得 ￥500 定制额度奖励，用于您的下一次 AI 服务升级。', 'en' => 'Both you and your invitee earn a ¥500 bespoke credit toward your next AI service upgrade.', 'extra' => ['rows' => 2]],
+        ['name' => 'invite_reward_amount', 'label' => '邀约礼遇 · 高亮奖励值', 'type' => 'text', 'zh' => '5%', 'en' => '5%'],
+        ['name' => 'invite_reward_label', 'label' => '邀约礼遇 · 奖励描述', 'type' => 'textarea', 'zh' => '好友首单立减 5%；好友完成首单后，您可获得实付金额 5% 的站内奖励金。', 'en' => 'Your friend gets 5% off their first order; once their first order is completed, you earn 5% of the amount paid as in-site reward credit.', 'extra' => ['rows' => 2]],
+        ['name' => 'invite_settlement_note', 'label' => '邀约礼遇 · 结算规则', 'type' => 'textarea', 'zh' => '奖励金于项目交付完成且收款后 7 个工作日结算（遇法定节假日顺延）；结算前退款则不计入。', 'en' => 'Rewards settle within 7 business days after project delivery is completed and payment is received (postponed on statutory holidays); refunds before settlement are not counted.', 'extra' => ['rows' => 2]],
         ['name' => 'invite_steps_label', 'label' => '邀约礼遇 · 步骤区块标签', 'type' => 'text', 'zh' => '如何运作', 'en' => 'How It Works'],
     ], [
         [['param' => 'page_template', 'operator' => '==', 'value' => 'page-contact.php']],
