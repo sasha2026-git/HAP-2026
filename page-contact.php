@@ -77,9 +77,6 @@ $concierge_head = hireai_field('concierge_heading', 'Direct Concierge');
 $concierge_desc = hireai_field('concierge_desc', $is_en
     ? 'For immediate assistance or bespoke inquiries.'
     : '如有即时需求或定制咨询，请直接联系专属管家。');
-$social_xhs_url = hireai_field('social_xhs_url', '');
-$social_ins_url = hireai_field('social_ins_url', '');
-$social_fb_url  = hireai_field('social_fb_url', '');
 $invite_kicker        = hireai_contact_invite_field('invite_kicker', $language, $is_en ? 'INVITE & EARN' : '邀约礼遇', $page_id);
 $invite_title         = hireai_contact_invite_field('invite_title', $language, $is_en ? 'Invite & Earn' : '邀约礼遇 / Invite & Earn', $page_id);
 $invite_subtitle      = hireai_contact_invite_field('invite_subtitle', $language, $is_en ? 'Share your exclusive invite code with peers to enjoy the Aurelian AI experience together.' : '分享您的专属邀请码，与友共赏 AI 数字人卓越体验。', $page_id);
@@ -90,8 +87,27 @@ $invite_reward_label  = hireai_contact_invite_field('invite_reward_label', $lang
 $invite_steps_label   = hireai_contact_invite_field('invite_steps_label', $language, $is_en ? 'How It Works' : '如何运作', $page_id);
 $invite_steps         = hireai_contact_invite_steps($language, $page_id);
 
-// WeChat QR (admin upload) — fallback empty box if not set.
-$qr_image = hireai_image('wechat_qr', '');
+// QR codes (admin upload) — fallback empty box if not set.
+// zh: 企业微信 + 咨询顾问个人微信; en: WhatsApp only.
+$qr_items = [];
+if ($is_en) {
+    $qr_items[] = [
+        'image' => hireai_image('whatsapp_qr', ''),
+        'label' => 'WHATSAPP',
+        'alt'   => 'WhatsApp QR code',
+    ];
+} else {
+    $qr_items[] = [
+        'image' => hireai_image('wechat_qr', ''),
+        'label' => 'WECHAT (企业微信)',
+        'alt'   => '企业微信二维码',
+    ];
+    $qr_items[] = [
+        'image' => hireai_image('wechat_personal_qr', ''),
+        'label' => 'WECHAT (咨询顾问个人微信)',
+        'alt'   => '咨询顾问个人微信二维码',
+    ];
+}
 
 /* --------------------------------------------------------------------
  * 4. FORM LABELS & MESSAGES
@@ -194,18 +210,12 @@ html body .hireai-c-form__actions .hireai-c-form__submit:hover,html body .hireai
 
 /* QR row */
 .hireai-c-qr-row{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:0 0 40px;}
+.hireai-c-qr-row--single{grid-template-columns:128px;justify-content:center;}
 .hireai-c-qr-item{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;}
 .hireai-c-qr-box{width:128px;height:128px;background:var(--hp-surface-low,#f4f3f3);border:1px solid rgba(196,199,199,.4);border-radius:var(--hp-radius-md,.75rem);display:flex;align-items:center;justify-content:center;padding:8px;overflow:hidden;}
 .hireai-c-qr-box img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;opacity:.85;}
 .hireai-c-qr-placeholder{font-family:var(--hp-font-body);font-size:11px;color:var(--hp-on-surface-var);opacity:.55;letter-spacing:.1em;}
 .hireai-c-qr-label{font-family:var(--hp-font-body);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--hp-on-surface-var);}
-
-/* Social */
-.hireai-c-connect{padding-top:32px;border-top:1px solid rgba(196,199,199,.45);}
-.hireai-c-connect h4{margin:0 0 18px;font-family:var(--hp-font-body);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--hp-on-surface-var);}
-.hireai-c-social{display:flex;gap:14px;}
-.hireai-c-social a{width:44px;height:44px;border-radius:50%;border:1px solid rgba(119,90,25,.3);display:flex;align-items:center;justify-content:center;font-family:var(--hp-font-body);font-size:12px;font-weight:600;color:var(--hp-secondary,#775a19);text-decoration:none;transition:all .3s;}
-.hireai-c-social a:hover{background:var(--hp-secondary,#775a19);color:var(--hp-on-primary,#fff);box-shadow:0 0 18px rgba(119,90,25,.4);}
 
 .hireai-c-invite{margin:0 clamp(20px,5vw,80px) clamp(72px,9vw,120px);padding:clamp(56px,7vw,88px) clamp(24px,5vw,64px);border:1px solid rgba(119,90,25,.18);border-radius:var(--hp-radius-lg,1rem);background:rgba(250,249,249,.72);text-align:center;}
 .hireai-c-invite__kicker{display:inline-block;margin-bottom:14px;color:var(--hp-secondary,#775a19);font-family:var(--hp-font-body);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;}
@@ -367,36 +377,22 @@ html body .hireai-c-form__actions .hireai-c-form__submit:hover,html body .hireai
           <?php echo esc_html($contact_email); ?>
         </a>
 
-        <div class="hireai-c-qr-row">
+        <div class="hireai-c-qr-row<?php echo count($qr_items) === 1 ? ' hireai-c-qr-row--single' : ''; ?>">
+          <?php foreach ($qr_items as $qr_item) : ?>
           <div class="hireai-c-qr-item">
             <div class="hireai-c-qr-box">
-              <?php if ($qr_image !== '') : ?>
-                <img src="<?php echo esc_url($qr_image); ?>"
-                     alt="<?php echo esc_attr($is_en ? 'WeChat QR code' : '微信二维码'); ?>"
+              <?php if ($qr_item['image'] !== '') : ?>
+                <img src="<?php echo esc_url($qr_item['image']); ?>"
+                     alt="<?php echo esc_attr($qr_item['alt']); ?>"
                      loading="lazy"
                      decoding="async">
               <?php else : ?>
                 <span class="hireai-c-qr-placeholder">[QR]</span>
               <?php endif; ?>
             </div>
-            <span class="hireai-c-qr-label">WECHAT (微信)</span>
+            <span class="hireai-c-qr-label"><?php echo esc_html($qr_item['label']); ?></span>
           </div>
-
-          <div class="hireai-c-qr-item">
-            <div class="hireai-c-qr-box">
-              <span class="hireai-c-qr-placeholder">[QR]</span>
-            </div>
-            <span class="hireai-c-qr-label">WHATSAPP</span>
-          </div>
-        </div>
-
-        <div class="hireai-c-connect">
-          <h4>Connect</h4>
-          <div class="hireai-c-social">
-            <a href="<?php echo esc_url($social_xhs_url !== '' ? $social_xhs_url : '#'); ?>" title="Xiaohongshu" aria-label="Xiaohongshu"<?php echo ($social_xhs_url !== '' ? ' target="_blank" rel="noopener noreferrer"' : ''); ?>>小红书</a>
-            <a href="<?php echo esc_url($social_ins_url !== '' ? $social_ins_url : '#'); ?>" title="Instagram" aria-label="Instagram"<?php echo ($social_ins_url !== '' ? ' target="_blank" rel="noopener noreferrer"' : ''); ?>>Ins</a>
-            <a href="<?php echo esc_url($social_fb_url !== '' ? $social_fb_url : '#'); ?>" title="Facebook" aria-label="Facebook"<?php echo ($social_fb_url !== '' ? ' target="_blank" rel="noopener noreferrer"' : ''); ?>>FB</a>
-          </div>
+          <?php endforeach; ?>
         </div>
 
       </aside>
