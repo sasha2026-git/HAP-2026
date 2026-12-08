@@ -40,6 +40,9 @@ foreach ($social_urls as $icon => $url) {
     }
 }
 
+/* 隐私政策优先解析已发布的 /privacy/ 页面，避免落到已失效的历史页面 */
+$privacy_policy_url = function_exists('hireai_privacy_policy_url') ? hireai_privacy_policy_url() : '';
+
 /* 页脚法务链接的 label + url（hireai_field_lang 中英文 fallback） */
 $fallback_links = [
     'privacy-policy' => [
@@ -47,10 +50,12 @@ $fallback_links = [
             ? hireai_field_lang('footer_privacy_label', $is_en ? 'en' : 'zh',
                 $is_en ? 'Privacy Policy' : '隐私政策', 'option')
             : ($is_en ? 'Privacy Policy' : '隐私政策'),
-        'url'   => function_exists('hireai_field_lang')
-            ? hireai_field_lang('footer_privacy_url', $is_en ? 'en' : 'zh',
-                $is_en ? '/privacy-policy/' : '/privacy-policy/', 'option')
-            : '/privacy-policy/',
+        'url'   => $privacy_policy_url !== ''
+            ? $privacy_policy_url
+            : (function_exists('hireai_field_lang')
+                ? hireai_field_lang('footer_privacy_url', $is_en ? 'en' : 'zh',
+                    $is_en ? '/privacy-policy/' : '/privacy-policy/', 'option')
+                : '/privacy-policy/'),
     ],
     'terms' => [
         'label' => function_exists('hireai_field_lang')

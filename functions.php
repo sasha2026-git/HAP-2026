@@ -11744,6 +11744,36 @@ function hireai_copyright_license_url() {
 }
 
 /**
+ * 解析隐私政策页 URL。
+ * 优先使用 /privacy/（page 3241），回退到旧的 /privacy-policy/ 页面。
+ * 只返回已发布页面的 permalink；页面不存在或未发布时返回空字符串，
+ * 由页脚继续走原有 footer_privacy_url 回退逻辑。
+ */
+function hireai_privacy_policy_url() {
+    $current_lang = function_exists('hireai_current_lang') ? hireai_current_lang() : '';
+
+    foreach (['privacy', 'privacy-policy'] as $slug) {
+        $page = get_page_by_path($slug);
+        if ($page instanceof WP_Post && $page->post_status === 'publish') {
+            /* 多语言下跳过明确属于另一种语言的页面，英文站不回落到中文页。 */
+            $page_lang = function_exists('hireai_polylang_post_language')
+                ? hireai_polylang_post_language((int) $page->ID)
+                : '';
+            if ($page_lang !== '' && $current_lang !== '' && $page_lang !== $current_lang) {
+                continue;
+            }
+
+            $url = get_permalink($page);
+            if ($url) {
+                return hireai_localized_url($url);
+            }
+        }
+    }
+
+    return '';
+}
+
+/**
  * 中文站单页 <head> 输出 <link rel="license">。
  */
 function hireai_output_license_link() {
@@ -12398,3 +12428,265 @@ if (!function_exists('hireai_admin_scene_filter_query')) {
     }
 }
 add_action('parse_query', 'hireai_admin_scene_filter_query');
+
+/* === v3.14.6 FAQ home dedupe begin === */
+/* =========================================================================
+ * v3.14.6 — 一次性清理 home 组 FAQ 重复文章（只 trash，不永久删除）
+ *
+ * v3.14.2 的首页 FAQ 种子在多个 PHP-FPM worker 并发时重复插入文章。
+ * 数据层已在 v3.14.3 回退，但数据库中的历史重复行仍在。
+ *
+ * 作用范围严格限定在 faq_group 属于 home 组的已发布文章：
+ *   1) 与组外任一已发布 FAQ 文章「标题 + 正文」相同 → 组外真条目的副本，删除
+ *   2) 与同组另一篇 home 文章「标题 + 正文」相同 → 保留 ID 最小的一篇，其余删除
+ *
+ * 删除方式统一为 wp_trash_post()，可从后台回收站恢复。成功后写入 option
+ * hireai_faq_home_dedupe_v3146，失败则写 1 小时 transient 冷却后重试。
+ * ========================================================================= */
+
+if (!function_exists('hireai_faq_home_dedupe_normalize_post')) {
+    /**
+     * Build a comparison key from a post title + body.
+     *
+     * HTML tags, entities and all whitespace are removed first so formatting
+     * differences between seeded copies do not hide a duplicate.
+     *
+     * @param WP_Post $post Post object.
+     * @return string
+     */
+    function hireai_faq_home_dedupe_normalize_post($post) {
+        $title   = isset($post->post_title) ? (string) $post->post_title : '';
+        $content = isset($post->post_content) ? (string) $post->post_content : '';
+
+        $title   = wp_strip_all_tags($title);
+        $content = wp_strip_all_tags($content);
+        $title   = html_entity_decode($title, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $content = html_entity_decode($content, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $title   = preg_replace('/[\s\x{00A0}\x{3000}]+/u', '', $title);
+        $content = preg_replace('/[\s\x{00A0}\x{3000}]+/u', '', $content);
+
+        return md5((string) $title . '|' . (string) $content);
+    }
+}
+
+if (!function_exists('hireai_faq_home_dedupe_get_terms')) {
+    /**
+     * Return every faq_group term without Polylang language filtering.
+     *
+     * @return WP_Term[]|WP_Error
+     */
+    function hireai_faq_home_dedupe_get_terms() {
+        if (!taxonomy_exists('faq_group')) {
+            return new WP_Error('hireai_faq_home_dedupe_no_taxonomy', 'faq_group taxonomy is not registered.');
+        }
+
+        $terms = get_terms([
+            'taxonomy'   => 'faq_group',
+            'hide_empty' => false,
+            'lang'       => '',
+        ]);
+
+        return is_wp_error($terms) ? $terms : (array) $terms;
+    }
+}
+
+if (!function_exists('hireai_faq_home_dedupe_is_home_term')) {
+    /**
+     * Whether a term is the homepage-only FAQ group.
+     *
+     * @param WP_Term $term Term object.
+     * @return bool
+     */
+    function hireai_faq_home_dedupe_is_home_term($term) {
+        if (!is_object($term) || empty($term->term_id)) {
+            return false;
+        }
+
+        $group_key  = strtolower(trim((string) get_term_meta((int) $term->term_id, 'faq_group_key', true)));
+        $group_slug = strtolower(trim((string) ($term->slug ?? '')));
+
+        return ('home' === $group_key || in_array($group_slug, ['home', 'home-zh', 'home-en'], true));
+    }
+}
+
+if (!function_exists('hireai_faq_home_dedupe_query_posts')) {
+    /**
+     * Fetch every published post attached to the given faq_group terms.
+     *
+     * `lang => ''` keeps Polylang from restricting the query to the current
+     * admin language, so zh and en home groups are handled together.
+     *
+     * @param int[] $term_ids faq_group term IDs.
+     * @return WP_Post[]|WP_Error
+     */
+    function hireai_faq_home_dedupe_query_posts($term_ids) {
+        $term_ids = array_values(array_filter(array_map('intval', (array) $term_ids)));
+        if (empty($term_ids)) {
+            return [];
+        }
+
+        $posts = get_posts([
+            'post_type'           => 'post',
+            'post_status'         => 'publish',
+            'posts_per_page'      => -1,
+            'orderby'             => 'ID',
+            'order'               => 'ASC',
+            'lang'                => '',
+            'ignore_sticky_posts' => true,
+            'no_found_rows'       => true,
+            'tax_query'           => [[
+                'taxonomy'         => 'faq_group',
+                'field'            => 'term_id',
+                'terms'            => $term_ids,
+                'operator'         => 'IN',
+                'include_children' => false,
+            ]],
+        ]);
+
+        if (!is_array($posts)) {
+            return new WP_Error('hireai_faq_home_dedupe_query_failed', 'FAQ posts query failed.');
+        }
+
+        return $posts;
+    }
+}
+
+if (!function_exists('hireai_faq_home_dedupe_defer')) {
+    /**
+     * Record a failed attempt and retry after the cooldown.
+     *
+     * @param string $reason Diagnostic message.
+     * @return void
+     */
+    function hireai_faq_home_dedupe_defer($reason) {
+        set_transient('hireai_faq_home_dedupe_cooldown_v3146', 1, HOUR_IN_SECONDS);
+        error_log('[hireai faq home dedupe] deferred: ' . (string) $reason);
+    }
+}
+
+if (!function_exists('hireai_faq_home_dedupe_run')) {
+    /**
+     * One-time, idempotent cleanup of duplicate homepage FAQ posts.
+     *
+     * @return void
+     */
+    function hireai_faq_home_dedupe_run() {
+        if (false !== get_option('hireai_faq_home_dedupe_v3146', false)) {
+            return;
+        }
+        if (get_transient('hireai_faq_home_dedupe_cooldown_v3146')) {
+            return;
+        }
+
+        $terms = hireai_faq_home_dedupe_get_terms();
+        if (is_wp_error($terms)) {
+            hireai_faq_home_dedupe_defer($terms->get_error_message());
+            return;
+        }
+
+        $home_term_ids    = [];
+        $outside_term_ids = [];
+        foreach ($terms as $term) {
+            $term_id = (int) ($term->term_id ?? 0);
+            if ($term_id <= 0) {
+                continue;
+            }
+            if (hireai_faq_home_dedupe_is_home_term($term)) {
+                $home_term_ids[] = $term_id;
+            } else {
+                $outside_term_ids[] = $term_id;
+            }
+        }
+
+        /* No home group at all: nothing to clean up, keep the term data intact. */
+        if (empty($home_term_ids)) {
+            update_option('hireai_faq_home_dedupe_v3146', time(), false);
+            error_log('[hireai faq home dedupe] complete: no home faq_group terms, nothing to do');
+            return;
+        }
+
+        $home_posts = hireai_faq_home_dedupe_query_posts($home_term_ids);
+        if (is_wp_error($home_posts)) {
+            hireai_faq_home_dedupe_defer($home_posts->get_error_message());
+            return;
+        }
+
+        $outside_posts = [];
+        if (!empty($outside_term_ids)) {
+            $outside_posts = hireai_faq_home_dedupe_query_posts($outside_term_ids);
+            if (is_wp_error($outside_posts)) {
+                hireai_faq_home_dedupe_defer($outside_posts->get_error_message());
+                return;
+            }
+        }
+
+        $outside_keys = [];
+        foreach ($outside_posts as $outside_post) {
+            $outside_keys[hireai_faq_home_dedupe_normalize_post($outside_post)] = true;
+        }
+
+        usort($home_posts, static function ($left, $right) {
+            return ((int) $left->ID) <=> ((int) $right->ID);
+        });
+
+        $kept_home_keys = [];
+        $trashed        = 0;
+        $failed         = false;
+
+        foreach ($home_posts as $home_post) {
+            $post_id = (int) $home_post->ID;
+
+            /* Never touch a post that also belongs to a normal FAQ group. */
+            $post_terms = wp_get_object_terms($post_id, 'faq_group', ['fields' => 'ids']);
+            if (is_wp_error($post_terms)) {
+                $failed = true;
+                error_log('[hireai faq home dedupe] failed to read terms for post=' . $post_id);
+                continue;
+            }
+
+            $overlap = array_intersect(array_map('intval', (array) $post_terms), $outside_term_ids);
+            if (!empty($overlap)) {
+                continue;
+            }
+
+            $key = hireai_faq_home_dedupe_normalize_post($home_post);
+
+            $duplicate_outside = isset($outside_keys[$key]);
+            $duplicate_home    = isset($kept_home_keys[$key]);
+
+            /* First home copy of a unique entry is kept; the smallest ID wins. */
+            if (!$duplicate_outside && !$duplicate_home) {
+                $kept_home_keys[$key] = $post_id;
+                continue;
+            }
+
+            if (!wp_trash_post($post_id)) {
+                $failed = true;
+                error_log('[hireai faq home dedupe] failed to trash post=' . $post_id);
+                continue;
+            }
+
+            $trashed++;
+            error_log(sprintf(
+                '[hireai faq home dedupe] trashed post=%d title=%s',
+                $post_id,
+                (string) $home_post->post_title
+            ));
+        }
+
+        if ($failed) {
+            hireai_faq_home_dedupe_defer('one or more posts could not be trashed');
+            return;
+        }
+
+        update_option('hireai_faq_home_dedupe_v3146', time(), false);
+        error_log(sprintf(
+            '[hireai faq home dedupe] complete: home_posts=%d trashed=%d',
+            count($home_posts),
+            $trashed
+        ));
+    }
+}
+
+add_action('admin_init', 'hireai_faq_home_dedupe_run', 30);
+/* === v3.14.6 FAQ home dedupe end === */

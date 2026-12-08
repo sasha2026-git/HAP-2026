@@ -16,7 +16,7 @@
 | 仓库 | `git@github.com:sasha2026-git/HAP-2026.git` |
 | 工作分支 | **main**（WordPress 跟踪 main，不是 dev） |
 | 本地工作副本 | `/tmp/codex-projects/hireaipeople-theme`（**仓库根 = 主题根**） |
-| 当前版本 | v3.14.3（工作区，待发布；以 `style.css` 的 `Version:` 为唯一来源；**v3.14.3 = 回退 v3.14.2，代码等同 v3.14.1**；版本号必须高于 3.14.2，否则 WP PUC 不会提示回退更新；不含 v3.14.2 的首页 FAQ 文章数据层） |
+| 当前版本 | v3.14.6（工作区，待发布；以 `style.css` 的 `Version:` 为唯一来源；**v3.14.6 = v3.14.5 + home 组 FAQ 重复文章一次性清理**；**v3.14.3 = 回退 v3.14.2，代码等同 v3.14.1**；版本号必须高于 3.14.2，否则 WP PUC 不会提示回退更新；不含 v3.14.2 的首页 FAQ 文章数据层） |
 | 线上实际生效版本 | **v3.11.40**（2026-12-07 实测：`/zh/faq/` 与 `/en/faq-3/` 均加载 `style.css?ver=3.11.40`）。**每次发版后请回填此字段**（Echo 修改 2026-11-13，Codex 回填 2026-12-06 / 2026-12-07） |
 | 部署环境 | 阿里云香港 ECS + 宝塔面板（IP / SSH / 面板凭据**只找 Sasha**，禁止写进仓库） |
 | 负责人 | Sasha（决策/发布）；Echo（内容/运营）；Codex CLI（代码） |
@@ -221,6 +221,7 @@ sudo systemctl reload php-fpm-84.service
 | 首页 FAQ 只有 5 条 / 后台改 FAQ 文章首页不变 | `lib/faq-home.php` 未 require、home 分组种子未跑，或 posts 查询为空后走了旧 ACF 兜底 | 确认 `functions.php` 在 `faq-data.php` 后 require `faq-home.php`；init 22/26/27 已挂；看 error_log `[hireai faq home seed] complete: created=… skipped=…`；option `hireai_faq_home_posts_v3142` 存在即已跑过 |
 | FAQ 标题出现「1.1 1. 问题」式双重编号 | 后台标题手工写了 1. / 1.1 / 1、前缀，与渲染层预期编号叠加 | 渲染前统一过 `hireai_faq_home_strip_manual_number()`；首页 FAQ 模板本身不输出可见编号，只负责剥离手工前缀 |
 | `/faq/` 落地页首组多出「首页常见问题 / Home FAQ」，并与 why-hireai 重复 | `faq_group=home` 也是普通 `faq_group` term，`hireai_faq_group_terms_for_lang()` 未区分首页专用组 | v3.14.5 起该函数内部直接内联判断并排除 home（term meta `faq_group_key=home` 或 slug `home` / `home-zh` / `home-en`），不依赖 `lib/` helper；只隐藏不删 term/文章。首页 `hireai_faq_home_get_items()` 走 `hireai_faq_group_find_term()`，不受影响 |
+| home 组仍残留 v3.14.2 重复 FAQ 文章 | v3.14.2 首页种子在多个 PHP-FPM worker 并发时重复插入；v3.14.3 只回退代码，没有清库 | v3.14.6 一次性后台清理：`admin_init` 30 + option `hireai_faq_home_dedupe_v3146`；只处理 home 组（meta `faq_group_key=home` 或 slug `home` / `home-zh` / `home-en`）且仅属于 home 组的已发布文章。组外同题同文（rule 1）或组内同题同文（rule 2，保留最小 ID）→ `wp_trash_post()`，绝不永久删除、不碰正常组、不删 term；失败写 1 小时 transient 冷却重试；日志前缀 `[hireai faq home dedupe]` |
 
 ---
 
@@ -316,5 +317,6 @@ Codex 调试产生的临时文件（`*-SUMMARY.md`、`specs-review/`、`*.bak`�
 | 2026-12-09 | **v3.14.2 补充修复：`/faq/` 隐藏首页 FAQ 组（待发布、未打 tag）**：①`hireai_faq_group_terms_for_lang()` 在语言过滤前用 `hireai_faq_group_is_home_term()` 跳过 home term，覆盖 term meta `faq_group_key=home` 与 slug `home` / `home-zh` / `home-en` ②`page-faq.php` 零改动，排除点在最上游，诊断等其他调用方同步受益 ③`hireai_faq_home_get_items()` 仍走 `hireai_faq_group_find_term()`，首页 6 条数据不受影响 ④`php -l functions.php/page-faq.php/front-page.php` 通过、`git diff functions.php \| grep '^-function '` 为空；stub harness 验证 `/faq/` 分组只剩 101/102/103（zh）与 302（en），首页仍返回 6 条 | Codex |
 | 2026-12-09 | **v3.14.3 回退 v3.14.2（待发布、未打 tag）**：①代码整体回到 v3.14.1（a904f72）：`functions.php` / `front-page.php` 由 v3.14.1 还原，删除 `lib/faq-home.php`；`git diff v3.14.1 -- functions.php front-page.php lib/` 为空 ②`style.css` Version 3.14.2→3.14.3；此版本号是「回退包」，代码等同 3.14.1，必须高于 3.14.2 才能让 PUC 提示更新 ③AGENTS.md 保留 v3.14.2 两条变更记录作为历史；v3.14.2 新增的三条首页 FAQ「已知坑」条目同样保留作历史，但对应代码已回退、当前版本不适用 ④10 个 helper 完整，`php -l` 通过 | Codex |
 | 2026-12-09 | **v3.14.5 `/faq/` 去首页组 + 1–9 / 1.1 编号（待发布、未打 tag）**：①`hireai_faq_group_terms_for_lang()` 内联排除 `faq_group_key=home` 或 slug `home` / `home-zh` / `home-en`，侧栏、筛选 chips、内容区同步消失；只隐藏不删数据 ②`page-faq.php` 侧栏与筛选 chips 按 `$faq_category_numbers` 输出 `1.`–`9.`，内容区按主题重置 `$category_item_number` 输出 `1.1` / `1.2` / `2.1`；`$qid` 继续用全局 `$item_number` 保证唯一 ③编号独立 `<span class="hireai-faq-item__num">` + `hireai-faq-cat-num`，不塞进标题文本；`style.css` 3.14.4→3.14.5 ④公网 REST 诊断：`/faq/` 52 条 = 9 个主题 41 条 + home 组 11 条；「聘AI（HireAIPeople）是如何运作的?」有 3 篇独立文章（3130/3128 在 home 组且正文完全相同，3123 在 getting-started），排除 home 后只剩 1 条 ⑤`php -l functions.php/page-faq.php` 通过、`^function` 无删除、`front-page.php` 本次零改动 | Codex |
+| 2026-12-09 | **v3.14.6 home 组 FAQ 重复文章清理（待发布、未打 tag）**：①`functions.php` 末尾新增一次性幂等清理：`admin_init` 30，option `hireai_faq_home_dedupe_v3146` 成功后短路，失败写 1 小时 transient 冷却；只处理 home 组（term meta `faq_group_key=home` 或 slug `home` / `home-zh` / `home-en`）且仅属于 home 组的已发布文章 ②重复判定：组外任一已发布 FAQ 同题同文（rule 1）或同组另一篇同题同文（rule 2，保留最小 ID）；统一 `wp_trash_post()`，逐条 `error_log('[hireai faq home dedupe] trashed post=<ID> title=<title>')` ③混合分组文章（同时挂 home 与正常组）跳过不碰；home 组清空后不删 term ④`lang => ''` 关闭 Polylang 语言过滤，中英 home 组一次处理 ⑤stub：3 篇同题同文 home + 1 篇组外同题异文，只 trash 2 篇重复、保留最小 ID、组外不动；二次执行零删除 ⑥`style.css` 3.14.5→3.14.6 | Codex |
 
 - v3.11.19（2026-11-26）：商品详情页重复 H1 修复（woocommerce_template_single_title 移除优先级 10→5，WC 11.x 实际注册在 5）

@@ -420,6 +420,28 @@ foreach ($faq_categories as $category_index => $category) {
 .hireai-faq-body {
     padding-block: clamp(40px, 6vw, 88px);
 }
+/* v3.14.6: 切换子集合/翻页后回到结果区顶部。
+   sticky header 实际高度见 style.css .hai-header__inner：桌面 64px、
+   ≤1023px 50px、≤479px 56px。这里用 CSS 变量 + 媒体查询给出移动端兜底，
+   JS 滚动前还会按 header.getBoundingClientRect() 实测高度覆盖。 */
+.hireai-faq-panel-wrap {
+    --hireai-faq-header-h: 64px;
+    scroll-margin-top: calc(var(--hireai-faq-header-h) + 32px);
+}
+@media (max-width: 1023px) {
+    .hireai-faq-panel-wrap {
+        --hireai-faq-header-h: 50px;
+    }
+}
+@media (max-width: 479px) {
+    .hireai-faq-panel-wrap {
+        --hireai-faq-header-h: 56px;
+    }
+}
+/* #why-hireai 在 FAQ 页跟随同一套偏移；style.css 的 96px 保留给其他页面。 */
+.hireai-faq-page #why-hireai {
+    scroll-margin-top: calc(var(--hireai-faq-header-h, 64px) + 32px);
+}
 .hireai-faq-grid {
     display: grid;
     grid-template-columns: 1fr;
@@ -1093,6 +1115,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     var filterOptions = Array.prototype.slice.call(document.querySelectorAll('[data-faq-filter-option]'));
     var items = Array.prototype.slice.call(document.querySelectorAll('[data-faq-item]'));
     var introBlocks = Array.prototype.slice.call(document.querySelectorAll('[data-faq-intro]'));
+    var panelWrap = document.querySelector('.hireai-faq-panel-wrap');
     var pagination = document.querySelector('[data-faq-pagination]');
     var pageContainer = document.querySelector('[data-faq-pages]');
     var status = document.querySelector('[data-faq-status]');
@@ -1102,6 +1125,68 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     var activePage = 0;
     var coreReady = !!(categoryButtons.length && items.length && pagination && pageContainer && status && prevButton && nextButton);
 
+    function getHeaderBottom() {
+        var header = document.getElementById('site-header');
+        return header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 0;
+    }
+
+    /* v3.14.6: 仅在已经对齐到吸顶导航偏移时跳过，避免只因为
+       “列表在视口里露了一点”就不滚动，导致移动端首条结果仍在折叠线以下。 */
+    function isResultsTopVisible() {
+        if (!panelWrap) {
+            return true;
+        }
+        var target = getHeaderBottom() + 32;
+        var rect = panelWrap.getBoundingClientRect();
+        return Math.abs(rect.top - target) <= 2;
+    }
+
+    function scrollResultsToTop() {
+        if (!panelWrap || isResultsTopVisible()) {
+            return;
+        }
+        var headerBottom = getHeaderBottom();
+        var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        panelWrap.style.scrollMarginTop = (headerBottom + 32) + 'px';
+        panelWrap.scrollIntoView({
+            behavior: reduceMotion ? 'auto' : 'smooth',
+            block: 'start',
+            inline: 'nearest'
+        });
+    }
+
+    function queueResultsTopScroll() {
+        window.requestAnimationFrame(scrollResultsToTop);
+    }
+
+    function focusElement(element) {
+        if (!element) {
+            return;
+        }
+        try {
+            element.focus({ preventScroll: true });
+        } catch (error) {
+            element.focus();
+        }
+    }
+
+    function focusFilterOption(option) {
+        if (!option) {
+            return;
+        }
+        focusElement(option);
+        if (!filterMenu) {
+            return;
+        }
+        var optionTop = option.offsetTop;
+        var optionBottom = optionTop + option.offsetHeight;
+        if (optionTop < filterMenu.scrollTop) {
+            filterMenu.scrollTop = optionTop;
+        } else if (optionBottom > filterMenu.scrollTop + filterMenu.clientHeight) {
+            filterMenu.scrollTop = optionBottom - filterMenu.clientHeight;
+        }
+    }
+
     function closeFilter(returnFocus) {
         if (!filterTrigger || !filterMenu) {
             return;
@@ -1109,7 +1194,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
         filterMenu.setAttribute('hidden', '');
         filterTrigger.setAttribute('aria-expanded', 'false');
         if (returnFocus) {
-            filterTrigger.focus();
+            focusElement(filterTrigger);
         }
     }
 
@@ -1123,7 +1208,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
             return option.getAttribute('data-faq-category') === activeCategory;
         })[0];
         if (activeOption) {
-            activeOption.focus();
+            focusFilterOption(activeOption);
         }
     }
 
@@ -1224,6 +1309,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
             pageButton.addEventListener('click', function () {
                 activePage = Number(this.getAttribute('data-faq-page'));
                 render();
+                queueResultsTopScroll();
             });
             pageContainer.appendChild(pageButton);
         }
@@ -1240,6 +1326,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     categoryButtons.forEach(function (button) {
         button.addEventListener('click', function () {
             selectCategory(button.getAttribute('data-faq-category') || 'all', false);
+            queueResultsTopScroll();
         });
     });
 
@@ -1265,6 +1352,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
                     return;
                 }
                 selectCategory(option.getAttribute('data-faq-category') || 'all', true);
+                queueResultsTopScroll();
             });
         });
 
@@ -1283,12 +1371,12 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
                 event.preventDefault();
                 var direction = event.key === 'ArrowDown' ? 1 : -1;
                 var nextIndex = currentIndex < 0 ? 0 : (currentIndex + direction + enabledOptions.length) % enabledOptions.length;
-                enabledOptions[nextIndex].focus();
+                focusFilterOption(enabledOptions[nextIndex]);
                 return;
             }
             if (event.key === 'Home' || event.key === 'End') {
                 event.preventDefault();
-                enabledOptions[event.key === 'Home' ? 0 : enabledOptions.length - 1].focus();
+                focusFilterOption(enabledOptions[event.key === 'Home' ? 0 : enabledOptions.length - 1]);
             }
         });
 
@@ -1316,10 +1404,12 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     prevButton.addEventListener('click', function () {
         activePage = Math.max(0, activePage - 1);
         render();
+        queueResultsTopScroll();
     });
     nextButton.addEventListener('click', function () {
         activePage += 1;
         render();
+        queueResultsTopScroll();
     });
 
     render();
