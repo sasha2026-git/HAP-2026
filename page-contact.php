@@ -79,7 +79,7 @@ $concierge_desc = hireai_field('concierge_desc', $is_en
     : '如有即时需求或定制咨询，请直接联系专属管家。');
 $invite_kicker        = hireai_contact_invite_field('invite_kicker', $language, $is_en ? 'INVITE & EARN' : '邀约礼遇', $page_id);
 $invite_title         = hireai_contact_invite_field('invite_title', $language, $is_en ? 'Invite & Earn' : '邀约礼遇 / Invite & Earn', $page_id);
-$invite_subtitle      = hireai_contact_invite_field('invite_subtitle', $language, $is_en ? 'Share your exclusive invite code with peers to enjoy the Aurelian AI experience together.' : '分享您的专属邀请码，与友共赏 AI 数字人卓越体验。', $page_id);
+$invite_subtitle      = hireai_contact_invite_field('invite_subtitle', $language, $is_en ? 'Share your invite link or promo code with friends.' : '把您的专属邀请链接/优惠码分享给朋友。', $page_id);
 $invite_copy_text     = hireai_contact_invite_field('invite_copy_text', $language, $is_en ? 'Copy Link' : '复制链接', $page_id);
 $invite_reward_amount = hireai_contact_invite_field('invite_reward_amount', $language, '5%', $page_id);
 $invite_reward_label  = hireai_contact_invite_field('invite_reward_label', $language, $is_en

@@ -6,7 +6,7 @@
  *  - /invite/<code>/ and /en/invite/<code>/ landing route
  *  - cookie attribution for a later coupon/reward plugin
  *  - deterministic per-user invite code fallback
- *  - My Account endpoint "invites" (My Invites / 我的邀请)
+ *  - My Account endpoint "invites" (My Invites & Rewards / 我的邀请&优惠)
  *
  * This file intentionally does not create coupons, commissions, balances or
  * payouts. Those remain owned by Coupon Affiliates Pro / Simple Store Credit.
@@ -527,14 +527,14 @@ function hireai_invite_register_account_endpoint() {
 add_action('init', 'hireai_invite_register_account_endpoint', 10);
 
 /**
- * Insert "My Invites" after Dashboard in the account navigation.
+ * Insert "My Invites & Rewards" after Dashboard in the account navigation.
  */
 function hireai_invite_account_menu_items($items) {
     if (!is_array($items)) {
         return $items;
     }
 
-    $label = hireai_invite_is_en() ? 'My Invites' : '我的邀请';
+    $label = hireai_invite_is_en() ? 'My Invites & Rewards' : '我的邀请&优惠';
     $sorted = [];
     $inserted = false;
 

@@ -18,7 +18,7 @@ $is_en = function_exists('hireai_lang_suffix') && hireai_lang_suffix() === '_en'
 
 $hireai_account_labels = [
 	'dashboard'       => $is_en ? 'Dashboard' : '仪表盘',
-	'invites'         => $is_en ? 'My Invites' : '我的邀请',
+	'invites'         => $is_en ? 'My Invites & Rewards' : '我的邀请&优惠',
 	'orders'          => $is_en ? 'Orders' : '订单',
 	'downloads'       => $is_en ? 'Downloads' : '下载',
 	'edit-address'    => $is_en ? 'Addresses' : '地址',

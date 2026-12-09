@@ -1297,6 +1297,11 @@ function hireai_localized_url($url, $lang = null) {
 
 class HireAI_Localized_Nav_Walker extends Walker_Nav_Menu {
     public function start_el(&$output, $item, $depth = 0, $args = null, $current_object_id = 0) {
+        if (!empty($item->hireai_skip_localize)) {
+            parent::start_el($output, $item, $depth, $args, $current_object_id);
+            return;
+        }
+
         if (!empty($item->url)
             && $item->type === 'post_type'
             && ($item->object ?? '') === 'page'
@@ -4513,6 +4518,118 @@ function hireai_fallback_footer_nav() {
     echo '</ul>';
 }
 
+/**
+ * Footer "Invite & Earn" link.
+ *
+ * The default URL is built from home_url() + language prefix so the two
+ * physical language sites always land on their own contact page anchor.
+ * ACF may override either language independently; saved values are used as-is
+ * to avoid a second localization pass changing an explicit /zh/ or /en/ path.
+ */
+function hireai_footer_invite_url($lang = null) {
+    $lang = in_array($lang, ['zh', 'en'], true)
+        ? $lang
+        : (function_exists('hireai_current_lang') ? hireai_current_lang() : 'zh');
+
+    if (function_exists('get_field')) {
+        $saved = get_field('footer_invite_url_' . $lang, 'option');
+        if (is_string($saved) && trim($saved) !== '') {
+            return trim($saved);
+        }
+    }
+
+    return home_url('/' . $lang . '/contact/#invite-earn');
+}
+
+function hireai_footer_invite_label($lang = null) {
+    $lang = in_array($lang, ['zh', 'en'], true)
+        ? $lang
+        : (function_exists('hireai_current_lang') ? hireai_current_lang() : 'zh');
+
+    if (function_exists('get_field')) {
+        $saved = get_field('footer_invite_label_' . $lang, 'option');
+        if (is_string($saved) && trim($saved) !== '') {
+            return trim($saved);
+        }
+    }
+
+    return $lang === 'en' ? 'Invite & Earn' : '邀约礼遇';
+}
+
+function hireai_footer_invite_url_key($url) {
+    $url = trim((string) $url);
+    if ($url === '') {
+        return '';
+    }
+
+    $parts = function_exists('wp_parse_url') ? wp_parse_url($url) : parse_url($url);
+    if (!is_array($parts)) {
+        return '';
+    }
+
+    $path = isset($parts['path']) ? (string) $parts['path'] : '/';
+    $path = preg_replace('#^/(zh|en)(?=/|$)#i', '', $path);
+    $path = '/' . trim((string) $path, '/');
+    if ($path === '/') {
+        $path = '';
+    }
+
+    $fragment = isset($parts['fragment']) && $parts['fragment'] !== ''
+        ? '#' . strtolower((string) $parts['fragment'])
+        : '';
+
+    return strtolower($path) . $fragment;
+}
+
+/**
+ * Append the invite link to a custom footer menu, but never duplicate an
+ * existing invite URL. This keeps the default item visible for sites whose
+ * footer menu was customized before v3.14.11.
+ */
+function hireai_footer_menu_add_invite($items, $args = null) {
+    if (!is_array($items) || !is_object($args) || ($args->theme_location ?? '') !== 'footer') {
+        return $items;
+    }
+
+    $url = hireai_footer_invite_url();
+    $key = hireai_footer_invite_url_key($url);
+    if ($key === '') {
+        return $items;
+    }
+
+    foreach ($items as $item) {
+        if (is_object($item) && isset($item->url) && hireai_footer_invite_url_key($item->url) === $key) {
+            return $items;
+        }
+    }
+
+    $items[] = (object) [
+        'ID'                    => 0,
+        'db_id'                 => 0,
+        'menu_item_parent'      => 0,
+        'object_id'             => 0,
+        'object'                => 'custom',
+        'type'                  => 'custom',
+        'type_label'            => 'Custom Link',
+        'title'                 => hireai_footer_invite_label(),
+        'url'                   => $url,
+        'target'                => '',
+        'attr_title'            => '',
+        'description'           => '',
+        'classes'               => ['menu-item', 'menu-item-type-custom', 'menu-item-object-custom'],
+        'xfn'                   => '',
+        'status'                => 'publish',
+        'menu_order'            => 9999,
+        'current'               => false,
+        'current_item_ancestor' => false,
+        'current_item_parent'   => false,
+        'hireai_skip_localize'  => true,
+    ];
+
+    return $items;
+}
+add_filter('wp_nav_menu_objects', 'hireai_footer_menu_add_invite', 30, 2);
+
 /* -------------------------------------------------------------------------
  * 6. Customizer：Logo + 页脚文字（get_theme_mod 兜底）
  * ---------------------------------------------------------------------- */
@@ -5394,7 +5511,7 @@ add_action('acf/init', function () {
         ['name' => 'social_fb_url', 'label' => '社交 · Facebook 链接', 'type' => 'text', 'zh' => '', 'en' => ''],
         ['name' => 'invite_kicker', 'label' => '邀约礼遇 · 眉题', 'type' => 'text', 'zh' => '邀约礼遇', 'en' => 'INVITE & EARN'],
         ['name' => 'invite_title', 'label' => '邀约礼遇 · 标题', 'type' => 'textarea', 'zh' => '邀约礼遇 / Invite & Earn', 'en' => 'Invite & Earn', 'extra' => ['rows' => 1]],
-        ['name' => 'invite_subtitle', 'label' => '邀约礼遇 · 副标题', 'type' => 'textarea', 'zh' => '分享您的专属邀请码，与友共赏 AI 数字人卓越体验。', 'en' => 'Share your exclusive invite code with peers to enjoy the Aurelian AI experience together.', 'extra' => ['rows' => 2]],
+        ['name' => 'invite_subtitle', 'label' => '邀约礼遇 · 副标题', 'type' => 'textarea', 'zh' => '把您的专属邀请链接/优惠码分享给朋友。', 'en' => 'Share your invite link or promo code with friends.', 'extra' => ['rows' => 2]],
         ['name' => 'invite_code', 'label' => '邀约礼遇 · 推荐码（已停用，前端使用登录用户真实邀请码）', 'type' => 'text', 'zh' => '', 'en' => ''],
         ['name' => 'invite_copy_text', 'label' => '邀约礼遇 · 复制按钮文字', 'type' => 'text', 'zh' => '复制链接', 'en' => 'Copy Link'],
         ['name' => 'invite_reward_amount', 'label' => '邀约礼遇 · 高亮奖励值', 'type' => 'text', 'zh' => '5%', 'en' => '5%'],
@@ -5828,6 +5945,8 @@ add_action('acf/init', function () {
         ['name' => 'footer_refund_url', 'label' => '页脚 · 退换政策 链接', 'type' => 'text', 'zh' => '/refund-policy/', 'en' => '/refund-policy/'],
         ['name' => 'footer_legal_label', 'label' => '页脚 · 法律声明 文字', 'type' => 'text', 'zh' => '法律声明', 'en' => 'Legal Notice'],
         ['name' => 'footer_legal_url', 'label' => '页脚 · 法律声明 链接', 'type' => 'text', 'zh' => '/legal/', 'en' => '/legal/'],
+        ['name' => 'footer_invite_label', 'label' => '页脚 · 邀约礼遇 文字', 'type' => 'text', 'zh' => '邀约礼遇', 'en' => 'Invite & Earn'],
+        ['name' => 'footer_invite_url', 'label' => '页脚 · 邀约礼遇 链接', 'type' => 'text', 'zh' => '/zh/contact/#invite-earn', 'en' => '/en/contact/#invite-earn'],
         ['name' => 'footer_license_label', 'label' => '页脚 · 版权与转载 文字', 'type' => 'text', 'zh' => '版权与转载', 'en' => 'Copyright & Reuse'],
         ['name' => 'footer_license_url', 'label' => '页脚 · 版权与转载 链接', 'type' => 'text', 'zh' => '/copyright/', 'en' => '/copyright/'],
         ['name' => 'footer_social_public_aria', 'label' => '页脚 · 社交图标 1 aria', 'type' => 'text', 'zh' => '公开', 'en' => 'Public'],

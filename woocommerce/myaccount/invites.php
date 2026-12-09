@@ -1,6 +1,6 @@
 <?php
 /**
- * My Account — My Invites (Invite & Earn MVP).
+ * My Account — My Invites & Rewards (Invite & Earn MVP).
  *
  * Rendered by hireai_invite_render_account_endpoint() through the
  * `woocommerce_account_invites_endpoint` action.
@@ -30,11 +30,11 @@ $link = ($code !== '' && function_exists('hireai_invite_public_url'))
 <section class="hireai-invite-card" aria-labelledby="hireai-invite-card-title">
     <header class="hireai-invite-card__header">
         <span class="hireai-invite-card__kicker"><?php echo esc_html($t('INVITE & EARN', '邀约礼遇')); ?></span>
-        <h2 id="hireai-invite-card-title"><?php echo esc_html($t('My Invites', '我的邀请')); ?></h2>
+        <h2 id="hireai-invite-card-title"><?php echo esc_html($t('My Invites & Rewards', '我的邀请&优惠')); ?></h2>
         <p class="hireai-invite-card__intro">
             <?php echo esc_html($t(
-                'Share your personal invite code and let friends experience the excellence of AI digital employees.',
-                '分享您的专属邀请码，与友共赏 AI 数字人卓越体验。'
+                'Share your invite link or promo code with friends.',
+                '把您的专属邀请链接/优惠码分享给朋友。'
             )); ?>
         </p>
     </header>
@@ -89,8 +89,8 @@ $link = ($code !== '' && function_exists('hireai_invite_public_url'))
 
     <p class="hireai-invite-card__rules">
         <?php echo esc_html($t(
-            'Friends get 5% off their first order. You earn 5% of the paid product amount as in-site credit, calculated excluding shipping and taxes. Credit is for on-site use only and cannot be withdrawn.',
-            '好友首单享 5% 折扣，您将获得其实付商品金额 5% 的站内奖励金；奖励金按实付商品金额计算，不含运费与税费，仅限站内使用，不可提现。'
+            'Friends enjoy 5% off their first order, and you will receive 5% of the invited customer\'s actual paid product amount as in-site reward credit. Rewards are calculated on the paid product amount, excluding shipping and taxes, are for on-site use only, and cannot be withdrawn.',
+            '好友首单享 5% 折扣，您也将获得受邀用户实际付商品金额 5% 的站内奖励金；奖励金按实付商品金额计算，不含运费与税费，仅限站内使用，不可提现。'
         )); ?>
     </p>
 

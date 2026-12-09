@@ -87,6 +87,14 @@ $fallback_links = [
                 $is_en ? '/legal/' : '/legal/', 'option')
             : '/legal/',
     ],
+    'invite-earn' => [
+        'label' => function_exists('hireai_footer_invite_label')
+            ? hireai_footer_invite_label()
+            : ($is_en ? 'Invite & Earn' : '邀约礼遇'),
+        'url'   => function_exists('hireai_footer_invite_url')
+            ? hireai_footer_invite_url()
+            : home_url(($is_en ? '/en' : '/zh') . '/contact/#invite-earn'),
+    ],
 ];
 
 /* 版权与转载：仅中文站显示（英文站不加入渲染数组） */
@@ -139,7 +147,9 @@ function hireai_footer_resolve_link($slug, $fallback_url) {
       } else {
           echo '<ul class="hai-footer__nav-list">';
           foreach ($fallback_links as $slug => $item) {
-              $url = hireai_footer_resolve_link($slug, $item['url']);
+              $url = ($slug === 'invite-earn')
+                  ? $item['url']
+                  : hireai_footer_resolve_link($slug, $item['url']);
               echo '<li><a href="' . esc_url($url) . '">' . esc_html($item['label']) . '</a></li>';
           }
           echo '</ul>';
