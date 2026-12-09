@@ -998,6 +998,27 @@ add_filter('request', function ($request) {
         array_shift($segments);
     }
 
+    /* The zh and en account pages share the "my-account" slug, so WP_Query may
+       resolve pagename to the other language before Polylang's language filter
+       applies. Pin the physical page id for the current language; endpoint
+       query vars (orders, invites, ...) are preserved. When the English page
+       does not exist yet, leave the request untouched so the legacy ?lang=en
+       fallback behaves exactly as before. */
+    if (hireai_is_my_account_path($segments)) {
+        $account_pin = 0;
+        if ($lang === 'en' && function_exists('hireai_account_en_page_id')) {
+            $account_pin = (int) hireai_account_en_page_id();
+        } elseif ($lang !== 'en' && function_exists('hireai_account_page_id')) {
+            $account_pin = (int) hireai_account_page_id();
+        }
+
+        if ($account_pin > 0) {
+            $request['page_id'] = $account_pin;
+            unset($request['pagename'], $request['page'], $request['name'], $request['attachment'], $request['lang']);
+            return $request;
+        }
+    }
+
     $source_id = url_to_postid(home_url('/' . implode('/', $segments) . (empty($segments) ? '' : '/')));
     if ($source_id && function_exists('pll_get_post')) {
         $translated_id = pll_get_post((int) $source_id, $lang);
@@ -1336,6 +1357,24 @@ function hireai_language_switch_url($target_lang) {
         );
     }
     if (hireai_is_my_account_path($request_segments)) {
+        /* The account page has a physical page per language. Build the switch
+           target from its permalink and keep the endpoint path, so no ?lang=
+           parameter is generated. Only fall back to the legacy single-physical
+           URL when the English page does not exist. */
+        $en_id = function_exists('hireai_account_en_page_id') ? hireai_account_en_page_id() : 0;
+        if ($en_id > 0) {
+            $account_id = $target_lang === 'en' ? $en_id : hireai_account_page_id();
+            $permalink = $account_id > 0 ? get_permalink($account_id) : '';
+            if (is_string($permalink) && $permalink !== '') {
+                $tail = array_slice($request_segments, 1);
+                $url = trailingslashit($permalink);
+                if (!empty($tail)) {
+                    $url .= implode('/', $tail) . '/';
+                }
+                return hireai_url_with_clean_query($url, $request_query);
+            }
+        }
+
         return hireai_single_physical_url($request_segments, $target_lang, $request_query);
     }
 
@@ -9898,41 +9937,343 @@ function hireai_account_page_id() {
 }
 
 /**
- * Resolve the My Account URL in the current language, preferring the real page.
+ * ID of the English physical My Account page.
+ *
+ * Polylang's two-physical-pages model is authoritative: the English page is
+ * the translation of the WooCommerce account page. 0 means the translation
+ * does not exist (or is not published); the legacy ?lang=en fallback stays in
+ * effect in that case.
+ */
+function hireai_account_en_page_id($refresh = false) {
+    static $page_id = null;
+
+    if ($page_id !== null && !$refresh) {
+        return $page_id;
+    }
+
+    $page_id = 0;
+    $zh_id = hireai_account_page_id();
+
+    if ($zh_id <= 0 || !function_exists('pll_get_post')) {
+        return $page_id;
+    }
+
+    $candidate = (int) pll_get_post($zh_id, 'en');
+    if ($candidate <= 0 || $candidate === $zh_id) {
+        return $page_id;
+    }
+
+    $page = get_post($candidate);
+    if (!($page instanceof WP_Post) || $page->post_type !== 'page' || $page->post_status !== 'publish') {
+        return $page_id;
+    }
+
+    if (function_exists('pll_get_post_language')
+        && (string) pll_get_post_language($candidate, 'slug') !== 'en') {
+        return $page_id;
+    }
+
+    $page_id = $candidate;
+    return $page_id;
+}
+
+/**
+ * Keep "my-account" as the English slug.
+ *
+ * WordPress makes page slugs unique per parent, so a second "my-account" page
+ * is automatically suffixed to "my-account-2". The English account page must
+ * live at /en/my-account/ like every other translated page, so this filter
+ * only overrides the suffixed result for the page carrying our marker.
+ */
+function hireai_account_preserve_en_page_slug($slug, $post_id = 0, $post_status = '', $post_type = '', $post_parent = 0) {
+    if ($post_type !== 'page') {
+        return $slug;
+    }
+
+    $post_id = (int) $post_id;
+    if ($post_id <= 0 || !get_post_meta($post_id, '_hireai_account_en_page', true)) {
+        return $slug;
+    }
+
+    if (function_exists('pll_get_post_language')
+        && (string) pll_get_post_language($post_id, 'slug') === 'en') {
+        return 'my-account';
+    }
+
+    return $slug;
+}
+add_filter('wp_unique_post_slug', 'hireai_account_preserve_en_page_slug', 20, 5);
+
+/**
+ * Resolve the My Account URL in the current language.
+ *
+ * Both languages have a physical page, so Polylang supplies the /zh/ and /en/
+ * prefixes through get_permalink(). Only installs where the English page could
+ * not be created fall back to the legacy /zh/my-account/?lang=en URL.
  */
 function hireai_account_page_url($lang = null) {
     $lang = in_array($lang, ['zh', 'en'], true) ? $lang : hireai_current_lang();
-    $physical_base = hireai_single_physical_url(['my-account'], 'zh');
-    $localize = static function ($url) use ($lang) {
-        return $lang === 'en' ? add_query_arg(['lang' => 'en'], $url) : $url;
-    };
     $page_id = hireai_account_page_id();
 
-    if ($page_id > 0) {
-        $page = get_post($page_id);
-
-        /* The account page is a single physical bilingual page by design
-           (see hireai_is_single_physical_bilingual_post()). Build its URL from
-           the known slug so the link never depends on url_to_postid(), which
-           only resolves published pages.
-
-           The physical page lives at /zh/my-account/ (Polylang's zh prefix is
-           forced), and WP redirects /my-account/?lang=en to /zh/my-account/.
-           A form POST to the redirecting URL loses its body, so the English
-           URL must keep the /zh/ path and switch language with ?lang=en. */
-        if ($page instanceof WP_Post && $page->post_name === 'my-account') {
-            return $localize($physical_base);
+    if ($lang === 'en') {
+        $en_id = hireai_account_en_page_id();
+        if ($en_id > 0) {
+            $permalink = get_permalink($en_id);
+            if (is_string($permalink) && $permalink !== '') {
+                return $permalink;
+            }
         }
 
+        return add_query_arg(['lang' => 'en'], hireai_single_physical_url(['my-account'], 'zh'));
+    }
+
+    if ($page_id > 0) {
         $permalink = get_permalink($page_id);
         if (is_string($permalink) && $permalink !== '') {
-            $localized = hireai_localized_url($permalink, $lang);
-            return $localized !== '' ? $localized : $permalink;
+            return $permalink;
         }
     }
 
-    return $localize($physical_base);
+    return hireai_single_physical_url(['my-account'], 'zh');
 }
+
+/**
+ * True when the current front-end request renders the My Account page,
+ * including any WooCommerce account endpoint such as orders or downloads.
+ */
+function hireai_account_is_request() {
+    if (is_admin()) {
+        return false;
+    }
+
+    if (function_exists('is_account_page') && is_account_page()) {
+        return true;
+    }
+
+    $request_uri = isset($_SERVER['REQUEST_URI']) ? wp_unslash((string) $_SERVER['REQUEST_URI']) : '';
+
+    return hireai_is_my_account_path(hireai_url_without_language_prefix($request_uri));
+}
+
+/**
+ * Keep WooCommerce core and third-party account strings English while the
+ * legacy single-physical fallback is active.
+ *
+ * Once /en/my-account/ exists Polylang selects en_US for the request, so the
+ * switch is skipped to avoid overriding Polylang's own locale handling.
+ */
+function hireai_account_maybe_switch_english_locale() {
+    if (is_admin()
+        || (function_exists('wp_doing_ajax') && wp_doing_ajax())
+        || (function_exists('wp_doing_cron') && wp_doing_cron())) {
+        return;
+    }
+
+    if (hireai_current_lang() !== 'en' || !hireai_account_is_request()) {
+        return;
+    }
+
+    if (hireai_account_en_page_id() > 0) {
+        return;
+    }
+
+    if (function_exists('switch_to_locale')) {
+        switch_to_locale('en_US');
+    }
+}
+add_action('wp_loaded', 'hireai_account_maybe_switch_english_locale', 1);
+
+/**
+ * Keep the rendered title English on the English account page. The English
+ * page is stored as "My Account"; this remains a harmless safety net and
+ * still covers the legacy fallback where the zh page is rendered.
+ */
+function hireai_account_english_title($title, $post_id = 0) {
+    if (is_admin() || hireai_current_lang() !== 'en') {
+        return $title;
+    }
+
+    /* Endpoint pages (orders, downloads, ...) keep WooCommerce's own title. */
+    if (function_exists('is_wc_endpoint_url') && is_wc_endpoint_url()) {
+        return $title;
+    }
+
+    $account_id = hireai_account_page_id();
+    $en_id = hireai_account_en_page_id();
+
+    if (($account_id > 0 && (int) $post_id === $account_id)
+        || ($en_id > 0 && (int) $post_id === $en_id)) {
+        return 'My Account';
+    }
+
+    return $title;
+}
+add_filter('the_title', 'hireai_account_english_title', 10, 2);
+
+/**
+ * Keep the document title and its site suffix English on the English account
+ * request. The site title itself is stored in Chinese in Settings > General.
+ */
+function hireai_account_english_document_title($parts) {
+    if (is_admin() || hireai_current_lang() !== 'en' || !hireai_account_is_request()) {
+        return $parts;
+    }
+
+    if (!function_exists('is_wc_endpoint_url') || !is_wc_endpoint_url()) {
+        $parts['title'] = 'My Account';
+    }
+
+    $site = function_exists('hireai_field_lang')
+        ? hireai_field_lang('header_brand_label', 'en', 'Hire AI People', 'option')
+        : 'Hire AI People';
+    $site = is_scalar($site) ? trim((string) $site) : '';
+    $parts['site'] = $site !== '' ? $site : 'Hire AI People';
+
+    return $parts;
+}
+add_filter('document_title_parts', 'hireai_account_english_document_title', 20);
+
+/**
+ * Legacy ?lang=en fallback for installs where the English physical page is
+ * missing (for example when Polylang is unavailable and no page could be
+ * created). v3.14.13 narrows this so a successful migration never generates
+ * ?lang=.
+ */
+function hireai_account_en_url($url) {
+    if (is_admin() || hireai_current_lang() !== 'en' || !is_string($url) || $url === '') {
+        return $url;
+    }
+
+    if ($url[0] === '#') {
+        return $url;
+    }
+
+    if (hireai_account_en_page_id() > 0) {
+        return $url;
+    }
+
+    $parts = wp_parse_url($url);
+    $home_parts = wp_parse_url(hireai_site_root_url());
+    if (!empty($parts['host'])
+        && strtolower((string) $parts['host']) !== strtolower((string) ($home_parts['host'] ?? ''))) {
+        return $url;
+    }
+
+    if (!hireai_is_my_account_path(hireai_url_without_language_prefix($url))) {
+        return $url;
+    }
+
+    return add_query_arg('lang', 'en', $url);
+}
+
+/**
+ * Point WooCommerce endpoint URLs at the English physical page.
+ *
+ * wc_get_endpoint_url() builds from get_permalink( wc_get_page_id('myaccount') )
+ * unless the caller passes a permalink. Rewrite that base to the English page
+ * for English requests so /en/my-account/orders/ never falls back to /zh/.
+ */
+function hireai_account_endpoint_url_en($url, $endpoint = '', $value = '', $permalink = '') {
+    if (is_admin() || hireai_current_lang() !== 'en' || !is_string($url) || $url === '') {
+        return $url;
+    }
+
+    $en_id = hireai_account_en_page_id();
+    if ($en_id <= 0) {
+        return $url;
+    }
+
+    $en_base = get_permalink($en_id);
+    if (!is_string($en_base) || $en_base === '') {
+        return $url;
+    }
+
+    $source_base = is_string($permalink) && $permalink !== '' ? $permalink : '';
+    if ($source_base === '') {
+        $zh_id = hireai_account_page_id();
+        $source_base = $zh_id > 0 ? (string) get_permalink($zh_id) : '';
+    }
+    if ($source_base === '') {
+        return $url;
+    }
+
+    $source_base = untrailingslashit($source_base);
+    $en_base = untrailingslashit($en_base);
+
+    if ($source_base === $en_base || strpos($url, $source_base) !== 0) {
+        return $url;
+    }
+
+    $tail = substr($url, strlen($source_base));
+    if ($tail !== '' && $tail[0] !== '/' && $tail[0] !== '?') {
+        return $url;
+    }
+
+    return $en_base . $tail;
+}
+
+/**
+ * Make wc_get_page_id('myaccount') resolve to the English page on English
+ * requests, so WooCommerce treats /en/my-account/ as the account page.
+ */
+function hireai_account_wc_page_id($page_id) {
+    if (is_admin() || hireai_current_lang() !== 'en') {
+        return $page_id;
+    }
+
+    $en_id = hireai_account_en_page_id();
+
+    return $en_id > 0 ? $en_id : $page_id;
+}
+add_filter('woocommerce_get_myaccount_page_id', 'hireai_account_wc_page_id', 20);
+add_filter('woocommerce_get_endpoint_url', 'hireai_account_endpoint_url_en', 20, 4);
+add_filter('woocommerce_get_endpoint_url', 'hireai_account_en_url', 30);
+add_filter('woocommerce_get_myaccount_page_permalink', 'hireai_account_en_url', 20);
+
+/**
+ * Polylang canonicalises /en/my-account/ to /zh/my-account/ while the English
+ * page does not exist. Keep that legacy fallback working, but never intercept
+ * the request once the physical English page has been created.
+ */
+function hireai_account_redirect_english_path() {
+    if (is_admin()) {
+        return;
+    }
+
+    if (hireai_account_en_page_id() > 0) {
+        return;
+    }
+
+    $request_uri = isset($_SERVER['REQUEST_URI']) ? wp_unslash((string) $_SERVER['REQUEST_URI']) : '';
+    $path = trim((string) wp_parse_url($request_uri, PHP_URL_PATH), '/');
+    $home_path = trim((string) wp_parse_url(home_url('/'), PHP_URL_PATH), '/');
+
+    if ($home_path !== '') {
+        if (strpos($path . '/', $home_path . '/') !== 0) {
+            return;
+        }
+        $path = trim(substr($path, strlen($home_path)), '/');
+    }
+
+    $segments = $path === '' ? [] : explode('/', $path);
+    if (strtolower((string) ($segments[0] ?? '')) !== 'en') {
+        return;
+    }
+
+    array_shift($segments);
+    if (!hireai_is_my_account_path($segments)) {
+        return;
+    }
+
+    $query = (string) wp_parse_url($request_uri, PHP_URL_QUERY);
+    $target = hireai_single_physical_url($segments, 'zh', $query);
+    $target = add_query_arg(['lang' => 'en'], $target);
+    if ($target !== '') {
+        wp_safe_redirect($target, 301);
+        exit;
+    }
+}
+add_action('template_redirect', 'hireai_account_redirect_english_path', 1);
 
 /**
  * URL the My Account auth forms should post to.
@@ -10181,6 +10522,231 @@ function hireai_account_page_fix_v1() {
     }
 }
 add_action('init', 'hireai_account_page_fix_v1', 20);
+
+/**
+ * Throttled logger for the English account page migration (max one line/hour).
+ */
+function hireai_account_en_page_log($message, array $report = []) {
+    if (get_transient('hireai_account_en_page_logged')) {
+        return;
+    }
+
+    error_log('[hireai account en page] ' . $message . ' ' . wp_json_encode($report));
+    set_transient('hireai_account_en_page_logged', 1, HOUR_IN_SECONDS);
+}
+
+/**
+ * v3.14.13: create/repair the English physical My Account page.
+ *
+ * The account page was the last single-physical bilingual exception: one zh
+ * page switched with ?lang=en. Every other page follows Polylang's
+ * two-physical-pages model, so this one-time migration materialises
+ * /en/my-account/ and links it as the en translation of the WooCommerce page.
+ *
+ * Order: create/repair -> translation link -> flush rewrite -> option guard.
+ * A failure leaves the guard unset so a later request retries; nothing here
+ * is fatal when Polylang is unavailable.
+ */
+function hireai_account_en_page_migrate_v1() {
+    if (get_option('hireai_account_en_page_v1')) {
+        return;
+    }
+
+    if (get_transient('hireai_account_en_page_retry')) {
+        return;
+    }
+
+    $report = [
+        'zh_page_id'   => 0,
+        'en_page_id'   => 0,
+        'action'       => '',
+        'created'      => false,
+        'repaired'     => [],
+        'slug'         => '',
+        'permalink'    => '',
+        'translations' => [],
+    ];
+
+    try {
+        $zh_id = hireai_account_page_id();
+        $report['zh_page_id'] = (int) $zh_id;
+        $zh_page = $zh_id > 0 ? get_post($zh_id) : null;
+
+        if (!($zh_page instanceof WP_Post) || $zh_page->post_type !== 'page') {
+            hireai_account_en_page_log('WooCommerce My Account page not available yet; retrying later', $report);
+            set_transient('hireai_account_en_page_retry', 1, 10 * MINUTE_IN_SECONDS);
+            return;
+        }
+
+        if (!function_exists('pll_get_post') || !function_exists('pll_save_post_translations')) {
+            hireai_account_en_page_log('Polylang unavailable; keeping the ?lang=en fallback (no page created)', $report);
+            set_transient('hireai_account_en_page_retry', 1, HOUR_IN_SECONDS);
+            return;
+        }
+
+        if (function_exists('pll_set_post_language')
+            && (!function_exists('pll_get_post_language')
+                || (string) pll_get_post_language($zh_id, 'slug') === '')) {
+            pll_set_post_language($zh_id, 'zh');
+            $report['repaired'][] = 'zh_language';
+        }
+
+        $en_id = (int) pll_get_post($zh_id, 'en');
+        if ($en_id === (int) $zh_id) {
+            $en_id = 0;
+        }
+
+        /* Adopt an English page that exists but is not linked yet (an earlier
+           partial run or a manual creation). Language check keeps the zh page
+           and unrelated pages out. */
+        if ($en_id <= 0 && function_exists('pll_get_post_language')) {
+            foreach (['my-account', 'my-account-2'] as $slug) {
+                $candidates = get_posts([
+                    'name'                   => $slug,
+                    'post_type'              => 'page',
+                    'post_status'            => ['publish', 'draft', 'pending', 'private', 'future', 'trash'],
+                    'numberposts'            => 10,
+                    'orderby'                => 'ID',
+                    'order'                  => 'ASC',
+                    'lang'                   => '',
+                    'no_found_rows'          => true,
+                    'update_post_meta_cache' => false,
+                    'update_post_term_cache' => false,
+                ]);
+
+                foreach ($candidates as $candidate) {
+                    if (!($candidate instanceof WP_Post) || $candidate->post_type !== 'page') {
+                        continue;
+                    }
+                    if ((int) $candidate->ID === (int) $zh_id) {
+                        continue;
+                    }
+                    if ((string) pll_get_post_language((int) $candidate->ID, 'slug') !== 'en') {
+                        continue;
+                    }
+
+                    $en_id = (int) $candidate->ID;
+                    break 2;
+                }
+            }
+        }
+
+        $template = (string) get_post_meta($zh_id, '_wp_page_template', true);
+        $zh_content = trim((string) $zh_page->post_content);
+        $content = $zh_content === '' ? '[woocommerce_my_account]' : (string) $zh_page->post_content;
+
+        if ($en_id > 0) {
+            $en_page = get_post($en_id);
+            if (!($en_page instanceof WP_Post) || $en_page->post_type !== 'page') {
+                $report['en_page_id'] = (int) $en_id;
+                hireai_account_en_page_log('English translation ID is not a page; retrying later', $report);
+                set_transient('hireai_account_en_page_retry', 1, HOUR_IN_SECONDS);
+                return;
+            }
+            $report['action'] = 'repaired_existing';
+        } else {
+            $inserted = wp_insert_post([
+                'post_type'    => 'page',
+                'post_status'  => 'publish',
+                'post_title'   => 'My Account',
+                'post_name'    => 'my-account',
+                'post_content' => $content,
+                'post_parent'  => (int) $zh_page->post_parent,
+                'post_author'  => (int) $zh_page->post_author,
+            ], true);
+
+            if (is_wp_error($inserted) || !$inserted) {
+                $message = is_wp_error($inserted) ? $inserted->get_error_message() : 'wp_insert_post returned 0';
+                hireai_account_en_page_log('could not create the English page: ' . $message, $report);
+                set_transient('hireai_account_en_page_retry', 1, 10 * MINUTE_IN_SECONDS);
+                return;
+            }
+
+            $en_id = (int) $inserted;
+            $report['action'] = 'created';
+            $report['created'] = true;
+            $en_page = get_post($en_id);
+        }
+
+        $report['en_page_id'] = (int) $en_id;
+
+        /* Mark the page before any update: the wp_unique_post_slug filter uses
+           this marker to keep the shared slug "my-account" instead of letting
+           WordPress suffix it to my-account-2 (the zh page owns that slug). */
+        update_post_meta($en_id, '_hireai_account_en_page', 1);
+
+        if (function_exists('pll_set_post_language')
+            && function_exists('pll_get_post_language')
+            && (string) pll_get_post_language($en_id, 'slug') !== 'en') {
+            pll_set_post_language($en_id, 'en');
+            $report['repaired'][] = 'language';
+        }
+
+        $updates = [];
+        if ($en_page instanceof WP_Post) {
+            if ($en_page->post_status !== 'publish') {
+                $updates['post_status'] = 'publish';
+                $report['repaired'][] = 'status';
+            }
+            if (trim((string) $en_page->post_title) === ''
+                || (string) $en_page->post_title === (string) $zh_page->post_title) {
+                $updates['post_title'] = 'My Account';
+                $report['repaired'][] = 'title';
+            }
+            if ((string) $en_page->post_name !== 'my-account'
+                && preg_match('/^my-account(-\d+)?$/', (string) $en_page->post_name)) {
+                $updates['post_name'] = 'my-account';
+                $report['repaired'][] = 'slug';
+            }
+            if (trim((string) $en_page->post_content) === '') {
+                $updates['post_content'] = '[woocommerce_my_account]';
+                $report['repaired'][] = 'content';
+            }
+        }
+        if ($updates) {
+            $updates['ID'] = (int) $en_id;
+            $updated = wp_update_post($updates, true);
+            if (is_wp_error($updated)) {
+                throw new RuntimeException('page repair failed: ' . $updated->get_error_message());
+            }
+        }
+
+        if ($template !== '' && (string) get_post_meta($en_id, '_wp_page_template', true) === '') {
+            update_post_meta($en_id, '_wp_page_template', $template);
+            $report['repaired'][] = 'template';
+        }
+
+        pll_save_post_translations([
+            'zh' => (int) $zh_id,
+            'en' => (int) $en_id,
+        ]);
+
+        if ((int) pll_get_post($zh_id, 'en') !== (int) $en_id) {
+            throw new RuntimeException('Polylang translation link could not be verified');
+        }
+
+        if (function_exists('pll_get_post_translations')) {
+            $translations = pll_get_post_translations($zh_id);
+            $report['translations'] = is_array($translations) ? $translations : [];
+        }
+
+        clean_post_cache($en_id);
+        hireai_account_en_page_id(true);
+
+        $en_final = get_post($en_id);
+        $report['slug'] = $en_final instanceof WP_Post ? (string) $en_final->post_name : '';
+        $permalink = get_permalink($en_id);
+        $report['permalink'] = is_string($permalink) ? $permalink : '';
+
+        flush_rewrite_rules(false);
+        update_option('hireai_account_en_page_v1', 1);
+        error_log('[hireai account en page] complete: ' . wp_json_encode($report));
+    } catch (Throwable $exception) {
+        hireai_account_en_page_log('failed: ' . $exception->getMessage(), $report);
+        set_transient('hireai_account_en_page_retry', 1, 10 * MINUTE_IN_SECONDS);
+    }
+}
+add_action('init', 'hireai_account_en_page_migrate_v1', 21);
 
 /**
  * v3.11.24: one-time hero copy sync for the four bilingual page pairs.
@@ -10970,9 +11536,9 @@ function hireai_lost_password_url() {
 /* ==========================================================================
  * v3.11.29 — My Account 发票申请（endpoint: invoice）
  *
- * 子页地址（中/英同一物理页，靠 ?lang=en 切语言）：
+ * 子页地址（跟随账户页语言，中英各自物理页）：
  *   /zh/my-account/invoice/          列表 + 申请表单
- *   /zh/my-account/invoice/{id}/     单张申请详情
+ *   /en/my-account/invoice/          英文页同一 endpoint
  *
  * 数据存自定义文章类型 hireai_invoice（public=false / show_ui=false），
  * 作者即申请用户；管理员通过 WooCommerce → 发票申请 管理。
@@ -11112,7 +11678,7 @@ function hireai_invoice_menu_items($items) {
 add_filter('woocommerce_account_menu_items', 'hireai_invoice_menu_items', 20);
 
 /**
- * 发票 endpoint URL（保留当前语言：英文页带 ?lang=en）。
+ * 发票 endpoint URL（跟随账户页语言：英文走 /en/my-account/invoice/，不再带 ?lang=en）。
  */
 function hireai_invoice_endpoint_url($invoice_id = 0) {
     $invoice_id = absint($invoice_id);
