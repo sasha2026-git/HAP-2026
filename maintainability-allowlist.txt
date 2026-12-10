@@ -11,3 +11,5 @@ fp_prod1_image_zh # 首页产品区历史字段，读取处有 fallback 链（v3
 fp_prod2_image_zh # 同上
 fp_prod3_image_zh # 同上
 lookbook_button_style # 模板读取处带默认值（primary），历史遗留字段
+fp_case2_url_en  # 英文侧卡 URL 覆盖，读取处有 fallback（回退到 fp_case2_url / 案例总页），下一版补注册
+fp_case_major_url_en  # 英文主案例 URL 覆盖，同上
