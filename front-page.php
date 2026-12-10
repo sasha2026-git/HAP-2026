@@ -288,7 +288,7 @@ $major_fallback_url = $is_en
 
 $major_case = [
     'label' => $major_label_v360 ?: hireai_field_lang('fp_case_major_label', $lang, $is_en ? 'Partnership Case' : '合作案例', $front_page_id),
-    'title' => $major_title_v360 ?: hireai_field_lang('fp_case_major_title', $lang, $is_en ? 'Beauty E-commerce | DTC Visual System' : '美妆电商｜独立站视觉全案', $front_page_id),
+    'title' => $major_title_v360 ?: hireai_field_lang('fp_case_major_title', $lang, $is_en ? 'Beauty E-commerce | DTC Visual Design Case | KV, Homepage and PDP' : '美妆电商｜B2C/D2C独立站视觉设计案例｜全案拆解', $front_page_id),
     'desc'  => $major_desc_v360  ?: hireai_field_lang('fp_case_major_desc',  $lang, $is_en ? 'Key visual, homepage and product pages — one visual system ready to launch.' : '从主视觉、首页到详情页，一套能直接上架的电商视觉。', $front_page_id),
     'img'   => $major_image_v360 ?: hireai_image('fp_case_major_image', $major_fallback_image, $front_page_id),
     'url'   => $hireai_v360_url('fp_case_major_url') ?: $major_fallback_url,
@@ -336,11 +336,11 @@ if (count($side_cases) < 2) {
     foreach ([1, 2] as $i) {
         if (count($side_cases) >= 2) break;
         $dflt_zh = [
-            1 => ['tag' => '合作案例', 'title' => '机器人行业｜品牌视觉与 PPT 模板', 'desc' => '为机器人品牌做一套可复用的视觉与演示模板，从主视觉到页模板一次打通。', 'img_id' => 2648, 'img' => 'case-1', 'url' => function_exists('get_permalink') && get_permalink(2638) ? (string) get_permalink(2638) : home_url('/cases-insights/')],
+            1 => ['tag' => '合作案例', 'title' => '机器人行业｜视觉设计案例｜品牌视觉与 PPT 模板创作', 'desc' => '为机器人品牌做一套可复用的视觉与演示模板，从主视觉到页模板一次打通。', 'img_id' => 2648, 'img' => 'case-1', 'url' => function_exists('get_permalink') && get_permalink(2638) ? (string) get_permalink(2638) : home_url('/cases-insights/')],
             2 => ['tag' => '合作案例', 'title' => '制造业|OEM/ODM代工厂品牌升级案例', 'desc' => '把工厂的产能与工艺，翻译成客户看得懂的品牌语言。', 'img_id' => 3294, 'img' => 'case-3', 'url' => function_exists('get_permalink') && get_permalink(2884) ? (string) get_permalink(2884) : home_url('/cases-insights/')],
         ];
         $dflt_en = [
-            1 => ['tag' => 'Partnership Case', 'title' => 'Robotics | Brand Visual & Deck Templates', 'desc' => 'A reusable visual and presentation system for a robotics brand — key visual, page layouts and deck templates in one language.', 'img_id' => 2648, 'img' => 'case-1', 'url' => $home_root . '/en/robotics-brand-visual-deck-templates/'],
+            1 => ['tag' => 'Partnership Case', 'title' => 'Robotics | Visual Design Case | Brand Visual & Deck Templates', 'desc' => 'A reusable visual and presentation system for a robotics brand — key visual, page layouts and deck templates in one language.', 'img_id' => 2648, 'img' => 'case-1', 'url' => $home_root . '/en/robotics-brand-visual-deck-templates/'],
             2 => ['tag' => 'Partnership Case', 'title' => 'Manufacturing | OEM/ODM Brand Upgrade Case', 'desc' => 'Turning factory capability and process into a brand language clients can read.', 'img_id' => 3294, 'img' => 'case-3', 'url' => $home_root . '/en/manufacturing-30-year-oem-brand/'],
         ];
         $d = $is_en ? $dflt_en[$i] : $dflt_zh[$i];
@@ -425,10 +425,8 @@ if (!empty($home_case_query->posts)) {
         $case_id     = (int) $case_post->ID;
         $case_suffix = $is_en ? '_en' : '_zh';
 
-        $case_title = trim((string) get_post_meta($case_id, 'case_home_title' . $case_suffix, true));
-        if ($case_title === '') {
-            $case_title = (string) $case_post->post_title;
-        }
+        /* v3.14.24: 卡片标题一律沿用文章原标题，不再读取 case_home_title_* 字段。 */
+        $case_title = (string) get_the_title($case_id);
 
         $case_desc = trim((string) get_post_meta($case_id, 'case_home_desc' . $case_suffix, true));
         if ($case_desc === '') {
@@ -898,10 +896,10 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
         <p class="hireai-fp-hero__subtitle"><?php echo esc_html($hero_subtitle); ?></p>
         <?php endif; ?>
         <div class="hireai-fp-hero__actions">
-            <a class="hireai-fp__btn hireai-fp__btn--primary" href="<?php echo esc_url(hireai_localized_url($hero_cta_1_url)); ?>">
+            <a class="hireai-fp__btn hireai-fp__btn--primary" href="<?php echo esc_url($hero_cta_1_url); ?>">
                 <?php echo esc_html($hero_cta_1_title); ?>
             </a>
-            <a class="hireai-fp__btn hireai-fp__btn--outline" href="<?php echo esc_url(hireai_localized_url($hero_cta_2_url)); ?>">
+            <a class="hireai-fp__btn hireai-fp__btn--outline" href="<?php echo esc_url($hero_cta_2_url); ?>">
                 <?php echo esc_html($hero_cta_2_title); ?>
             </a>
         </div>

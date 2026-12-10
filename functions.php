@@ -5013,12 +5013,14 @@ add_action('acf/init', function () {
                 'label' => '首页标题 · 中文',
                 'name'  => 'case_home_title_zh',
                 'type'  => 'text',
+                'instructions' => '已弃用：卡片标题沿用文章标题',
             ],
             [
                 'key'   => 'field_case_home_title_en',
                 'label' => '首页标题 · 英文',
                 'name'  => 'case_home_title_en',
                 'type'  => 'text',
+                'instructions' => '已弃用：卡片标题沿用文章标题',
             ],
             [
                 'key'   => 'field_case_home_desc_zh',
@@ -5904,13 +5906,13 @@ add_action('acf/init', function () {
         ['name' => 'fp_cases_explore_url', 'label' => '⑤ 案例 · 按钮链接', 'type' => 'text', 'zh' => '/cases-insights/', 'en' => '/cases-insights/'],
 
         ['name' => 'fp_case_major_label', 'label' => '⑤ 主案例 · 标签', 'type' => 'text', 'zh' => '合作案例', 'en' => 'Partnership Case'],
-        ['name' => 'fp_case_major_title', 'label' => '⑤ 主案例 · 标题', 'type' => 'textarea', 'zh' => '美妆电商｜独立站视觉全案', 'en' => 'Beauty E-commerce | DTC Visual System', 'extra' => ['rows' => 2]],
+        ['name' => 'fp_case_major_title', 'label' => '⑤ 主案例 · 标题', 'type' => 'textarea', 'zh' => '美妆电商｜B2C/D2C独立站视觉设计案例｜全案拆解', 'en' => 'Beauty E-commerce | DTC Visual Design Case | KV, Homepage and PDP', 'extra' => ['rows' => 2]],
         ['name' => 'fp_case_major_desc', 'label' => '⑤ 主案例 · 描述', 'type' => 'textarea', 'zh' => '从主视觉、首页到详情页，一套能直接上架的电商视觉。', 'en' => 'Key visual, homepage and product pages — one visual system ready to launch.', 'extra' => ['rows' => 3]],
         ['name' => 'fp_case_major_image', 'label' => '⑤ 主案例 · 图片', 'type' => 'image', 'zh' => 2921, 'en' => 2921, 'extra' => ['return_format' => 'array', 'preview_size' => 'medium']],
         ['name' => 'fp_case_major_url', 'label' => '⑤ 主案例 · 链接', 'type' => 'text', 'zh' => $hireai_fp_case_major_url_zh, 'en' => $hireai_fp_case_major_url_en],
 
         ['name' => 'fp_case1_tag', 'label' => '⑤ 兜底案例 1 · 标签', 'type' => 'text', 'zh' => '合作案例', 'en' => 'Partnership Case'],
-        ['name' => 'fp_case1_title', 'label' => '⑤ 兜底案例 1 · 标题', 'type' => 'textarea', 'zh' => '机器人行业｜品牌视觉与 PPT 模板', 'en' => 'Robotics | Brand Visual & Deck Templates', 'extra' => ['rows' => 2]],
+        ['name' => 'fp_case1_title', 'label' => '⑤ 兜底案例 1 · 标题', 'type' => 'textarea', 'zh' => '机器人行业｜视觉设计案例｜品牌视觉与 PPT 模板创作', 'en' => 'Robotics | Visual Design Case | Brand Visual & Deck Templates', 'extra' => ['rows' => 2]],
         ['name' => 'fp_case1_desc', 'label' => '⑤ 兜底案例 1 · 描述', 'type' => 'textarea', 'zh' => '为机器人品牌做一套可复用的视觉与演示模板，从主视觉到页模板一次打通。', 'en' => 'A reusable visual and presentation system for a robotics brand — key visual, page layouts and deck templates in one language.', 'extra' => ['rows' => 3]],
         ['name' => 'fp_case1_image', 'label' => '⑤ 兜底案例 1 · 图片', 'type' => 'image', 'zh' => 2648, 'en' => 2648, 'extra' => ['return_format' => 'url', 'preview_size' => 'medium']],
         ['name' => 'fp_case1_url', 'label' => '⑤ 兜底案例 1 · 链接', 'type' => 'text', 'zh' => $hireai_fp_case1_url_zh, 'en' => $hireai_fp_case1_url_en],
@@ -14711,7 +14713,7 @@ function hireai_hero_cta_v1() {
     }
     /* v3.14.23: once the hero restore migration has run, never re-apply the
        v3.14.16 hero copy again (even if this option was cleared). */
-    if (get_option('hireai_hero_restore_v1')) {
+    if (get_option('hireai_hero_restore_v1') || get_option('hireai_hero_meta_clean_v1')) {
         return;
     }
 
@@ -14927,7 +14929,7 @@ add_action('init', 'hireai_hero_cta_v1', 21);
  * old design, so those values are written back explicitly.
  */
 function hireai_hero_restore_v1() {
-    if (get_option('hireai_hero_restore_v1')) {
+    if (get_option('hireai_hero_restore_v1') || get_option('hireai_hero_meta_clean_v1')) {
         return;
     }
 
@@ -15448,6 +15450,158 @@ function hireai_bottom_cta_v1() {
 }
 add_action('init', 'hireai_bottom_cta_v1', 30);
 /* === v3.14.23 hero restore + bottom CTA end === */
+
+/* === v3.14.25 hero meta clean start === */
+/**
+ * Remove every hero meta value written by hireai_hero_cta_v1() (and the
+ * homepage snapshot written by hireai_hero_restore_v1()) so the v3.14.13
+ * template + ACF defaults render again. Bottom-CTA keys are not touched.
+ */
+function hireai_hero_meta_clean_v1() {
+    if (get_option('hireai_hero_meta_clean_v1')) {
+        return;
+    }
+
+    /* Never delete manually managed hero meta on sites where neither of the
+       v3.14.16/v3.14.23 hero migrations ever ran. */
+    if (!get_option('hireai_hero_cta_v1') && !get_option('hireai_hero_restore_v1')) {
+        update_option('hireai_hero_meta_clean_v1', time(), false);
+        error_log('[hireai hero meta clean] skipped: no hero migration found');
+        return;
+    }
+
+    $home_keys = [
+        'fp_hero_kicker', 'fp_hero_static', 'fp_hero_accent_primary',
+        'fp_hero_accent_secondary', 'fp_hero_accent', 'fp_hero_subtitle',
+        'fp_hero_cta_1_title', 'fp_hero_cta_1_url',
+        'fp_hero_cta_2_title', 'fp_hero_cta_2_url',
+    ];
+    $about_keys = [
+        'about_hero_kicker', 'about_hero_heading', 'about_hero_accent',
+        'about_hero_cta_1_label', 'about_hero_cta_1_url',
+        'about_hero_cta_2_label', 'about_hero_cta_2_url',
+    ];
+    $employees_keys = [
+        'employees_hero_kicker', 'employees_hero_title', 'employees_hero_subtitle',
+        'employees_hero_cta_1_label', 'employees_hero_cta_1_url',
+        'employees_hero_cta_2_label', 'employees_hero_cta_2_url',
+    ];
+    $solutions_keys = [
+        'header_kicker', 'header_title', 'header_subtitle',
+        'hero_cta_primary_text', 'hero_cta_primary_link',
+        'hero_cta_secondary_text', 'hero_cta_secondary_link',
+    ];
+    $cases_keys = [
+        'ci_hero_kicker', 'ci_hero_h1_pre', 'ci_hero_h1_em', 'ci_hero_p',
+        'ci_hero_cta_1_label', 'ci_hero_cta_1_url',
+        'ci_hero_cta_2_label', 'ci_hero_cta_2_url',
+    ];
+    $faq_keys = [
+        'header_kicker', 'header_title', 'header_subtitle',
+        'header_cta_primary_text', 'header_cta_primary_url',
+        'header_cta_secondary_text', 'header_cta_secondary_url',
+    ];
+
+    $hero_keys = [];
+    foreach ([678, 2506] as $page_id) {
+        $hero_keys[$page_id] = [];
+        foreach ($home_keys as $base) {
+            $hero_keys[$page_id][] = $base . '_zh';
+            $hero_keys[$page_id][] = $base . '_en';
+        }
+    }
+    foreach ([1075, 1077] as $page_id) {
+        $hero_keys[$page_id] = [];
+        foreach ($about_keys as $base) {
+            $hero_keys[$page_id][] = $base . '_zh';
+            $hero_keys[$page_id][] = $base . '_en';
+        }
+    }
+    foreach ([680, 2513] as $page_id) {
+        $hero_keys[$page_id] = [];
+        foreach ($employees_keys as $base) {
+            $hero_keys[$page_id][] = $base . '_zh';
+            $hero_keys[$page_id][] = $base . '_en';
+        }
+    }
+    foreach ([682, 2515] as $page_id) {
+        $hero_keys[$page_id] = [];
+        foreach ($solutions_keys as $base) {
+            $hero_keys[$page_id][] = $base . '_zh';
+            $hero_keys[$page_id][] = $base . '_en';
+        }
+    }
+    foreach ([684, 2517] as $page_id) {
+        $hero_keys[$page_id] = [];
+        foreach ($cases_keys as $base) {
+            $hero_keys[$page_id][] = $base . '_zh';
+            $hero_keys[$page_id][] = $base . '_en';
+        }
+    }
+    foreach ([686, 2521, 688, 2523] as $page_id) {
+        $hero_keys[$page_id] = [];
+        foreach ($faq_keys as $base) {
+            $hero_keys[$page_id][] = $base . '_zh';
+            $hero_keys[$page_id][] = $base . '_en';
+        }
+    }
+
+    $deleted = 0;
+    $skipped = [];
+    $errors  = [];
+
+    foreach ($hero_keys as $page_id => $keys) {
+        $page = get_post($page_id);
+        if (!($page instanceof WP_Post)) {
+            $skipped[] = $page_id;
+            continue;
+        }
+
+        foreach (array_unique($keys) as $key) {
+            $rows  = get_post_meta($page_id, $key, false);
+            $count = is_array($rows) ? count($rows) : 0;
+            delete_post_meta($page_id, $key);
+
+            if (function_exists('metadata_exists') && metadata_exists('post', $page_id, $key)) {
+                $errors[] = 'delete failed page=' . $page_id . ' field=' . $key;
+                continue;
+            }
+            $deleted += $count;
+        }
+
+        if (function_exists('clean_post_cache')) {
+            clean_post_cache($page_id);
+        }
+        if (function_exists('wp_cache_delete')) {
+            wp_cache_delete($page_id, 'post_meta');
+            wp_cache_delete($page_id, 'posts');
+        }
+    }
+
+    if ($errors) {
+        error_log('[hireai hero meta clean] failed: ' . implode('; ', array_slice($errors, 0, 20)));
+        return;
+    }
+
+    if (function_exists('wp_cache_delete_group')) {
+        wp_cache_delete_group('acf_field_values');
+    }
+    if (function_exists('acf_get_store')) {
+        $acf_values_store = acf_get_store('values');
+        if ($acf_values_store && method_exists($acf_values_store, 'reset')) {
+            $acf_values_store->reset();
+        }
+    }
+    if (function_exists('hireai_purge_front_cache')) {
+        hireai_purge_front_cache('hero meta clean v1');
+    }
+
+    update_option('hireai_hero_meta_clean_v1', time(), false);
+    error_log('[hireai hero meta clean] done');
+    error_log('[hireai hero meta clean] deleted=' . $deleted . ' skipped=' . implode(',', $skipped));
+}
+add_action('init', 'hireai_hero_meta_clean_v1', 31);
+/* === v3.14.25 hero meta clean end === */
 
 /* === v3.14.16 admin list readability start === */
 /**
