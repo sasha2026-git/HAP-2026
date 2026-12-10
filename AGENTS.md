@@ -16,7 +16,7 @@
 | 仓库 | `git@github.com:sasha2026-git/HAP-2026.git` |
 | 工作分支 | **main**（WordPress 跟踪 main，不是 dev） |
 | 本地工作副本 | `/tmp/codex-projects/hireaipeople-theme`（**仓库根 = 主题根**） |
-| 当前版本 | v3.14.15（工作区，待发布；**v3.14.15 = 英文首页机器人/制造业案例卡直链英文文章**；**v3.14.14 = 首页案例&洞察改为机器人/美妆/制造业三张真实案例（中英）**；以 `style.css` 的 `Version:` 为唯一来源；**v3.14.6 = v3.14.5 + home 组 FAQ 重复文章一次性清理**；**v3.14.3 = 回退 v3.14.2，代码等同 v3.14.1**；版本号必须高于 3.14.2，否则 WP PUC 不会提示回退更新；不含 v3.14.2 的首页 FAQ 文章数据层） |
+| 当前版本 | v3.14.20（工作区，待发布；**v3.14.20 = 首页案例区主/侧卡对调：美妆升主卡、机器人降侧卡 1、制造业保持侧卡 2（中英）**；上一发布版本为 v3.14.19；以 `style.css` 的 `Version:` 为唯一来源） |
 | 线上实际生效版本 | **v3.11.40**（2026-12-07 实测：`/zh/faq/` 与 `/en/faq-3/` 均加载 `style.css?ver=3.11.40`）。**每次发版后请回填此字段**（Echo 修改 2026-11-13，Codex 回填 2026-12-06 / 2026-12-07） |
 | 部署环境 | 阿里云香港 ECS + 宝塔面板（IP / SSH / 面板凭据**只找 Sasha**，禁止写进仓库） |
 | 负责人 | Sasha（决策/发布）；Echo（内容/运营）；Codex CLI（代码） |
@@ -225,6 +225,7 @@ sudo systemctl reload php-fpm-84.service
 | `/en/my-account/` 301 回中文 / 账户子页 404 | 账户页长期是单物理页例外，Polylang 没有英文翻译页；中英页面共用 `my-account` slug 时，`pagename` 可能先解析到另一语言的页面 | v3.14.13 一次性迁移 `hireai_account_en_page_migrate_v1()`（`init` 21，option `hireai_account_en_page_v1`）创建/修复英文物理页并建立翻译关系；`request` 过滤器对 `my-account` 路径直接钉对应 `page_id`；`wp_unique_post_slug` 用 `_hireai_account_en_page` 标记保住英文页 slug。`?lang=` 仅在英文页不存在时降级，成功建页后不再生成 |
 | 首页案例卡仍是「Aurelian Prime / 电商视觉革命 55% / 未来交响乐」旧占位 | 线上实际走 legacy `fp_case1/2_*` fallback，不是 `fp_cases_minor_repeater`；只改 repeater 或只改模板默认值都不够 | v3.14.14 一次性迁移 `hireai_home_cases_content_v1()`（`init` 24，option `hireai_home_cases_v1`）同时写 `fp_case_major_*`、`fp_cases_minor_repeater`（含 `url_zh`/`url_en`）和 legacy `fp_case1/2_*`；成功日志 `[hireai home cases] done`。改完仍显示旧卡先看 option 是否已写、再 reload `php-fpm-84.service` |
 | 英文首页机器人/制造业案例卡仍指向 `/en/cases-insights-2/` | v3.14.14 改版时两篇英文文章（3307/3308）尚未发布，英文主案例与制造业侧卡只写了列表页 URL；美妆侧卡已指向 2986 | v3.14.15 一次性迁移 `hireai_home_cases_en_links_v1()`（`init` 25，option `hireai_home_cases_en_links_v1`）：只改英文首页 `fp_case_major_url_en` → post 3307、`fp_case2_url_en` 与 repeater 制造业行 `url_en` → post 3308，美妆保持 post 2986；同步 `functions.php` ACF 默认值与 `front-page.php` fallback；成功日志 `[hireai home cases en links] done` |
+| 首页案例区主/侧卡顺序改回旧版 | v3.14.14 迁移同时写了 `fp_case_major_*`、`fp_case1/2_*` 和 `fp_cases_minor_repeater`；只改 ACF 默认值或 `front-page.php` fallback 不会覆盖已存数据，且 repeater 在模板里优先于 legacy 字段 | v3.14.20 一次性迁移 `hireai_home_cases_swap_v31420()`（`init` 26，option `hireai_home_cases_swap_v31420`）：写 `fp_case_major_* = 美妆`、`fp_case1_* = 机器人`、`fp_case2_* = 制造业`（中英各一套），并 `delete_field` 清空 `fp_cases_minor_repeater`，让前台走 legacy 字段/代码默认；成功日志 `[hireai home cases swap] done` |
 
 ---
 
@@ -332,3 +333,9 @@ Codex 调试产生的临时文件（`*-SUMMARY.md`、`specs-review/`、`*.bak`�
 | 日期 | 变更 | 执行者 |
 | --- | --- | --- |
 | 2026-12-11 | **v3.14.16 Hero CTA 全量核对（待发布、未打 tag）**：①7 页 × 中英文共 14 个物理页的 eyebrow / headline / subheadline / 双按钮文案与链接统一为目标文案；首页 headline 按 `fp_hero_static + fp_hero_accent_primary/secondary` 语义拆行，案例页 h1 按 `ci_hero_h1_pre/em` 拆分 ②`functions.php` 同步 ACF `default_value`，关于/数字员工/案例/FAQ/联系页新增 Hero 双按钮字段；`page-about.php`、`page-ai-employees.php`、`page-ai-solutions.php`、`page-cases-insights.php`、`page-faq.php`、`page-contact.php` 补模板 fallback 与双按钮输出 ③新增一次性迁移 `hireai_hero_cta_v1()`（`init` 21，option `hireai_hero_cta_v1`，14 页 `update_field()`，成功 `error_log('[hireai hero cta] done')`，失败不写 option 便于重试）④`admin_enqueue_scripts` 仅在 `edit.php` 且 `$screen->base === 'edit'` 注入列表 CSS：标题列 36%/340px、Rank Math 列 110px、≤1400px 隐藏 keyword/links、Polylang `column-language_*` 60px、单元格 `vertical-align:top` ⑤`php -l` 8 个 PHP 文件通过，静态核对 14 页 104 个字段值与模板 fallback 全部一致；`style.css` 3.14.15→3.14.16 | Codex |
+
+## 17. v3.14.20 变更记录
+
+| 日期 | 变更 | 执行者 |
+| --- | --- | --- |
+| 2026-12-11 | **v3.14.20 首页案例区主/侧卡对调（待发布、未打 tag）**：①`front-page.php` 主卡 fallback 改为美妆（标题/描述/封面 2921/中文 post 2907/英文 `beauty-ecommerce-dtc-visual-design-case`），侧卡 1 改为机器人（封面 2648、中文 post 2638、英文 `robotics-brand-visual-deck-templates`），侧卡 2 制造业不变（封面 3294、中文 post 2884、英文 `manufacturing-30-year-oem-brand`）；中英各一套 ②`functions.php` 同步 `fp_case_major_*` / `fp_case1_*` 的 ACF `default_value` 与 URL 默认值，`fp_case2_*` 保持制造业 ③新增一次性迁移 `hireai_home_cases_swap_v31420()`（`init` 26，option `hireai_home_cases_swap_v31420`，失败 10 分钟 transient 冷却）：中英首页分别写 `fp_case_major_* = 美妆`、`fp_case1_* = 机器人`、`fp_case2_* = 制造业`，并清空 v3.14.14 种子留下的 `fp_cases_minor_repeater`，避免 repeater 优先于 legacy 字段导致旧顺序复活；成功日志 `[hireai home cases swap] done` ④离线 harness 执行真实 `front-page.php` 案例块与迁移函数：空 ACF、旧种子数据、迁移后三种状态的中英主卡/侧卡 1/侧卡 2 标题、封面、链接全部通过，迁移二次执行短路 ⑤`php -l front-page.php functions.php` 通过，禁 CDN / Material Symbols 0 命中；`style.css` 3.14.19→3.14.20 | Codex |

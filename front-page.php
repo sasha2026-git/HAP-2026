@@ -278,18 +278,18 @@ $major_label_v360 = $hireai_v360('fp_case_major_label', $lang);
 $major_desc_v360  = $hireai_v360('fp_case_major_desc',  $lang);
 $major_image_v360 = $hireai_v360_image_url('fp_case_major_image');
 
-$major_fallback_image = function_exists('wp_get_attachment_image_url') ? (string) wp_get_attachment_image_url(2648, 'full') : '';
+$major_fallback_image = function_exists('wp_get_attachment_image_url') ? (string) wp_get_attachment_image_url(2921, 'full') : '';
 if ($major_fallback_image === '') {
-    $major_fallback_image = $home . '/assets/img/defaults/case-1.jpg';
+    $major_fallback_image = $home . '/assets/img/defaults/case-2.jpg';
 }
 $major_fallback_url = $is_en
-    ? (function_exists('hireai_site_root_url') ? untrailingslashit(hireai_site_root_url()) . '/en/robotics-brand-visual-deck-templates/' : home_url('/en/robotics-brand-visual-deck-templates/'))
-    : (function_exists('get_permalink') && get_permalink(2638) ? (string) get_permalink(2638) : home_url('/cases-insights/'));
+    ? (function_exists('hireai_site_root_url') ? untrailingslashit(hireai_site_root_url()) . '/en/beauty-ecommerce-dtc-visual-design-case/' : home_url('/en/beauty-ecommerce-dtc-visual-design-case/'))
+    : (function_exists('get_permalink') && get_permalink(2907) ? (string) get_permalink(2907) : home_url('/cases-insights/'));
 
 $major_case = [
     'label' => $major_label_v360 ?: hireai_field_lang('fp_case_major_label', $lang, $is_en ? 'CASE STUDY' : '案例研究', $front_page_id),
-    'title' => $major_title_v360 ?: hireai_field_lang('fp_case_major_title', $lang, $is_en ? 'Robotics | Brand Visual & Deck Templates' : '机器人行业｜品牌视觉与 PPT 模板', $front_page_id),
-    'desc'  => $major_desc_v360  ?: hireai_field_lang('fp_case_major_desc',  $lang, $is_en ? 'A reusable visual and presentation system for a robotics brand — key visual, page layouts and deck templates in one language.' : '为机器人品牌做一套可复用的视觉与演示模板，从主视觉到页模板一次打通。', $front_page_id),
+    'title' => $major_title_v360 ?: hireai_field_lang('fp_case_major_title', $lang, $is_en ? 'Beauty E-commerce | DTC Visual System' : '美妆电商｜独立站视觉全案', $front_page_id),
+    'desc'  => $major_desc_v360  ?: hireai_field_lang('fp_case_major_desc',  $lang, $is_en ? 'Key visual, homepage and product pages — one visual system ready to launch.' : '从主视觉、首页到详情页，一套能直接上架的电商视觉。', $front_page_id),
     'img'   => $major_image_v360 ?: hireai_image('fp_case_major_image', $major_fallback_image, $front_page_id),
     'url'   => $hireai_v360_url('fp_case_major_url') ?: $major_fallback_url,
 ];
@@ -336,11 +336,11 @@ if (count($side_cases) < 2) {
     foreach ([1, 2] as $i) {
         if (count($side_cases) >= 2) break;
         $dflt_zh = [
-            1 => ['tag' => '案例研究', 'title' => '美妆电商｜独立站视觉全案', 'desc' => '从主视觉、首页到详情页，一套能直接上架的电商视觉。', 'img_id' => 2921, 'img' => 'case-2', 'url' => home_url('/cases-insights/')],
-            2 => ['tag' => '案例研究', 'title' => '制造业｜三十年代工厂的品牌整理', 'desc' => '把工厂的产能与工艺，翻译成客户看得懂的品牌语言。', 'img_id' => 3294, 'img' => 'case-3', 'url' => home_url('/cases-insights/')],
+            1 => ['tag' => '案例研究', 'title' => '机器人行业｜品牌视觉与 PPT 模板', 'desc' => '为机器人品牌做一套可复用的视觉与演示模板，从主视觉到页模板一次打通。', 'img_id' => 2648, 'img' => 'case-1', 'url' => function_exists('get_permalink') && get_permalink(2638) ? (string) get_permalink(2638) : home_url('/cases-insights/')],
+            2 => ['tag' => '案例研究', 'title' => '制造业｜三十年代工厂的品牌整理', 'desc' => '把工厂的产能与工艺，翻译成客户看得懂的品牌语言。', 'img_id' => 3294, 'img' => 'case-3', 'url' => function_exists('get_permalink') && get_permalink(2884) ? (string) get_permalink(2884) : home_url('/cases-insights/')],
         ];
         $dflt_en = [
-            1 => ['tag' => 'CASE STUDY', 'title' => 'Beauty E-commerce | DTC Visual System', 'desc' => 'Key visual, homepage and product pages — one visual system ready to launch.', 'img_id' => 2921, 'img' => 'case-2', 'url' => $home_root . '/en/beauty-ecommerce-dtc-visual-design-case/'],
+            1 => ['tag' => 'CASE STUDY', 'title' => 'Robotics | Brand Visual & Deck Templates', 'desc' => 'A reusable visual and presentation system for a robotics brand — key visual, page layouts and deck templates in one language.', 'img_id' => 2648, 'img' => 'case-1', 'url' => $home_root . '/en/robotics-brand-visual-deck-templates/'],
             2 => ['tag' => 'CASE STUDY', 'title' => 'Manufacturing | Brand System for a 30-Year OEM', 'desc' => 'Turning factory capability and process into a brand language clients can read.', 'img_id' => 3294, 'img' => 'case-3', 'url' => $home_root . '/en/manufacturing-30-year-oem-brand/'],
         ];
         $d = $is_en ? $dflt_en[$i] : $dflt_zh[$i];
