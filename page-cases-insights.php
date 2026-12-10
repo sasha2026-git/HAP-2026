@@ -283,6 +283,7 @@ html body .art-card__cta,html body .art:hover .art-card__cta,html body .art:acti
 
 .consult{background:var(--dark);position:relative;overflow:hidden;padding:80px 24px;text-align:center}
 .consult__glow{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:600px;height:600px;background:radial-gradient(circle,rgba(119,90,25,.2),transparent 70%);pointer-events:none}
+.consult__kicker{display:block;margin:0 0 16px;font-family:var(--fb);font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-l);position:relative}
 .consult h2{font-family:var(--fd);font-size:clamp(28px,3.5vw,48px);color:#fff;margin:0 0 16px;position:relative}
 .consult p{font-size:16px;line-height:1.6;color:rgba(255,255,255,.7);margin:0 0 32px;position:relative}
 .consult__actions{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;position:relative}
@@ -322,27 +323,19 @@ footer .copy{font-size:13px;color:var(--txt-v)}
   <?php
     /* Hero kicker：按当前页面语言服务端只输出一侧 */
     echo '<span class="kicker">';
-    echo $ci_bi('ci_hero_kicker', '真实实践，持续探索', 'Real-World Practice. Continuous Exploration.', $ci_lang);
+    echo $ci_bi('ci_hero_kicker', '见证真实商业增长', 'Witness Real Business Growth', $ci_lang);
     echo '</span>';
 
     /* Hero h1：em 部分单独 ACF 字段（避免 wp_kses_post 风险），按当前页面语言只读取一侧 */
-    $h1_pre = (string) $ci_field_lang_force('ci_hero_h1_pre_zh', '看见 AI 创造的', 'See the Real Value ', $ci_lang);
-    $h1_em  = (string) $ci_field_lang_force('ci_hero_h1_em_zh',  '真实价值',   'AI Can Create.',  $ci_lang);
-    $ci_hero_cta_1_label = (string) $ci_field_lang_force('ci_hero_cta_1_label', '方案&价格', 'Explore Solutions & Pricing', $ci_lang);
-    $ci_hero_cta_1_url   = (string) $ci_field_lang_force('ci_hero_cta_1_url', '/zh/ai-solutions/', '/en/ai-solutions-2/', $ci_lang);
-    $ci_hero_cta_2_label = (string) $ci_field_lang_force('ci_hero_cta_2_label', '开启合作', "Let's Work Together", $ci_lang);
-    $ci_hero_cta_2_url   = (string) $ci_field_lang_force('ci_hero_cta_2_url', '/zh/contact/', '/en/contact-2/', $ci_lang);
+    $h1_pre = (string) $ci_field_lang_force('ci_hero_h1_pre_zh', '实战沉淀，', 'Proven Execution, ', $ci_lang);
+    $h1_em  = (string) $ci_field_lang_force('ci_hero_h1_em_zh',  '前沿洞察',   'Frontier Insights',  $ci_lang);
   ?>
   <h1>
     <span class="<?php echo esc_attr($ci_lang); ?>"><?php echo esc_html($h1_pre); ?><em><?php echo esc_html($h1_em); ?></em></span>
   </h1>
   <p>
-    <?php echo $ci_bi('ci_hero_p_zh', '从实际合作案例到行业趋势洞察，探索 AI 与专业经验结合的更多可能', "From real client projects to industry insights, discover what's possible when AI meets human expertise.", $ci_lang); ?>
+    <?php echo $ci_bi('ci_hero_p_zh', '探索AI重塑业务流的标杆实践与深度思考', 'Explore benchmark practices and deep insights reshaping workflows.', $ci_lang); ?>
   </p>
-  <div class="hero__actions" style="margin-top:28px">
-    <a class="btn btn-solid" href="<?php echo esc_url(hireai_localized_url($ci_hero_cta_1_url)); ?>"><?php echo esc_html($ci_hero_cta_1_label); ?></a>
-    <a class="btn btn-outline" href="<?php echo esc_url(hireai_localized_url($ci_hero_cta_2_url)); ?>"><?php echo esc_html($ci_hero_cta_2_label); ?></a>
-  </div>
 <div style="width:1px;height:40px;background:linear-gradient(180deg,#775a19,transparent);margin:20px auto 0"></div>
 </section>
 
@@ -828,18 +821,19 @@ footer .copy{font-size:13px;color:var(--txt-v)}
 
 <section class="consult">
   <div class="consult__glow"></div>
+  <span class="consult__kicker"><?php echo $ci_bi('ci_consult_kicker', '真实实践，持续探索', 'Real-World Practice. Continuous Exploration.'); ?></span>
   <h2>
-    <?php echo $ci_bi('ci_consult_h2_zh', '准备好定义您的传承了吗？', 'Ready to define your legacy?'); ?>
+    <?php echo $ci_bi('ci_consult_h2_zh', '看见 AI 创造的真实价值', 'See the Real Value AI Can Create.'); ?>
   </h2>
   <p>
-    <?php echo $ci_bi('ci_consult_p_zh', '加入全球领先的品牌 AI 数字员工计划。迈出第一步。', "Join the world's leading brands in the new era of digital human excellence."); ?>
+    <?php echo $ci_bi('ci_consult_p_zh', '从实际合作案例到行业趋势洞察，探索 AI 与专业经验结合的更多可能', "From real client projects to industry insights, discover what's possible when AI meets human expertise."); ?>
   </p>
   <div class="consult__actions">
-    <a class="consult__btn" href="<?php echo esc_url( hireai_localized_url( (string) $ci_field( 'ci_consult_btn_url', '/contact/', '/contact/' ) ) ); ?>">
-      <?php echo $ci_bi('ci_consult_btn_zh', '立即咨询', 'Initiate Consultation'); ?>
+    <a class="consult__btn" href="<?php echo esc_url( hireai_localized_url( (string) $ci_field( 'ci_consult_btn_url', '/zh/ai-solutions/', '/en/ai-solutions-2/' ) ) ); ?>">
+      <?php echo $ci_bi('ci_consult_btn_zh', '方案&价格', 'Explore Solutions & Pricing'); ?>
     </a>
-    <a class="consult__btn consult__btn--ghost" href="<?php echo esc_url( hireai_localized_url( (string) $ci_field( 'ci_consult_btn2_url', '/faq/#why-hireai', '/faq/#why-hireai' ) ) ); ?>">
-      <?php echo $ci_bi('ci_consult_btn2', '为什么合作聘AI', 'Why HireAIPeople'); ?>
+    <a class="consult__btn consult__btn--ghost" href="<?php echo esc_url( hireai_localized_url( (string) $ci_field( 'ci_consult_btn2_url', '/zh/contact/', '/en/contact-2/' ) ) ); ?>">
+      <?php echo $ci_bi('ci_consult_btn2', '开启合作', "Let's Work Together"); ?>
     </a>
   </div>
 </section>

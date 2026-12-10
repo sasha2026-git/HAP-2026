@@ -28,7 +28,7 @@ $canonical_page_id = function_exists('hireai_custom_template_canonical_id')
     : 0;
 $page_id = $canonical_page_id > 0 ? $canonical_page_id : get_the_ID();
 
-$hero_kicker = hireai_field('about_hero_kicker', $is_en ? 'Human Expertise. Unlocking the Value of AI.' : '以人的专业，释放 AI 的价值', $page_id);
+$hero_kicker = hireai_field('about_hero_kicker', $is_en ? 'THE ATELIER' : '智慧工坊', $page_id);
 
 /*
  * Duplicate postmeta hotfix.
@@ -50,14 +50,10 @@ if ($hero_title_meta_key !== '') {
     }
 }
 if ($hero_title === '') {
-    $hero_title = hireai_field('about_hero_heading', $is_en ? 'Where Expertise and Intelligence Create More Possibilities.' : '让专业与智能，共创更多可能', $page_id);
+    $hero_title = hireai_field('about_hero_heading', get_the_title($page_id), $page_id);
 }
 
-$hero_subtitle = hireai_field('about_hero_accent', $is_en ? 'We bring human experience and AI capabilities together to turn great ideas into reality.' : '连接人的经验与 AI 的能力，让每一个好想法都能走向实践', $page_id);
-$hero_cta_1_label = hireai_field('about_hero_cta_1_label', $is_en ? 'Meet Our AI Employees' : '认识 AI 数字员工', $page_id);
-$hero_cta_1_url = hireai_field('about_hero_cta_1_url', $is_en ? '/en/ai-employees-2/' : '/zh/ai-employees/', $page_id);
-$hero_cta_2_label = hireai_field('about_hero_cta_2_label', $is_en ? "Let's Work Together" : '开启合作', $page_id);
-$hero_cta_2_url = hireai_field('about_hero_cta_2_url', $is_en ? '/en/contact-2/' : '/zh/contact/', $page_id);
+$hero_subtitle = hireai_field('about_hero_accent', $is_en ? 'Where High Technology Meets Haute Couture.' : '当代科技，邂逅高级定制。', $page_id);
 
 $story_number = hireai_field('about_story_number', '01', $page_id);
 $story_kicker = hireai_field('about_story_kicker', $is_en ? 'FORGING FORWARD WITH AMBITION · ABOUT US' : '以雄心持续向前 · 关于我们', $page_id);
@@ -101,15 +97,15 @@ $team_image_alt = hireai_field('about_team_image_alt', $is_en ? 'The HireAIPeopl
 $team_cta_label = hireai_field('about_team_cta_label', $is_en ? 'Explore AI Employees' : '了解AI员工', $page_id);
 $team_cta_url = hireai_field('about_team_cta_url', '/ai-employees/', $page_id);
 
-$cta_kicker = hireai_field('about_cta_kicker', $is_en ? 'CO-CREATE THE FUTURE' : '共创未来', $page_id);
-$cta_title = hireai_field('about_cta_title', $is_en ? 'Ready to explore with greater ambition?' : '准备好更有雄心地探索吗？', $page_id);
+$cta_kicker = hireai_field('about_cta_kicker', $is_en ? 'Human Expertise. Unlocking the Value of AI.' : '以人的专业，释放 AI 的价值', $page_id);
+$cta_title = hireai_field('about_cta_title', $is_en ? 'Where Expertise and Intelligence Create More Possibilities.' : '让专业与智能，共创更多可能', $page_id);
 $cta_subtitle = hireai_field('about_cta_subtitle', $is_en
-    ? 'Tell us where your business must go next. We will design, refine, and operate the AI workforce beside you.'
-    : '告诉我们业务的下一站。我们会与你共同设计、打磨并运营 AI 数字员工。', $page_id);
-$cta_primary_label = hireai_field('about_cta_primary_label', $is_en ? 'Initiate Contact' : '发起联络', $page_id);
-$cta_primary_url = hireai_field('about_cta_primary_url', '/contact/', $page_id);
-$cta_secondary_label = hireai_field('about_cta_secondary_label', $is_en ? 'Examine Case Studies' : '查看案例&洞察', $page_id);
-$cta_secondary_url = hireai_field('about_cta_secondary_url', '/cases-insights/', $page_id);
+    ? 'We bring human experience and AI capabilities together to turn great ideas into reality.'
+    : '连接人的经验与 AI 的能力，让每一个好想法都能走向实践', $page_id);
+$cta_primary_label = hireai_field('about_cta_primary_label', $is_en ? 'Meet Our AI Employees' : '认识 AI 数字员工', $page_id);
+$cta_primary_url = hireai_field('about_cta_primary_url', $is_en ? '/en/ai-employees-2/' : '/zh/ai-employees/', $page_id);
+$cta_secondary_label = hireai_field('about_cta_secondary_label', $is_en ? "Let's Work Together" : '开启合作', $page_id);
+$cta_secondary_url = hireai_field('about_cta_secondary_url', $is_en ? '/en/contact-2/' : '/zh/contact/', $page_id);
 $cta_assurance_1 = hireai_field('about_cta_assurance_1', $is_en ? 'Strict NDA Protected' : '严格 NDA 保护', $page_id);
 $cta_assurance_2 = hireai_field('about_cta_assurance_2', $is_en ? 'Sovereign Architecture' : '自主可控架构', $page_id);
 
@@ -184,10 +180,6 @@ html body .hireai-about-team__title{max-width:820px;margin:0 auto 18px;font-fami
             <span class="kicker"><?php echo esc_html($hero_kicker); ?></span>
             <h1 id="hireai-about-title"><?php echo esc_html($hero_title); ?></h1>
             <p><?php echo esc_html($hero_subtitle); ?></p>
-            <div class="hero__actions" style="margin-top:28px">
-                <a class="btn btn-solid" href="<?php echo esc_url(hireai_localized_url($hero_cta_1_url)); ?>"><?php echo esc_html($hero_cta_1_label); ?></a>
-                <a class="btn btn-outline" href="<?php echo esc_url(hireai_localized_url($hero_cta_2_url)); ?>"><?php echo esc_html($hero_cta_2_label); ?></a>
-            </div>
         </div>
         <div style="width:1px;height:40px;background:linear-gradient(180deg,#775a19,transparent);margin:20px auto 0"></div>
     </header>
@@ -271,8 +263,8 @@ html body .hireai-about-team__title{max-width:820px;margin:0 auto 18px;font-fami
                 <h2 id="hireai-about-cta-title" class="hireai-about-cta__title"><?php echo esc_html($cta_title); ?></h2>
                 <p class="hireai-about-cta__subtitle"><?php echo esc_html($cta_subtitle); ?></p>
                 <div class="hireai-about-cta__actions">
-                    <a class="hireai-about-cta__button hireai-about-cta__button--primary" href="<?php echo esc_url($cta_primary_url); ?>"><?php echo esc_html($cta_primary_label); ?><?php echo hireai_svg('east', 16, 'hireai-about-icon'); ?></a>
-                    <a class="hireai-about-cta__button hireai-about-cta__button--secondary" href="<?php echo esc_url($cta_secondary_url); ?>"><?php echo esc_html($cta_secondary_label); ?><?php echo hireai_svg('arrow-forward', 16, 'hireai-about-icon'); ?></a>
+                    <a class="hireai-about-cta__button hireai-about-cta__button--primary" href="<?php echo esc_url(hireai_localized_url($cta_primary_url)); ?>"><?php echo esc_html($cta_primary_label); ?><?php echo hireai_svg('east', 16, 'hireai-about-icon'); ?></a>
+                    <a class="hireai-about-cta__button hireai-about-cta__button--secondary" href="<?php echo esc_url(hireai_localized_url($cta_secondary_url)); ?>"><?php echo esc_html($cta_secondary_label); ?><?php echo hireai_svg('arrow-forward', 16, 'hireai-about-icon'); ?></a>
                 </div>
                 <p class="hireai-about-cta__assurance">
                     <span><?php echo hireai_svg('shield', 16, 'hireai-about-icon'); ?><?php echo esc_html($cta_assurance_1); ?></span>

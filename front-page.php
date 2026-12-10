@@ -30,12 +30,12 @@ $front_page_id = function_exists('hireai_front_page_data_id') ? hireai_front_pag
    ═══════════════════════════════════════════════════════════════════════ */
 
 /* Hero */
-$hero_kicker   = hireai_field_lang('fp_hero_kicker',   $lang, $is_en ? 'Human Expertise + AI. Creating More Together.' : 'AI + 人工，携手共创', $front_page_id);
-$hero_static   = hireai_field_lang('fp_hero_static',   $lang, $is_en ? 'Start Your' : '即刻开启', $front_page_id);
-$hero_accent_primary   = hireai_field_lang('fp_hero_accent_primary', $lang, $is_en ? 'AI-Powered Productivity' : 'AI 提效之旅', $front_page_id);
-$hero_accent_secondary = hireai_field_lang('fp_hero_accent_secondary', $lang, $is_en ? 'Journey Today.' : '', $front_page_id);
+$hero_kicker   = hireai_field_lang('fp_hero_kicker',   $lang, $is_en ? 'AETHER LUXE AI' : '工匠精神与算法', $front_page_id);
+$hero_static   = hireai_field_lang('fp_hero_static',   $lang, $is_en ? 'Redefining' : '重新定义', $front_page_id);
+$hero_accent_primary   = hireai_field_lang('fp_hero_accent_primary', $lang, $is_en ? 'Digital' : '', $front_page_id);
+$hero_accent_secondary = hireai_field_lang('fp_hero_accent_secondary', $lang, $is_en ? 'Productivity' : '', $front_page_id);
 if ('' === $hero_accent_primary && '' === $hero_accent_secondary) {
-    $hero_accent = hireai_field_lang('fp_hero_accent', $lang, $is_en ? 'AI-Powered Productivity Journey Today.' : 'AI 提效之旅', $front_page_id);
+    $hero_accent = hireai_field_lang('fp_hero_accent', $lang, $is_en ? 'Digital Productivity' : '数字生产力', $front_page_id);
     if (preg_match('/^(\p{Han}{2})(\p{Han}+)$/u', $hero_accent, $hero_accent_parts)) {
         $hero_accent_primary   = $hero_accent_parts[1];
         $hero_accent_secondary = $hero_accent_parts[2];
@@ -43,12 +43,12 @@ if ('' === $hero_accent_primary && '' === $hero_accent_secondary) {
         $hero_accent_primary = $hero_accent;
     }
 }
-$hero_subtitle = hireai_field_lang('fp_hero_subtitle', $lang, $is_en ? 'A simpler way to get started. Faster results, made real.' : '轻装启程，快速落地', $front_page_id);
+$hero_subtitle = hireai_field_lang('fp_hero_subtitle', $lang, $is_en ? 'Fusing cutting-edge technology with a luxurious aesthetic to craft your bespoke digital workforce.' : '融合尖端科技与奢华质感，为您打造专属的数字员工矩阵。', $front_page_id);
 $hero_image    = hireai_image('fp_hero_image', $home . '/assets/img/defaults/hero-home.jpg', $front_page_id);
-$hero_cta_1_url   = hireai_field('fp_hero_cta_1_url',   $is_en ? '/en/ai-solutions-2/' : '/zh/ai-solutions/', $front_page_id);
-$hero_cta_1_title = hireai_field_lang('fp_hero_cta_1_title', $lang, $is_en ? 'Explore Solutions & Pricing' : '了解方案&价格', $front_page_id);
-$hero_cta_2_url   = hireai_field('fp_hero_cta_2_url',   $is_en ? '/en/contact-2/' : '/zh/contact/', $front_page_id);
-$hero_cta_2_title = hireai_field_lang('fp_hero_cta_2_title', $lang, $is_en ? 'Talk to a Human Expert' : '联系人工顾问', $front_page_id);
+$hero_cta_1_url   = hireai_field('fp_hero_cta_1_url',   home_url('/ai-employees/'), $front_page_id);
+$hero_cta_1_title = hireai_field_lang('fp_hero_cta_1_title', $lang, $is_en ? 'Explore Series' : '探索系列', $front_page_id);
+$hero_cta_2_url   = hireai_field('fp_hero_cta_2_url',   home_url('/contact/'), $front_page_id);
+$hero_cta_2_title = hireai_field_lang('fp_hero_cta_2_title', $lang, $is_en ? 'Custom Consultation' : '定制咨询', $front_page_id);
 
 /* Products section header */
 $prod_section_kicker = hireai_field_lang('fp_products_kicker', $lang, $is_en ? 'Limited Neural Series' : '限量神经元系列', $front_page_id);
@@ -358,6 +358,155 @@ if (count($side_cases) < 2) {
     }
 }
 
+/* v3.14.22: 文章「首页展示 + 排序」优先于上面的默认案例。
+   有标记文章时：第 1 篇主卡，第 2/3 篇侧卡；不足 3 篇用现有默认按顺序补位。
+   没有任何标记文章时，完全保留上面的现有默认。 */
+$home_case_query_args = [
+    'post_type'           => 'post',
+    'post_status'         => 'publish',
+    'posts_per_page'      => 3,
+    'meta_key'            => 'case_home_order',
+    'orderby'             => 'meta_value_num',
+    'order'               => 'ASC',
+    'ignore_sticky_posts' => true,
+    'no_found_rows'       => true,
+    'meta_query'          => [
+        [
+            'key'     => 'case_on_home',
+            'value'   => '1',
+            'compare' => '=',
+            'type'    => 'NUMERIC',
+        ],
+    ],
+];
+if (function_exists('pll_current_language')) {
+    $home_case_query_args['lang'] = $lang;
+}
+$home_case_query = new WP_Query($home_case_query_args);
+
+if (!empty($home_case_query->posts)) {
+    $default_major_case = $major_case;
+    $default_side_cases = array_values($side_cases);
+
+    $hireai_case_url_key = static function ($url) {
+        $url = is_string($url) ? trim($url) : '';
+        if ($url === '') {
+            return '';
+        }
+        $url = (string) preg_replace('/[?#].*$/', '', $url);
+        return untrailingslashit($url);
+    };
+    $hireai_case_trim = static function ($text, $limit = 60) {
+        $text = trim((string) preg_replace('/\s+/u', ' ', wp_strip_all_tags((string) $text)));
+        if ($text === '') {
+            return '';
+        }
+        if (function_exists('mb_strlen') && function_exists('mb_substr')) {
+            return mb_strlen($text) > $limit ? mb_substr($text, 0, $limit) . '…' : $text;
+        }
+        if (preg_match_all('/./us', $text, $chars) && is_array($chars[0])) {
+            return count($chars[0]) > $limit ? implode('', array_slice($chars[0], 0, $limit)) . '…' : $text;
+        }
+        return strlen($text) > $limit ? substr($text, 0, $limit) . '…' : $text;
+    };
+
+    $case_fallback_images = [
+        (string) ($default_major_case['img'] ?? $major_fallback_image),
+        (string) ($default_side_cases[0]['img'] ?? $major_fallback_image),
+        (string) ($default_side_cases[1]['img'] ?? ($default_side_cases[0]['img'] ?? $major_fallback_image)),
+    ];
+
+    $home_cases = [];
+    foreach (array_values($home_case_query->posts) as $case_index => $case_post) {
+        if (!($case_post instanceof WP_Post)) {
+            continue;
+        }
+
+        $case_id     = (int) $case_post->ID;
+        $case_suffix = $is_en ? '_en' : '_zh';
+
+        $case_title = trim((string) get_post_meta($case_id, 'case_home_title' . $case_suffix, true));
+        if ($case_title === '') {
+            $case_title = (string) $case_post->post_title;
+        }
+
+        $case_desc = trim((string) get_post_meta($case_id, 'case_home_desc' . $case_suffix, true));
+        if ($case_desc === '') {
+            $case_desc = (string) $case_post->post_excerpt;
+            if (trim($case_desc) === '') {
+                $case_desc = (string) $case_post->post_content;
+            }
+            $case_desc = $hireai_case_trim($case_desc, 60);
+        }
+
+        $case_img = '';
+        $thumb_id = (int) get_post_thumbnail_id($case_post);
+        if ($thumb_id > 0) {
+            $case_img = (string) wp_get_attachment_image_url($thumb_id, 'full');
+        }
+        if ($case_img === '') {
+            $case_img = $case_fallback_images[$case_index] ?? $major_fallback_image;
+        }
+
+        $case_label = $is_en ? 'Partnership Case' : '合作案例';
+        $home_cases[] = [
+            'post_id' => $case_id,
+            'label'   => $case_label,
+            'tag'     => $case_label,
+            'title'   => $case_title,
+            'desc'    => $case_desc,
+            'img'     => $case_img,
+            'url'     => (string) get_permalink($case_post),
+        ];
+    }
+
+    if (!empty($home_cases)) {
+        $major_case = $home_cases[0];
+        $side_cases = array_slice($home_cases, 1, 2);
+
+        if (count($side_cases) < 2) {
+            $used_case_keys = [];
+            foreach (array_merge([$major_case], $side_cases) as $used_case) {
+                $used_url = $hireai_case_url_key($used_case['url'] ?? '');
+                if ($used_url !== '') {
+                    $used_case_keys['url:' . $used_url] = true;
+                }
+                $used_title = trim((string) ($used_case['title'] ?? ''));
+                if ($used_title !== '') {
+                    $used_case_keys['title:' . $used_title] = true;
+                }
+            }
+
+            $fallback_cases = array_merge([$default_major_case], array_slice($default_side_cases, 0, 2));
+            foreach ($fallback_cases as $fallback_case) {
+                if (count($side_cases) >= 2) {
+                    break;
+                }
+                if (!is_array($fallback_case) || trim((string) ($fallback_case['title'] ?? '')) === '') {
+                    continue;
+                }
+                $fallback_url   = $hireai_case_url_key($fallback_case['url'] ?? '');
+                $fallback_title = trim((string) ($fallback_case['title'] ?? ''));
+                if (($fallback_url !== '' && isset($used_case_keys['url:' . $fallback_url]))
+                    || ($fallback_title !== '' && isset($used_case_keys['title:' . $fallback_title]))) {
+                    continue;
+                }
+                $fallback_case['tag'] = (string) ($fallback_case['tag'] ?? ($fallback_case['label'] ?? ''));
+                if ($fallback_case['tag'] === '') {
+                    $fallback_case['tag'] = $is_en ? 'Partnership Case' : '合作案例';
+                }
+                $side_cases[] = $fallback_case;
+                if ($fallback_url !== '') {
+                    $used_case_keys['url:' . $fallback_url] = true;
+                }
+                if ($fallback_title !== '') {
+                    $used_case_keys['title:' . $fallback_title] = true;
+                }
+            }
+        }
+    }
+}
+
 /* ═══════════════════════════════════════════════════════════════════════
    ④ FAQ — 双层 fallback (NEW ACF repeater → 旧 fp_faq1..3 + 默认值)
    ═══════════════════════════════════════════════════════════════════════ */
@@ -442,13 +591,13 @@ if (!$faq0_duplicate) {
 /* ═══════════════════════════════════════════════════════════════════════
    ⑤ CTA — NEW ACF 优先 → 旧字段 fallback
    ═══════════════════════════════════════════════════════════════════════ */
-$cta_kicker    = $hireai_v360('fp_cta_kicker',        $lang) ?: ($is_en ? 'NEXT STEP' : '开启旅程');
-$cta_title     = $hireai_v360('fp_cta_title',         $lang) ?: hireai_field_lang('fp_cta_title',    $lang, $is_en ? 'Begin Your AI Hiring Journey' : '开启您的 AI 雇佣之旅', $front_page_id);
-$cta_desc      = $hireai_v360('fp_cta_subtitle',      $lang) ?: hireai_field_lang('fp_cta_desc',     $lang, $is_en ? 'Speak with our team and craft a digital workforce made for you.' : '与我们的团队对话，打造专属您的数字员工阵容。', $front_page_id);
-$cta_btn_title = $hireai_v360('fp_cta_button_label',  $lang) ?: hireai_field_lang('fp_cta_btn_title',$lang, $is_en ? 'Contact Us' : '联系我们', $front_page_id);
-$cta_btn_url   = $hireai_v360_url('fp_cta_button_url') ?: hireai_field('fp_cta_btn_url', home_url('/contact/'), $front_page_id);
-$cta_btn_2_title = hireai_field_lang('fp_cta_secondary_button_label', $lang, $is_en ? 'Why HireAIPeople' : '为什么合作聘AI', $front_page_id);
-$cta_btn_2_url   = hireai_field('fp_cta_secondary_button_url', '/faq/#why-hireai', $front_page_id);
+$cta_kicker    = $hireai_v360('fp_cta_kicker',        $lang) ?: ($is_en ? 'Human Expertise + AI. Creating More Together.' : 'AI + 人工，携手共创');
+$cta_title     = $hireai_v360('fp_cta_title',         $lang) ?: hireai_field_lang('fp_cta_title',    $lang, $is_en ? 'Start Your AI-Powered Productivity Journey Today.' : '即刻开启 AI 提效之旅', $front_page_id);
+$cta_desc      = $hireai_v360('fp_cta_subtitle',      $lang) ?: hireai_field_lang('fp_cta_subtitle',  $lang, $is_en ? 'A simpler way to get started. Faster results, made real.' : '轻装启程，快速落地', $front_page_id);
+$cta_btn_title = $hireai_v360('fp_cta_button_label',  $lang) ?: hireai_field_lang('fp_cta_button_label',$lang, $is_en ? 'Explore Solutions & Pricing' : '了解方案&价格', $front_page_id);
+$cta_btn_url   = $hireai_v360_url('fp_cta_button_url') ?: hireai_field('fp_cta_button_url', $is_en ? '/en/ai-solutions-2/' : '/zh/ai-solutions/', $front_page_id);
+$cta_btn_2_title = hireai_field_lang('fp_cta_secondary_button_label', $lang, $is_en ? 'Talk to a Human Expert' : '联系人工顾问', $front_page_id);
+$cta_btn_2_url   = hireai_field('fp_cta_secondary_button_url', $is_en ? '/en/contact-2/' : '/zh/contact/', $front_page_id);
 
 
 /* i18n text */
@@ -959,11 +1108,11 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
         <p class="hireai-fp-cta__desc"><?php echo esc_html($cta_desc); ?></p>
         <?php endif; ?>
         <div class="hireai-fp-cta__actions">
-            <a class="hireai-fp__btn hireai-fp__btn--gold" href="<?php echo esc_url($cta_btn_url); ?>">
+            <a class="hireai-fp__btn hireai-fp__btn--gold" href="<?php echo esc_url(hireai_localized_url($cta_btn_url)); ?>">
                 <?php echo esc_html($cta_btn_title); ?>
             </a>
             <?php if ($cta_btn_2_title) : ?>
-            <a class="hireai-fp__btn hireai-fp__btn--outline" href="<?php echo esc_url($cta_btn_2_url); ?>">
+            <a class="hireai-fp__btn hireai-fp__btn--outline" href="<?php echo esc_url(hireai_localized_url($cta_btn_2_url)); ?>">
                 <?php echo esc_html($cta_btn_2_title); ?>
             </a>
             <?php endif; ?>

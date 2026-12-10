@@ -16,7 +16,7 @@
 | 仓库 | `git@github.com:sasha2026-git/HAP-2026.git` |
 | 工作分支 | **main**（WordPress 跟踪 main，不是 dev） |
 | 本地工作副本 | `/tmp/codex-projects/hireaipeople-theme`（**仓库根 = 主题根**） |
-| 当前版本 | v3.14.21（工作区，待发布；**v3.14.21 = 首页三张案例卡标签统一「合作案例 / Partnership Case」，制造业侧卡标题换新（中英）**；上一发布版本为 v3.14.20；以 `style.css` 的 `Version:` 为唯一来源） |
+| 当前版本 | v3.14.23（工作区，待发布；**v3.14.23 = 7 页中英 hero 恢复 `13b0fab^` 原文案 + 底部 CTA 换定稿文案 + 两条一次性迁移清理/回填 ACF meta**；上一版本为 v3.14.22（未单独发布，内容已并入本版）；上一发布版本为 v3.14.20；以 `style.css` 的 `Version:` 为唯一来源） |
 | 线上实际生效版本 | **v3.11.40**（2026-12-07 实测：`/zh/faq/` 与 `/en/faq-3/` 均加载 `style.css?ver=3.11.40`）。**每次发版后请回填此字段**（Echo 修改 2026-11-13，Codex 回填 2026-12-06 / 2026-12-07） |
 | 部署环境 | 阿里云香港 ECS + 宝塔面板（IP / SSH / 面板凭据**只找 Sasha**，禁止写进仓库） |
 | 负责人 | Sasha（决策/发布）；Echo（内容/运营）；Codex CLI（代码） |
@@ -227,6 +227,8 @@ sudo systemctl reload php-fpm-84.service
 | 英文首页机器人/制造业案例卡仍指向 `/en/cases-insights-2/` | v3.14.14 改版时两篇英文文章（3307/3308）尚未发布，英文主案例与制造业侧卡只写了列表页 URL；美妆侧卡已指向 2986 | v3.14.15 一次性迁移 `hireai_home_cases_en_links_v1()`（`init` 25，option `hireai_home_cases_en_links_v1`）：只改英文首页 `fp_case_major_url_en` → post 3307、`fp_case2_url_en` 与 repeater 制造业行 `url_en` → post 3308，美妆保持 post 2986；同步 `functions.php` ACF 默认值与 `front-page.php` fallback；成功日志 `[hireai home cases en links] done` |
 | 首页案例区主/侧卡顺序改回旧版 | v3.14.14 迁移同时写了 `fp_case_major_*`、`fp_case1/2_*` 和 `fp_cases_minor_repeater`；只改 ACF 默认值或 `front-page.php` fallback 不会覆盖已存数据，且 repeater 在模板里优先于 legacy 字段 | v3.14.20 一次性迁移 `hireai_home_cases_swap_v31420()`（`init` 26，option `hireai_home_cases_swap_v31420`）：写 `fp_case_major_* = 美妆`、`fp_case1_* = 机器人`、`fp_case2_* = 制造业`（中英各一套），并 `delete_field` 清空 `fp_cases_minor_repeater`，让前台走 legacy 字段/代码默认；成功日志 `[hireai home cases swap] done` |
 | 首页案例卡标签/制造业标题改了默认值但不生效 | ACF meta 已被 v3.14.14/v3.14.20 迁移写入，`get_field()` 优先返回旧值，字段 `default_value` 只在无 meta 时生效 | v3.14.21 一次性迁移 `hireai_home_cases_labels_v31421()`（`init` 27，option `hireai_home_cases_labels_v31421`）：直接更新 `fp_case_major_label_*` / `fp_case1_tag_*` / `fp_case2_tag_*` / `fp_case2_title_*`，并同步仍存在的 repeater 行；成功日志 `[hireai home cases labels] done` |
+| 后台文章已开「首页展示」，首页案例区仍是旧卡 | v3.14.22 的查询要求同时存在 `case_on_home=1` 与 `case_home_order` meta；迁移未跑、文章没有排序值，或页面缓存未清都会落回默认 | 看 error_log `[hireai case home] done` 与 option `hireai_case_home_v1`；确认 6 篇的 `case_home_order` 为 1/2/3、语言正确；再 reload `php-fpm-84.service`。字段组 `group_case_home_fields` 位于所有 post 编辑页 |
+| 改了 hero 文案但前台仍显示旧版 / 底部 CTA 文案跑到 hero | v3.14.18 的 `hireai_hero_cta_v1` 把底部 CTA 定稿写进了 12 个物理页的 hero meta；只回滚模板/ACF 默认值不够，`get_field()` 仍优先读 meta。首页 hero 原本就走 meta，不能只删 | v3.14.23 一次性迁移 `hireai_hero_restore_v1()`（`init` 29，option `hireai_hero_restore_v1`）删除 12 页被覆盖的 hero meta，首页 678/2506 写回原文案；`hireai_bottom_cta_v1()`（`init` 30，option `hireai_bottom_cta_v1`）写 14 页底部 CTA。看 error_log `[hireai hero restore] done` / `[hireai bottom cta] done`；改完 reload `php-fpm-84.service` |
 
 ---
 
@@ -346,3 +348,15 @@ Codex 调试产生的临时文件（`*-SUMMARY.md`、`specs-review/`、`*.bak`�
 | 日期 | 变更 | 执行者 |
 | --- | --- | --- |
 | 2026-12-11 | **v3.14.21 首页案例卡标签与制造业标题更新（待发布、未打 tag）**：①`front-page.php` 主卡 label fallback 改 `合作案例 / Partnership Case`，侧卡 1/2 tag fallback 同步；制造业侧卡默认标题改 `制造业\|OEM/ODM代工厂品牌升级案例` / `Manufacturing \| OEM/ODM Brand Upgrade Case` ②`functions.php` 同步 `fp_case_major_label` / `fp_case1_tag` / `fp_case2_tag` / `fp_case2_title` 的 ACF `default_value`，并同步 v3.14.14/v3.14.20 迁移种子，避免旧迁移重试时把旧文案写回 ③新增一次性迁移 `hireai_home_cases_labels_v31421()`（`init` 27，option `hireai_home_cases_labels_v31421`，失败 10 分钟 transient 冷却）：中英首页分别更新三条标签与制造业标题；若 `fp_cases_minor_repeater` 仍存在，按标题含「制造业 / Manufacturing」匹配并同步双语标签/标题；成功日志 `[hireai home cases labels] done` ④不改卡片结构/样式/链接/图片；`php -l` 184 个 PHP 文件通过，10 个 helper 完整，禁 CDN / Material Symbols 0 命中；`style.css` 3.14.20→3.14.21 | Codex |
+
+## 19. v3.14.22 变更记录
+
+| 日期 | 变更 | 执行者 |
+| --- | --- | --- |
+| 2026-12-11 | **v3.14.22 文章「首页展示 + 排序 + 自定义标题/描述」（待发布、未打 tag）**：①`functions.php` 新增 ACF 字段组 `group_case_home_fields`（location = post_type `post`，全部文章可见）：`case_on_home`（true_false，UI「首页展示」）、`case_home_order`（number，默认 10）、`case_home_title_zh/en`、`case_home_desc_zh/en`（textarea 2 行）②文章列表在标题后新增「首页」（✅ / —）与「排序」（数字）两列，过滤器优先级 12，不改其它列 ③`front-page.php` 案例区优先查询 `post_type=post, post_status=publish, case_on_home=1`，按 `case_home_order` `meta_value_num` ASC 取 3 篇，并按 Polylang `lang` 过滤；第 1 篇主卡，第 2/3 篇侧卡；标题/描述优先用文章首页字段，否则回退 `post_title` / 摘要（60 字截断）；图片用特色图，无图回退现有默认；标签固定「合作案例 / Partnership Case」④不足 3 篇时按现有 `$major_case` / `$side_cases` 顺序补位并按 URL/标题去重；0 篇时完全保留原默认逻辑 ⑤新增一次性迁移 `hireai_case_home_v1()`（`init` 28，option `hireai_case_home_v1`，失败 10 分钟 transient 冷却）：给 2907/2638/2884（中文）与 2986/3307/3308（英文）写入 `case_on_home=1`、排序 1/2/3 和对应语言标题/描述；成功日志 `[hireai case home] done` ⑥离线 harness 执行真实 `front-page.php` 案例块：中英 3 篇顺序、单篇补位去重、0 篇默认、摘要 60 字截断、无特色图回退全部通过；迁移 harness 6 篇 × 4 字段写入、二次执行短路通过 ⑦`php -l` 184 个 PHP 文件通过，10 个 helper 完整，禁 CDN / Material Symbols 0 命中；`style.css` 3.14.21→3.14.22 | Codex |
+
+## 20. v3.14.23 变更记录
+
+| 日期 | 变更 | 执行者 |
+| --- | --- | --- |
+| 2026-12-11 | **v3.14.23 7 页中英 Hero 恢复 + 底部 CTA 定稿（待发布、未打 tag）**：①`front-page.php` 与 6 个 `page-*.php` 的 hero 字段 fallback、hero 按钮 markup 恢复为 `13b0fab^` 基线（首页 hero 标题/副标题/双按钮仍走 ACF meta，模板默认值不变）②`functions.php` 的 hero ACF `default_value` 同步恢复，并移除 v3.14.18 误加的 6 页 hero CTA 字段注册；首页保留 `fp_hero_cta_*`③7 页底部 CTA（首页 `fp_cta_*`、关于 `about_cta_*`、员工 `employees_cta_*`（模板经 `lookbook_*` alias 读取）、方案 `final_cta_*`、案例 `ci_consult_*`、FAQ `cta_*`、联系 `contact_cta_*`）模板 fallback、ACF 默认值、迁移值三处统一为定稿文案；所有 CTA 按钮统一过 `hireai_localized_url()`④新增 `hireai_hero_restore_v1()`（`init` 29，option `hireai_hero_restore_v1`）：删除 `hireai_hero_cta_v1` 写入的 12 个物理页 hero meta（中英 key 全删），首页 678/2506 写回原文案并校验，成功日志 `[hireai hero restore] done`⑤新增 `hireai_bottom_cta_v1()`（`init` 30，option `hireai_bottom_cta_v1`）：向 14 个物理页写入底部 CTA 中英双份 meta 并校验，成功日志 `[hireai bottom cta] done` / `fields=N`；失败不写 option、下请求重试⑥`hireai_hero_cta_v1()` 增加 `hireai_hero_restore_v1` 守卫，避免清理后被旧迁移重新覆盖⑦`php -l` 8 个改动 PHP 文件全部通过，10 个 helper 完整，禁 CDN / Material Symbols 0 命中；`style.css` 3.14.22→3.14.23 | Codex |

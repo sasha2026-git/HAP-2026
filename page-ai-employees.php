@@ -35,22 +35,19 @@ $lb_pid     = $lb_page_id > 0 ? $lb_page_id : (get_the_ID() ?: false);
 /* --------------------------------------------------------------------
  * 1. PAGE FIELDS  (Hero + sections + CTA)
  * -------------------------------------------------------------------- */
-$hero_kicker     = hireai_employees_page_field('lookbook_hero_kicker',   $is_en ? 'Specialized Roles. Intelligent Collaboration.' : '专业分工，智能协作', $lb_pid);
-$hero_title      = hireai_employees_page_field('lookbook_hero_title',    $is_en ? 'Meet the AI Team Working Behind the Scenes.' : '认识幕后 AI 专业团队', $lb_pid);
-$hero_subtitle   = hireai_employees_page_field('lookbook_hero_subtitle', $is_en ? 'From creative work and content to branding and digital operations, our human experts and AI employees work together to help you achieve more.' : '从创意、内容到品牌与数字运营，让人工专家 + AI 员工协助您完成更多工作', $lb_pid);
+$hero_kicker     = hireai_employees_page_field('lookbook_hero_kicker',   $is_en ? 'The Atelier' : '数字工坊', $lb_pid);
+$hero_title      = hireai_employees_page_field('lookbook_hero_title',    $is_en ? 'Elite Digital Solutions' : '精英数字解决方案', $lb_pid);
+$hero_subtitle   = hireai_employees_page_field('lookbook_hero_subtitle', $is_en ? '"AI-led process, Human-delivered results."' : '"AI 主导流程，人类交付成果。"', $lb_pid);
 $hero_image      = hireai_employees_page_image('lookbook_hero_image', '', $lb_pid);
-$hero_cta_1_label = hireai_employees_page_field('employees_hero_cta_1_label', $is_en ? 'Explore Cases & Insights' : '了解案例&洞察', $lb_pid);
-$hero_cta_1_url   = hireai_employees_page_field('employees_hero_cta_1_url', $is_en ? '/en/cases-insights-2/' : '/zh/cases-insights/', $lb_pid);
-$hero_cta_2_label = hireai_employees_page_field('employees_hero_cta_2_label', $is_en ? 'Talk to an Expert' : '与顾问交流', $lb_pid);
-$hero_cta_2_url   = hireai_employees_page_field('employees_hero_cta_2_url', $is_en ? '/en/contact-2/' : '/zh/contact/', $lb_pid);
 
-$cta_heading     = hireai_employees_page_field('lookbook_cta_heading', $is_en ? 'Ready to Redefine Humanity?' : '准备好重新定义人性了吗？', $lb_pid);
-$cta_sub         = hireai_employees_page_field('lookbook_cta_sub',     $is_en ? "Join the exclusive echelon of leaders leveraging Aurelian AI's bespoke ecosystem." : '加入运用 Aurelian AI 专属生态的领袖精英之列。', $lb_pid);
+$cta_kicker      = hireai_employees_page_field('employees_cta_kicker', $is_en ? 'Specialized Roles. Intelligent Collaboration.' : '专业分工，智能协作', $lb_pid);
+$cta_heading     = hireai_employees_page_field('lookbook_cta_heading', $is_en ? 'Meet the AI Team Working Behind the Scenes.' : '认识幕后 AI 专业团队', $lb_pid);
+$cta_sub         = hireai_employees_page_field('lookbook_cta_sub',     $is_en ? 'From creative work and content to branding and digital operations, our human experts and AI employees work together to help you achieve more.' : '从创意、内容到品牌与数字运营，让人工专家 + AI 员工协助您完成更多工作', $lb_pid);
 /* v3.12.0: CTA 双按钮 — 主「联系我们」+ 次「为什么合作聘AI」→ /faq/#why-hireai */
-$cta_btn         = hireai_employees_page_field('lookbook_cta_btn',     $is_en ? 'Contact Us' : '联系我们', $lb_pid);
-$cta_contact_url = hireai_employees_page_field('lookbook_cta_contact_url', home_url('/contact/'), $lb_pid);
-$cta_btn2        = hireai_employees_page_field('lookbook_cta_link',    $is_en ? 'Why HireAIPeople' : '为什么合作聘AI', $lb_pid);
-$cta_secondary_url = hireai_employees_page_field('lookbook_cta_url',   '/faq/#why-hireai', $lb_pid);
+$cta_btn         = hireai_employees_page_field('lookbook_cta_btn',     $is_en ? 'Explore Cases & Insights' : '了解案例&洞察', $lb_pid);
+$cta_contact_url = hireai_employees_page_field('lookbook_cta_contact_url', $is_en ? '/en/cases-insights-2/' : '/zh/cases-insights/', $lb_pid);
+$cta_btn2        = hireai_employees_page_field('lookbook_cta_link',    $is_en ? 'Talk to an Expert' : '与顾问交流', $lb_pid);
+$cta_secondary_url = hireai_employees_page_field('lookbook_cta_url',   $is_en ? '/en/contact-2/' : '/zh/contact/', $lb_pid);
 
 /* 员工行读取链：新编号字段 → 旧编号字段 → 旧 Pro Repeater meta → 兜底。 */
 $raw_rows = hireai_ai_employee_rows($lb_pid, $is_en);
@@ -484,6 +481,17 @@ $raw_rows = array_slice($raw_rows, ($current_page - 1) * $per_page, $per_page);
     margin-bottom: clamp(24px, 3vw, 36px);
 }
 
+.lb-att .lb-cta__kicker {
+    display: block;
+    margin-bottom: 16px;
+    color: #775a19;
+    font-family: var(--font-label, Inter), sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+}
+
 .lb-att .lb-cta__sub {
     max-width: 58ch;
     margin: 0 auto clamp(36px, 5vw, 56px);
@@ -589,10 +597,6 @@ $raw_rows = array_slice($raw_rows, ($current_page - 1) * $per_page, $per_page);
         <span class="kicker"><?php echo esc_html($hero_kicker); ?></span>
         <h1><?php echo esc_html($hero_title); ?></h1>
         <p><?php echo esc_html($hero_subtitle); ?></p>
-        <div class="hero__actions" style="margin-top:28px">
-            <a class="btn btn-solid" href="<?php echo esc_url(hireai_localized_url($hero_cta_1_url)); ?>"><?php echo esc_html($hero_cta_1_label); ?></a>
-            <a class="btn btn-outline" href="<?php echo esc_url(hireai_localized_url($hero_cta_2_url)); ?>"><?php echo esc_html($hero_cta_2_label); ?></a>
-        </div>
         <div style="width:1px;height:40px;background:linear-gradient(180deg,#775a19,transparent);margin:20px auto 0"></div>
     </section>
 
@@ -704,13 +708,16 @@ $raw_rows = array_slice($raw_rows, ($current_page - 1) * $per_page, $per_page);
     <!-- ─────────── CTA ─────────── -->
     <section class="lb-cta">
         <div class="lb-cta__inner">
+            <?php if ($cta_kicker !== '') : ?>
+                <span class="lb-cta__kicker"><?php echo esc_html($cta_kicker); ?></span>
+            <?php endif; ?>
             <h2 class="lb-cta__heading"><?php echo esc_html($cta_heading); ?></h2>
             <p class="lb-cta__sub"><?php echo esc_html($cta_sub); ?></p>
             <div class="lb-cta__actions">
-                <a class="lb-btn lb-btn--primary" href="<?php echo esc_url($cta_contact_url); ?>">
+                <a class="lb-btn lb-btn--primary" href="<?php echo esc_url(hireai_localized_url($cta_contact_url)); ?>">
                     <?php echo esc_html($cta_btn); ?>
                 </a>
-                <a class="lb-btn lb-btn--outline" href="<?php echo esc_url($cta_secondary_url); ?>">
+                <a class="lb-btn lb-btn--outline" href="<?php echo esc_url(hireai_localized_url($cta_secondary_url)); ?>">
                     <?php echo esc_html($cta_btn2); ?>
                 </a>
             </div>

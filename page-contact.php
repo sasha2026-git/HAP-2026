@@ -39,37 +39,36 @@ $page_id = get_the_ID();
 /* --------------------------------------------------------------------
  * 2. HERO FIELDS  (ACF group_page_contact)
  * -------------------------------------------------------------------- */
-$hero_kicker_default = $is_en ? 'Ready to Elevate Your Intelligent Productivity?' : '准备好提升智能生产力了吗';
+$hero_kicker_default = $is_en ? 'Start Your Intelligent Upgrade' : '开启您的智能升级';
 $hero_kicker = function_exists('hireai_field_lang')
     ? hireai_field_lang('header_kicker', $language, $hero_kicker_default, $page_id)
     : hireai_field('header_kicker_' . $language, $hero_kicker_default, $page_id);
 
 // Single-language title — each page renders only its own language.
 $title_zh = function_exists('hireai_field_lang')
-    ? hireai_field_lang('header_title', 'zh', '让我们一起探索 AI 的无限可能', $page_id)
-    : hireai_field('header_title_zh', '让我们一起探索 AI 的无限可能', $page_id);
+    ? hireai_field_lang('header_title', 'zh', '即刻对话，专属定制', $page_id)
+    : hireai_field('header_title_zh', '即刻对话，专属定制', $page_id);
 $title_en = function_exists('hireai_field_lang')
-    ? hireai_field_lang('header_title', 'en', "Let's Explore the Possibilities of AI Together.", $page_id)
-    : hireai_field('header_title_en', "Let's Explore the Possibilities of AI Together.", $page_id);
+    ? hireai_field_lang('header_title', 'en', 'Connect Now, Tailored for You', $page_id)
+    : hireai_field('header_title_en', 'Connect Now, Tailored for You', $page_id);
 
 $hero_subtitle_default = $is_en
-    ? 'Discover our specialist team and service offerings to find the right way to work together.'
-    : '了解我们的专业团队与服务方案，找到适合您的合作方式';
+    ? 'Submit your needs; a dedicated consultant will respond within 24 hours.'
+    : '提交您的业务需求，人工顾问将在24小时内响应';
 $hero_subtitle = function_exists('hireai_field_lang')
     ? hireai_field_lang('header_subtitle', $language, $hero_subtitle_default, $page_id)
     : hireai_field('header_subtitle_' . $language, $hero_subtitle_default, $page_id);
-$hero_cta_primary_text = function_exists('hireai_field_lang')
-    ? hireai_field_lang('header_cta_primary_text', $language, $is_en ? 'Explore FAQs' : '常见问题', $page_id)
-    : hireai_field('header_cta_primary_text_' . $language, $is_en ? 'Explore FAQs' : '常见问题', $page_id);
-$hero_cta_primary_url = function_exists('hireai_field_lang')
-    ? hireai_field_lang('header_cta_primary_url', $language, $is_en ? '/en/faq-3/' : '/zh/faq/', $page_id)
-    : hireai_field('header_cta_primary_url_' . $language, $is_en ? '/en/faq-3/' : '/zh/faq/', $page_id);
-$hero_cta_secondary_text = function_exists('hireai_field_lang')
-    ? hireai_field_lang('header_cta_secondary_text', $language, $is_en ? 'Explore Solutions & Pricing' : '方案&价格', $page_id)
-    : hireai_field('header_cta_secondary_text_' . $language, $is_en ? 'Explore Solutions & Pricing' : '方案&价格', $page_id);
-$hero_cta_secondary_url = function_exists('hireai_field_lang')
-    ? hireai_field_lang('header_cta_secondary_url', $language, $is_en ? '/en/ai-solutions-2/' : '/zh/ai-solutions/', $page_id)
-    : hireai_field('header_cta_secondary_url_' . $language, $is_en ? '/en/ai-solutions-2/' : '/zh/ai-solutions/', $page_id);
+
+/* 底部 CTA（v3.14.23） */
+$contact_cta_kicker = hireai_field('contact_cta_kicker', $is_en ? 'Ready to Elevate Your Intelligent Productivity?' : '准备好提升智能生产力了吗', $page_id);
+$contact_cta_title = hireai_field('contact_cta_title', $is_en ? "Let's Explore the Possibilities of AI Together." : '让我们一起探索 AI 的无限可能', $page_id);
+$contact_cta_subtitle = hireai_field('contact_cta_subtitle', $is_en
+    ? 'Discover our specialist team and service offerings to find the right way to work together.'
+    : '了解我们的专业团队与服务方案，找到适合您的合作方式', $page_id);
+$contact_cta_primary_label = hireai_field('contact_cta_primary_label', $is_en ? 'Explore FAQs' : '常见问题', $page_id);
+$contact_cta_primary_url = hireai_field('contact_cta_primary_url', $is_en ? '/en/faq-3/' : '/zh/faq/', $page_id);
+$contact_cta_secondary_label = hireai_field('contact_cta_secondary_label', $is_en ? 'Explore Solutions & Pricing' : '方案&价格', $page_id);
+$contact_cta_secondary_url = hireai_field('contact_cta_secondary_url', $is_en ? '/en/ai-solutions-2/' : '/zh/ai-solutions/', $page_id);
 
 // Decorative banner image — v3.7.5: 新增 ACF 字段 contact_hero_image，空白回退内置图
 $hero_image = function_exists('hireai_image')
@@ -255,6 +254,16 @@ html body .hireai-c-form__actions .hireai-c-form__submit:hover,html body .hireai
 .hireai-c-qr-placeholder{font-family:var(--hp-font-body);font-size:11px;color:var(--hp-on-surface-var);opacity:.55;letter-spacing:.1em;}
 .hireai-c-qr-label{font-family:var(--hp-font-body);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--hp-on-surface-var);}
 
+.hireai-c-cta{margin:0 clamp(20px,5vw,80px) clamp(72px,9vw,120px);padding:clamp(56px,7vw,88px) clamp(24px,5vw,64px);border:1px solid rgba(119,90,25,.18);border-radius:var(--hp-radius-lg,1rem);background:linear-gradient(180deg,#fff 0%,rgba(233,193,118,.12) 100%);text-align:center;}
+.hireai-c-cta__kicker{display:inline-block;margin-bottom:14px;color:var(--hp-secondary,#775a19);font-family:var(--hp-font-body);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;}
+.hireai-c-cta__title{margin:0 0 14px;font-family:var(--hp-font-serif);font-size:clamp(30px,4vw,52px);line-height:1.15;font-weight:700;color:var(--hp-on-surface,#1a1c1c);}
+.hireai-c-cta__subtitle{max-width:640px;margin:0 auto 38px;font-family:var(--hp-font-body);font-size:16px;line-height:1.7;color:var(--hp-on-surface-var);}
+.hireai-c-cta__actions{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;}
+.hireai-c-cta__btn{display:inline-flex;align-items:center;justify-content:center;padding:16px 32px;border-radius:10px;font-family:var(--hp-font-body);font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;transition:all .3s ease;}
+.hireai-c-cta__btn--primary{border:1px solid #e9c176;background:linear-gradient(135deg,#775a19 0%,#8d6a1d 100%);color:#fff;}
+.hireai-c-cta__btn--primary:hover,.hireai-c-cta__btn--primary:focus-visible{background:linear-gradient(135deg,#8d6a1d 0%,#775a19 100%);color:#fff;box-shadow:0 0 20px rgba(233,193,118,.45);}
+.hireai-c-cta__btn--ghost{border:1px solid rgba(119,90,25,.4);background:transparent;color:var(--hp-on-surface,#1a1c1c);}
+.hireai-c-cta__btn--ghost:hover,.hireai-c-cta__btn--ghost:focus-visible{border-color:var(--hp-secondary,#775a19);color:var(--hp-secondary,#775a19);background:rgba(119,90,25,.05);}
 .hireai-c-invite{margin:0 clamp(20px,5vw,80px) clamp(72px,9vw,120px);padding:clamp(56px,7vw,88px) clamp(24px,5vw,64px);border:1px solid rgba(119,90,25,.18);border-radius:var(--hp-radius-lg,1rem);background:rgba(250,249,249,.72);text-align:center;}
 .hireai-c-invite__kicker{display:inline-block;margin-bottom:14px;color:var(--hp-secondary,#775a19);font-family:var(--hp-font-body);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;}
 .hireai-c-invite__title{margin:0 0 14px;font-family:var(--hp-font-serif);font-size:clamp(30px,4vw,52px);line-height:1.15;font-weight:700;color:var(--hp-on-surface,#1a1c1c);}
@@ -279,6 +288,7 @@ html body .hireai-c-form__actions .hireai-c-form__submit:hover,html body .hireai
 .hireai-c-invite__step-text{margin:0;padding-top:6px;font-family:var(--hp-font-body);font-size:15px;line-height:1.7;color:var(--hp-on-surface-var);}
 .hireai-c-invite__reward{color:var(--hp-secondary,#775a19);font-weight:700;}
 @media (min-width:720px){.hireai-c-invite__row{flex-direction:row;}}
+@media (max-width:640px){.hireai-c-cta__actions{flex-direction:column}.hireai-c-cta__btn{width:100%;}}
 </style>
 
 <main class="hireai-contact">
@@ -292,10 +302,6 @@ html body .hireai-c-form__actions .hireai-c-form__submit:hover,html body .hireai
       <span><?php echo esc_html($is_en ? $title_en : $title_zh); ?></span>
     </h1>
     <p><?php echo esc_html($hero_subtitle); ?></p>
-    <div class="hero__actions" style="margin-top:28px">
-      <a class="btn btn-solid" href="<?php echo esc_url(hireai_localized_url($hero_cta_primary_url)); ?>"><?php echo esc_html($hero_cta_primary_text); ?></a>
-      <a class="btn btn-outline" href="<?php echo esc_url(hireai_localized_url($hero_cta_secondary_url)); ?>"><?php echo esc_html($hero_cta_secondary_text); ?></a>
-    </div>
     <div style="width:1px;height:40px;background:linear-gradient(180deg,#775a19,transparent);margin:20px auto 0"></div>
   </section>
 
@@ -447,6 +453,19 @@ html body .hireai-c-form__actions .hireai-c-form__submit:hover,html body .hireai
 
       </aside>
 
+    </div>
+  </section>
+
+  <!-- ============================================================
+       3b. Bottom CTA — v3.14.23
+       ============================================================ -->
+  <section class="hireai-c-cta" aria-labelledby="hireai-c-cta-title">
+    <span class="hireai-c-cta__kicker"><?php echo esc_html($contact_cta_kicker); ?></span>
+    <h2 id="hireai-c-cta-title" class="hireai-c-cta__title"><?php echo esc_html($contact_cta_title); ?></h2>
+    <p class="hireai-c-cta__subtitle"><?php echo esc_html($contact_cta_subtitle); ?></p>
+    <div class="hireai-c-cta__actions">
+      <a class="hireai-c-cta__btn hireai-c-cta__btn--primary" href="<?php echo esc_url(hireai_localized_url($contact_cta_primary_url)); ?>"><?php echo esc_html($contact_cta_primary_label); ?></a>
+      <a class="hireai-c-cta__btn hireai-c-cta__btn--ghost" href="<?php echo esc_url(hireai_localized_url($contact_cta_secondary_url)); ?>"><?php echo esc_html($contact_cta_secondary_label); ?></a>
     </div>
   </section>
 

@@ -14,24 +14,22 @@ $is_en  = ( '_en' === $suffix );
 $page_id = get_the_ID();
 
 /* ====== 文案（页面 ACF 可编辑，缺省 = 设计稿文案） ====== */
-$hero_kicker       = hireai_field( 'header_kicker', $is_en ? 'Flexible Options. Tailored Collaboration.' : '按需选择，灵活合作', $page_id );
-$hero_title        = hireai_field( 'header_title', $is_en ? 'Find the Right AI Solution for Your Needs.' : '找到适合您的 AI 解决方案', $page_id );
-$hero_subtitle     = hireai_field( 'header_subtitle', $is_en ? 'From understanding your needs to delivering practical results, our flexible services turn AI capabilities into real-world value.' : '从明确需求到实际交付，以灵活的服务方案，让 AI 能力真正落地', $page_id );
-/* v3.14.16: Hero 双按钮恢复渲染。 */
-$hero_cta_primary_text   = hireai_field( 'hero_cta_primary_text', $is_en ? 'Explore FAQs' : '查看常见问题', $page_id );
-$hero_cta_primary_link   = hireai_field( 'hero_cta_primary_link', $is_en ? '/en/faq-3/' : '/zh/faq/', $page_id );
-$hero_cta_secondary_text = hireai_field( 'hero_cta_secondary_text', $is_en ? 'Build Your Custom Solution' : '定制专属方案', $page_id );
-$hero_cta_secondary_link = hireai_field( 'hero_cta_secondary_link', $is_en ? '/en/contact-2/' : '/zh/contact/', $page_id );
+$hero_kicker       = hireai_field( 'header_kicker', $is_en ? 'Transparent Collaboration Models' : '清晰透明的合作模式', $page_id );
+$hero_title        = hireai_field( 'header_title', $is_en ? 'Tailored Scale, Flexible Delivery' : '按需配置，弹性交付', $page_id );
+$hero_subtitle     = hireai_field( 'header_subtitle', $is_en ? 'Eliminate overhead costs; make every investment count.' : '告别冗余人力成本，每一分投入皆见成效', $page_id );
+/* v3.11.21: Hero 按钮不再渲染；ACF 字段 hero_cta_primary_* / hero_cta_secondary_* 保留，后续可直接恢复模板输出。 */
 
 $card_cta_text     = hireai_field( 'card_cta_text', $is_en ? 'Explore More' : '探索更多', $page_id );
 $empty_text        = hireai_field( 'empty_text', $is_en ? 'No solutions in this category yet.' : '该分类下暂无解决方案', $page_id );
 
 /* ====== 收尾 CTA ====== */
-$final_kicker         = hireai_field( 'final_cta_kicker', $is_en ? 'NEXT STEP' : 'NEXT STEP', $page_id );
-$final_title          = hireai_field( 'final_cta_title', $is_en ? 'Ready to Elevate Your Brand?' : '准备好为您的品牌升级了吗？', $page_id );
-$final_subtitle       = hireai_field( 'final_cta_subtitle', $is_en ? 'Tell us your ambitions and we will design a bespoke AI plan around them.' : '告诉我们您的雄心，我们将围绕它设计一套专属 AI 解决方案。', $page_id );
-$final_cta_primary    = hireai_field( 'final_cta_primary_text', $is_en ? 'Start the Conversation' : '开启对话', $page_id );
-$final_cta_secondary  = hireai_field( 'final_cta_secondary_text', $is_en ? 'Browse Cases' : '浏览案例', $page_id );
+$final_kicker         = hireai_field( 'final_cta_kicker', $is_en ? 'Flexible Options. Tailored Collaboration.' : '按需选择，灵活合作', $page_id );
+$final_title          = hireai_field( 'final_cta_title', $is_en ? 'Find the Right AI Solution for Your Needs.' : '找到适合您的 AI 解决方案', $page_id );
+$final_subtitle       = hireai_field( 'final_cta_subtitle', $is_en ? 'From understanding your needs to delivering practical results, our flexible services turn AI capabilities into real-world value.' : '从明确需求到实际交付，以灵活的服务方案，让 AI 能力真正落地', $page_id );
+$final_cta_primary    = hireai_field( 'final_cta_primary_text', $is_en ? 'Explore FAQs' : '查看常见问题', $page_id );
+$final_cta_primary_url = hireai_field( 'final_cta_primary_url', $is_en ? '/en/faq-3/' : '/zh/faq/', $page_id );
+$final_cta_secondary  = hireai_field( 'final_cta_secondary_text', $is_en ? 'Build Your Custom Solution' : '定制专属方案', $page_id );
+$final_cta_secondary_url = hireai_field( 'final_cta_secondary_url', $is_en ? '/en/contact-2/' : '/zh/contact/', $page_id );
 
 $filter_state = function_exists('hireai_get_solution_filter_state')
     ? hireai_get_solution_filter_state($page_id)
@@ -492,10 +490,6 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
         <span class="kicker"><?php echo esc_html( $hero_kicker ); ?></span>
         <h1><?php echo esc_html( $hero_title ); ?></h1>
         <p><?php echo esc_html( $hero_subtitle ); ?></p>
-        <div class="hero__actions" style="margin-top:28px">
-            <a class="btn btn-solid" href="<?php echo esc_url( hireai_localized_url( $hero_cta_primary_link ) ); ?>"><?php echo esc_html( $hero_cta_primary_text ); ?></a>
-            <a class="btn btn-outline" href="<?php echo esc_url( hireai_localized_url( $hero_cta_secondary_link ) ); ?>"><?php echo esc_html( $hero_cta_secondary_text ); ?></a>
-        </div>
         <div style="width:1px;height:40px;background:linear-gradient(180deg,#775a19,transparent);margin:20px auto 0"></div>
     </header>
 
@@ -624,11 +618,11 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
         <h2 class="sols-cta__title"><?php echo esc_html( $final_title ); ?></h2>
         <p class="sols-cta__sub"><?php echo esc_html( $final_subtitle ); ?></p>
         <div class="sols-cta__actions">
-            <a class="btn btn-solid" href="<?php echo esc_url( hireai_localized_url( home_url( '/contact/' ) ) ); ?>">
+            <a class="btn btn-solid" href="<?php echo esc_url( hireai_localized_url( $final_cta_primary_url ) ); ?>">
                 <?php echo esc_html( $final_cta_primary ); ?>
                 <?php echo function_exists( 'hireai_svg' ) ? hireai_svg( 'arrow', 14 ) : ''; ?>
             </a>
-            <a class="btn btn-outline" href="<?php echo esc_url( hireai_localized_url( home_url( '/category/cases/' ) ) ); ?>">
+            <a class="btn btn-outline" href="<?php echo esc_url( hireai_localized_url( $final_cta_secondary_url ) ); ?>">
                 <?php echo esc_html( $final_cta_secondary ); ?>
             </a>
         </div>

@@ -39,18 +39,14 @@ $page_id = get_the_ID();
  * 1. PAGE FIELDS  (Hero + 分组标签 + CTA)
  * -------------------------------------------------------------------- */
 $kicker   = hireai_field('header_kicker',
-    $is_en ? 'Know More. Start with Confidence.' : '了解更多，安心开始', $page_id);
+    $is_en ? 'Comprehensive Partnership Guide' : '全方位合作指南', $page_id);
 $title    = hireai_field('header_title',
-    $is_en ? 'Everything You Want to Know About Working with AI.' : '关于 AI 合作，您想知道的都在这里', $page_id);
+    $is_en ? 'Clarity First, Instant Answers' : '化繁为简，即刻解惑', $page_id);
 $subtitle = hireai_field('header_subtitle',
     $is_en
-        ? "From service workflows to project delivery, we're here to answer your questions."
-        : '从服务流程到交付方式，欢迎沟通任何问题',
+        ? 'From security compliance to delivery standards, get every detail covered.'
+        : '从安全合规到交付标准，了解您关心的每一个细节',
     $page_id);
-$hero_cta_primary_text   = hireai_field('header_cta_primary_text', $is_en ? 'Explore Solutions & Pricing' : '方案&价格', $page_id);
-$hero_cta_primary_url    = hireai_field('header_cta_primary_url', $is_en ? '/en/ai-solutions-2/' : '/zh/ai-solutions/', $page_id);
-$hero_cta_secondary_text = hireai_field('header_cta_secondary_text', $is_en ? 'Talk to an Expert' : '联系顾问', $page_id);
-$hero_cta_secondary_url  = hireai_field('header_cta_secondary_url', $is_en ? '/en/contact-2/' : '/zh/contact/', $page_id);
 $hero_caption = hireai_field('header_hero_caption',
     $is_en ? 'Our Atelier' : '我们的数字工坊', $page_id);
 
@@ -88,14 +84,14 @@ $groups = [
     ],
 ];
 
-$cta_kicker     = hireai_field('cta_kicker',     $is_en ? 'STILL CURIOUS?' : '仍有疑问？', $page_id);
-$cta_title      = hireai_field('cta_title',      $is_en ? 'Ready to Redefine Humanity?' : '准备好重新定义人性了吗？', $page_id);
-$cta_sub        = hireai_field('cta_sub',        $is_en ? "Join the exclusive echelon of leaders leveraging Aurelian AI's bespoke ecosystem." : '加入运用 Aurelian AI 专属生态的领袖精英之列。', $page_id);
+$cta_kicker     = hireai_field('cta_kicker',     $is_en ? 'Know More. Start with Confidence.' : '了解更多，安心开始', $page_id);
+$cta_title      = hireai_field('cta_title',      $is_en ? 'Everything You Want to Know About Working with AI.' : '关于 AI 合作，您想知道的都在这里', $page_id);
+$cta_sub        = hireai_field('cta_sub',        $is_en ? "From service workflows to project delivery, we're here to answer your questions." : '从服务流程到交付方式，欢迎沟通任何问题', $page_id);
 /* v3.12.0: CTA 双按钮 — 主「联系我们」+ 次「为什么合作聘AI」→ /faq/#why-hireai */
-$cta_btn_label  = hireai_field('cta_btn_label',  $is_en ? 'Contact Us' : '联系我们', $page_id);
-$cta_btn_url    = hireai_field('cta_btn_url',    '/contact/', $page_id);
-$cta_link_label = hireai_field('cta_link_label', $is_en ? 'Why HireAIPeople' : '为什么合作聘AI', $page_id);
-$cta_link_url   = hireai_field('cta_link_url',   '/faq/#why-hireai', $page_id);
+$cta_btn_label  = hireai_field('cta_btn_label',  $is_en ? 'Explore Solutions & Pricing' : '方案&价格', $page_id);
+$cta_btn_url    = hireai_field('cta_btn_url',    $is_en ? '/en/ai-solutions-2/' : '/zh/ai-solutions/', $page_id);
+$cta_link_label = hireai_field('cta_link_label', $is_en ? 'Talk to an Expert' : '联系顾问', $page_id);
+$cta_link_url   = hireai_field('cta_link_url',   $is_en ? '/en/contact-2/' : '/zh/contact/', $page_id);
 
 /* --------------------------------------------------------------------
  * 2. HERO IMAGE（ACF image 字段；未上传时回退到内置占位图）
@@ -910,10 +906,6 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
         <?php echo esc_html($title); ?>
       </h1>
       <p><?php echo esc_html($subtitle); ?></p>
-      <div class="hero__actions" style="margin-top:28px">
-        <a class="btn btn-solid" href="<?php echo esc_url(hireai_localized_url($hero_cta_primary_url)); ?>"><?php echo esc_html($hero_cta_primary_text); ?></a>
-        <a class="btn btn-outline" href="<?php echo esc_url(hireai_localized_url($hero_cta_secondary_url)); ?>"><?php echo esc_html($hero_cta_secondary_text); ?></a>
-      </div>
     </div>
     <div style="width:1px;height:40px;background:linear-gradient(180deg,#775a19,transparent);margin:20px auto 0"></div>
   </section>
