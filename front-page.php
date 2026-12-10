@@ -30,12 +30,12 @@ $front_page_id = function_exists('hireai_front_page_data_id') ? hireai_front_pag
    ═══════════════════════════════════════════════════════════════════════ */
 
 /* Hero */
-$hero_kicker   = hireai_field_lang('fp_hero_kicker',   $lang, $is_en ? 'AETHER LUXE AI' : '工匠精神与算法', $front_page_id);
-$hero_static   = hireai_field_lang('fp_hero_static',   $lang, $is_en ? 'Redefining' : '重新定义', $front_page_id);
-$hero_accent_primary   = hireai_field_lang('fp_hero_accent_primary', $lang, $is_en ? 'Digital' : '', $front_page_id);
-$hero_accent_secondary = hireai_field_lang('fp_hero_accent_secondary', $lang, $is_en ? 'Productivity' : '', $front_page_id);
+$hero_kicker   = hireai_field_lang('fp_hero_kicker',   $lang, $is_en ? 'Human Expertise + AI. Creating More Together.' : 'AI + 人工，携手共创', $front_page_id);
+$hero_static   = hireai_field_lang('fp_hero_static',   $lang, $is_en ? 'Start Your' : '即刻开启', $front_page_id);
+$hero_accent_primary   = hireai_field_lang('fp_hero_accent_primary', $lang, $is_en ? 'AI-Powered Productivity' : 'AI 提效之旅', $front_page_id);
+$hero_accent_secondary = hireai_field_lang('fp_hero_accent_secondary', $lang, $is_en ? 'Journey Today.' : '', $front_page_id);
 if ('' === $hero_accent_primary && '' === $hero_accent_secondary) {
-    $hero_accent = hireai_field_lang('fp_hero_accent', $lang, $is_en ? 'Digital Productivity' : '数字生产力', $front_page_id);
+    $hero_accent = hireai_field_lang('fp_hero_accent', $lang, $is_en ? 'AI-Powered Productivity Journey Today.' : 'AI 提效之旅', $front_page_id);
     if (preg_match('/^(\p{Han}{2})(\p{Han}+)$/u', $hero_accent, $hero_accent_parts)) {
         $hero_accent_primary   = $hero_accent_parts[1];
         $hero_accent_secondary = $hero_accent_parts[2];
@@ -43,12 +43,12 @@ if ('' === $hero_accent_primary && '' === $hero_accent_secondary) {
         $hero_accent_primary = $hero_accent;
     }
 }
-$hero_subtitle = hireai_field_lang('fp_hero_subtitle', $lang, $is_en ? 'Fusing cutting-edge technology with a luxurious aesthetic to craft your bespoke digital workforce.' : '融合尖端科技与奢华质感，为您打造专属的数字员工矩阵。', $front_page_id);
+$hero_subtitle = hireai_field_lang('fp_hero_subtitle', $lang, $is_en ? 'A simpler way to get started. Faster results, made real.' : '轻装启程，快速落地', $front_page_id);
 $hero_image    = hireai_image('fp_hero_image', $home . '/assets/img/defaults/hero-home.jpg', $front_page_id);
-$hero_cta_1_url   = hireai_field('fp_hero_cta_1_url',   home_url('/ai-employees/'), $front_page_id);
-$hero_cta_1_title = hireai_field_lang('fp_hero_cta_1_title', $lang, $is_en ? 'Explore Series' : '探索系列', $front_page_id);
-$hero_cta_2_url   = hireai_field('fp_hero_cta_2_url',   home_url('/contact/'), $front_page_id);
-$hero_cta_2_title = hireai_field_lang('fp_hero_cta_2_title', $lang, $is_en ? 'Custom Consultation' : '定制咨询', $front_page_id);
+$hero_cta_1_url   = hireai_field('fp_hero_cta_1_url',   $is_en ? '/en/ai-solutions-2/' : '/zh/ai-solutions/', $front_page_id);
+$hero_cta_1_title = hireai_field_lang('fp_hero_cta_1_title', $lang, $is_en ? 'Explore Solutions & Pricing' : '了解方案&价格', $front_page_id);
+$hero_cta_2_url   = hireai_field('fp_hero_cta_2_url',   $is_en ? '/en/contact-2/' : '/zh/contact/', $front_page_id);
+$hero_cta_2_title = hireai_field_lang('fp_hero_cta_2_title', $lang, $is_en ? 'Talk to a Human Expert' : '联系人工顾问', $front_page_id);
 
 /* Products section header */
 $prod_section_kicker = hireai_field_lang('fp_products_kicker', $lang, $is_en ? 'Limited Neural Series' : '限量神经元系列', $front_page_id);
@@ -278,12 +278,20 @@ $major_label_v360 = $hireai_v360('fp_case_major_label', $lang);
 $major_desc_v360  = $hireai_v360('fp_case_major_desc',  $lang);
 $major_image_v360 = $hireai_v360_image_url('fp_case_major_image');
 
+$major_fallback_image = function_exists('wp_get_attachment_image_url') ? (string) wp_get_attachment_image_url(2648, 'full') : '';
+if ($major_fallback_image === '') {
+    $major_fallback_image = $home . '/assets/img/defaults/case-1.jpg';
+}
+$major_fallback_url = $is_en
+    ? (function_exists('hireai_site_root_url') ? untrailingslashit(hireai_site_root_url()) . '/en/robotics-brand-visual-deck-templates/' : home_url('/en/robotics-brand-visual-deck-templates/'))
+    : (function_exists('get_permalink') && get_permalink(2638) ? (string) get_permalink(2638) : home_url('/cases-insights/'));
+
 $major_case = [
     'label' => $major_label_v360 ?: hireai_field_lang('fp_case_major_label', $lang, $is_en ? 'CASE STUDY' : '案例研究', $front_page_id),
-    'title' => $major_title_v360 ?: hireai_field_lang('fp_case_major_title', $lang, $is_en ? 'Aurelian Prime in Private Banking' : 'Aurelian Prime 在私人银行的应用', $front_page_id),
-    'desc'  => $major_desc_v360  ?: hireai_field_lang('fp_case_major_desc',  $lang, $is_en ? 'Learn how our top digital employee boosts retention and satisfaction for high-net-worth clients.' : '了解我们的顶级数字员工如何提升高净值客户的留存率与满意度。', $front_page_id),
-    'img'   => $major_image_v360 ?: hireai_image('fp_case_major_image', $home . '/assets/img/defaults/case-1.jpg', $front_page_id),
-    'url'   => hireai_field('fp_case_major_url', home_url('/cases-insights/'), $front_page_id),
+    'title' => $major_title_v360 ?: hireai_field_lang('fp_case_major_title', $lang, $is_en ? 'Robotics | Brand Visual & Deck Templates' : '机器人行业｜品牌视觉与 PPT 模板', $front_page_id),
+    'desc'  => $major_desc_v360  ?: hireai_field_lang('fp_case_major_desc',  $lang, $is_en ? 'A reusable visual and presentation system for a robotics brand — key visual, page layouts and deck templates in one language.' : '为机器人品牌做一套可复用的视觉与演示模板，从主视觉到页模板一次打通。', $front_page_id),
+    'img'   => $major_image_v360 ?: hireai_image('fp_case_major_image', $major_fallback_image, $front_page_id),
+    'url'   => $hireai_v360_url('fp_case_major_url') ?: $major_fallback_url,
 ];
 
 /* Minor cases — Layer 1: NEW ACF repeater; Layer 2: 旧 fp_case1/2 + 默认值 */
@@ -295,32 +303,57 @@ if (is_array($_v360_minor) && !empty($_v360_minor)) {
         $_t = $is_en ? ($_row['title_en'] ?? '') : ($_row['title_zh'] ?? '');
         if (!is_string($_t) || $_t === '') continue;
         $_img = '';
-        if (!empty($_row['image']) && is_array($_row['image']) && !empty($_row['image']['url'])) {
-            $_img = (string) $_row['image']['url'];
+        if (!empty($_row['image'])) {
+            if (function_exists('site_image_url_resolve')) {
+                $_img = (string) site_image_url_resolve($_row['image'], '');
+            } elseif (is_array($_row['image']) && !empty($_row['image']['url'])) {
+                $_img = (string) $_row['image']['url'];
+            }
+        }
+        $_url = $is_en ? ($_row['url_en'] ?? '') : ($_row['url_zh'] ?? '');
+        $_url = is_string($_url) ? trim($_url) : '';
+        if ($_url === '' && !empty($_row['url'])) {
+            $_url = trim((string) $_row['url']);
+        }
+        if ($_url !== '') {
+            $_url = hireai_localized_url($_url, $lang);
+        } else {
+            $_url = $is_en
+                ? (function_exists('hireai_site_root_url') ? untrailingslashit(hireai_site_root_url()) . '/en/cases-insights-2/' : home_url('/en/cases-insights-2/'))
+                : home_url('/cases-insights/');
         }
         $side_cases[] = [
             'tag'   => $is_en ? ($_row['tag_en'] ?? '') : ($_row['tag_zh'] ?? ''),
             'title' => $_t,
             'desc'  => $is_en ? ($_row['desc_en'] ?? '') : ($_row['desc_zh'] ?? ''),
             'img'   => $_img,
-            'url'   => !empty($_row['url']) ? hireai_localized_url((string) $_row['url']) : hireai_localized_url(home_url('/cases-insights/')),
+            'url'   => $_url,
         ];
     }
 }
 if (count($side_cases) < 2) {
+    $home_root = function_exists('hireai_site_root_url') ? untrailingslashit(hireai_site_root_url()) : untrailingslashit(home_url('/'));
     foreach ([1, 2] as $i) {
         if (count($side_cases) >= 2) break;
-        $dflt = [
-            1 => ['tag' => '案例研究', 'title' => '电商视觉革命：转化率提升 55%',    'desc' => '重塑线上购物体验，结合虚拟试穿与个性化推荐带来的商业增长。',           'img' => 'case-2'],
-            2 => ['tag' => '深度洞察', 'title' => '"未来不再仅仅是代码，更是交响乐。"', 'desc' => '探讨数字人性化的趋势，以及我们在构建有温度的 AI 方面的思考与实践。', 'img' => 'case-3'],
+        $dflt_zh = [
+            1 => ['tag' => '案例研究', 'title' => '美妆电商｜独立站视觉全案', 'desc' => '从主视觉、首页到详情页，一套能直接上架的电商视觉。', 'img_id' => 2921, 'img' => 'case-2', 'url' => home_url('/cases-insights/')],
+            2 => ['tag' => '案例研究', 'title' => '制造业｜三十年代工厂的品牌整理', 'desc' => '把工厂的产能与工艺，翻译成客户看得懂的品牌语言。', 'img_id' => 3294, 'img' => 'case-3', 'url' => home_url('/cases-insights/')],
         ];
-        $d = $dflt[$i];
+        $dflt_en = [
+            1 => ['tag' => 'CASE STUDY', 'title' => 'Beauty E-commerce | DTC Visual System', 'desc' => 'Key visual, homepage and product pages — one visual system ready to launch.', 'img_id' => 2921, 'img' => 'case-2', 'url' => $home_root . '/en/beauty-ecommerce-dtc-visual-design-case/'],
+            2 => ['tag' => 'CASE STUDY', 'title' => 'Manufacturing | Brand System for a 30-Year OEM', 'desc' => 'Turning factory capability and process into a brand language clients can read.', 'img_id' => 3294, 'img' => 'case-3', 'url' => $home_root . '/en/manufacturing-30-year-oem-brand/'],
+        ];
+        $d = $is_en ? $dflt_en[$i] : $dflt_zh[$i];
+        $fallback_img = function_exists('wp_get_attachment_image_url') ? (string) wp_get_attachment_image_url((int) $d['img_id'], 'full') : '';
+        if ($fallback_img === '') {
+            $fallback_img = $home . '/assets/img/defaults/' . $d['img'] . '.jpg';
+        }
         $side_cases[] = [
             'tag'   => hireai_field_lang("fp_case{$i}_tag",   $lang, $d['tag'], $front_page_id),
             'title' => hireai_field_lang("fp_case{$i}_title", $lang, $d['title'], $front_page_id),
             'desc'  => hireai_field_lang("fp_case{$i}_desc",  $lang, $d['desc'], $front_page_id),
-            'img'   => hireai_image("fp_case{$i}_image", $home . '/assets/img/defaults/' . $d['img'] . '.jpg', $front_page_id),
-            'url'   => hireai_field("fp_case{$i}_url", home_url('/cases-insights/'), $front_page_id),
+            'img'   => hireai_image("fp_case{$i}_image", $fallback_img, $front_page_id),
+            'url'   => hireai_field("fp_case{$i}_url", $d['url'], $front_page_id),
         ];
     }
 }
@@ -716,10 +749,10 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
         <p class="hireai-fp-hero__subtitle"><?php echo esc_html($hero_subtitle); ?></p>
         <?php endif; ?>
         <div class="hireai-fp-hero__actions">
-            <a class="hireai-fp__btn hireai-fp__btn--primary" href="<?php echo esc_url($hero_cta_1_url); ?>">
+            <a class="hireai-fp__btn hireai-fp__btn--primary" href="<?php echo esc_url(hireai_localized_url($hero_cta_1_url)); ?>">
                 <?php echo esc_html($hero_cta_1_title); ?>
             </a>
-            <a class="hireai-fp__btn hireai-fp__btn--outline" href="<?php echo esc_url($hero_cta_2_url); ?>">
+            <a class="hireai-fp__btn hireai-fp__btn--outline" href="<?php echo esc_url(hireai_localized_url($hero_cta_2_url)); ?>">
                 <?php echo esc_html($hero_cta_2_title); ?>
             </a>
         </div>
@@ -843,7 +876,7 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
             <a class="hireai-fp-case-major" href="<?php echo esc_url($major_case['url']); ?>">
                 <div class="hireai-fp-case-major__media">
                     <?php if (!empty($major_case['img'])) : ?>
-                    <img class="hireai-fp-case-major__img" src="<?php echo esc_url($major_case['img']); ?>" alt="<?php echo esc_attr($major_case['title']); ?>" loading="lazy" decoding="async">
+                    <img class="hireai-fp-case-major__img" src="<?php echo esc_url($major_case['img']); ?>" alt="" loading="lazy" decoding="async">
                     <?php endif; ?>
                 </div>
                 <div class="hireai-fp-case-major__body">
@@ -857,7 +890,7 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
                 <a class="hireai-fp-case-side" href="<?php echo esc_url($sc['url']); ?>">
                     <div class="hireai-fp-case-side__media">
                         <?php if (!empty($sc['img'])) : ?>
-                        <img class="hireai-fp-case-side__img" src="<?php echo esc_url($sc['img']); ?>" alt="<?php echo esc_attr($sc['title']); ?>" loading="lazy" decoding="async">
+                        <img class="hireai-fp-case-side__img" src="<?php echo esc_url($sc['img']); ?>" alt="" loading="lazy" decoding="async">
                         <?php endif; ?>
                     </div>
                     <span class="hireai-fp-case-side__tag"><?php echo esc_html($sc['tag']); ?></span>

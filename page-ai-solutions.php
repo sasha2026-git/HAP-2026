@@ -14,10 +14,14 @@ $is_en  = ( '_en' === $suffix );
 $page_id = get_the_ID();
 
 /* ====== 文案（页面 ACF 可编辑，缺省 = 设计稿文案） ====== */
-$hero_kicker       = hireai_field( 'header_kicker', $is_en ? 'Transparent Collaboration Models' : '清晰透明的合作模式', $page_id );
-$hero_title        = hireai_field( 'header_title', $is_en ? 'Tailored Scale, Flexible Delivery' : '按需配置，弹性交付', $page_id );
-$hero_subtitle     = hireai_field( 'header_subtitle', $is_en ? 'Eliminate overhead costs; make every investment count.' : '告别冗余人力成本，每一分投入皆见成效', $page_id );
-/* v3.11.21: Hero 按钮不再渲染；ACF 字段 hero_cta_primary_* / hero_cta_secondary_* 保留，后续可直接恢复模板输出。 */
+$hero_kicker       = hireai_field( 'header_kicker', $is_en ? 'Flexible Options. Tailored Collaboration.' : '按需选择，灵活合作', $page_id );
+$hero_title        = hireai_field( 'header_title', $is_en ? 'Find the Right AI Solution for Your Needs.' : '找到适合您的 AI 解决方案', $page_id );
+$hero_subtitle     = hireai_field( 'header_subtitle', $is_en ? 'From understanding your needs to delivering practical results, our flexible services turn AI capabilities into real-world value.' : '从明确需求到实际交付，以灵活的服务方案，让 AI 能力真正落地', $page_id );
+/* v3.14.16: Hero 双按钮恢复渲染。 */
+$hero_cta_primary_text   = hireai_field( 'hero_cta_primary_text', $is_en ? 'Explore FAQs' : '查看常见问题', $page_id );
+$hero_cta_primary_link   = hireai_field( 'hero_cta_primary_link', $is_en ? '/en/faq-3/' : '/zh/faq/', $page_id );
+$hero_cta_secondary_text = hireai_field( 'hero_cta_secondary_text', $is_en ? 'Build Your Custom Solution' : '定制专属方案', $page_id );
+$hero_cta_secondary_link = hireai_field( 'hero_cta_secondary_link', $is_en ? '/en/contact-2/' : '/zh/contact/', $page_id );
 
 $card_cta_text     = hireai_field( 'card_cta_text', $is_en ? 'Explore More' : '探索更多', $page_id );
 $empty_text        = hireai_field( 'empty_text', $is_en ? 'No solutions in this category yet.' : '该分类下暂无解决方案', $page_id );
@@ -488,6 +492,10 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
         <span class="kicker"><?php echo esc_html( $hero_kicker ); ?></span>
         <h1><?php echo esc_html( $hero_title ); ?></h1>
         <p><?php echo esc_html( $hero_subtitle ); ?></p>
+        <div class="hero__actions" style="margin-top:28px">
+            <a class="btn btn-solid" href="<?php echo esc_url( hireai_localized_url( $hero_cta_primary_link ) ); ?>"><?php echo esc_html( $hero_cta_primary_text ); ?></a>
+            <a class="btn btn-outline" href="<?php echo esc_url( hireai_localized_url( $hero_cta_secondary_link ) ); ?>"><?php echo esc_html( $hero_cta_secondary_text ); ?></a>
+        </div>
         <div style="width:1px;height:40px;background:linear-gradient(180deg,#775a19,transparent);margin:20px auto 0"></div>
     </header>
 
@@ -560,6 +568,9 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
         <div class="sols-grid">
             <?php foreach ( $cards as $card ) :
                 $image = ! empty( $card['image'] ) ? $card['image'] : get_stylesheet_directory_uri() . '/assets/img/defaults/solution-1.jpg';
+                $price_prefix = function_exists( 'hireai_solution_product_price_prefix' )
+                    ? hireai_solution_product_price_prefix( (int) $card['id'], $is_en ? 'en' : 'zh', (string) $card['price_html'] )
+                    : '';
             ?>
             <article class="sols-card">
                 <a class="sols-card__media" href="<?php echo esc_url( $card['permalink'] ); ?>" aria-label="<?php echo esc_attr( $card['title'] ); ?>">
@@ -574,7 +585,7 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
                     <p class="sols-card__desc"><?php echo esc_html( $card['excerpt'] ); ?></p>
                     <div class="sols-card__foot">
                         <?php if ( $card['price_html'] !== '' ) : ?>
-                            <span class="sols-card__price"><?php echo wp_kses_post( $card['price_html'] ); ?></span>
+                            <span class="sols-card__price"><?php echo $price_prefix !== '' ? esc_html( $price_prefix ) . ' ' : ''; ?><?php echo wp_kses_post( $card['price_html'] ); ?></span>
                         <?php else : ?>
                             <span></span>
                         <?php endif; ?>

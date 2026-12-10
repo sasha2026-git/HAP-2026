@@ -322,19 +322,27 @@ footer .copy{font-size:13px;color:var(--txt-v)}
   <?php
     /* Hero kicker：按当前页面语言服务端只输出一侧 */
     echo '<span class="kicker">';
-    echo $ci_bi('ci_hero_kicker', '见证真实商业增长', 'Witness Real Business Growth', $ci_lang);
+    echo $ci_bi('ci_hero_kicker', '真实实践，持续探索', 'Real-World Practice. Continuous Exploration.', $ci_lang);
     echo '</span>';
 
     /* Hero h1：em 部分单独 ACF 字段（避免 wp_kses_post 风险），按当前页面语言只读取一侧 */
-    $h1_pre = (string) $ci_field_lang_force('ci_hero_h1_pre_zh', '实战沉淀，', 'Proven Execution, ', $ci_lang);
-    $h1_em  = (string) $ci_field_lang_force('ci_hero_h1_em_zh',  '前沿洞察',   'Frontier Insights',  $ci_lang);
+    $h1_pre = (string) $ci_field_lang_force('ci_hero_h1_pre_zh', '看见 AI 创造的', 'See the Real Value ', $ci_lang);
+    $h1_em  = (string) $ci_field_lang_force('ci_hero_h1_em_zh',  '真实价值',   'AI Can Create.',  $ci_lang);
+    $ci_hero_cta_1_label = (string) $ci_field_lang_force('ci_hero_cta_1_label', '方案&价格', 'Explore Solutions & Pricing', $ci_lang);
+    $ci_hero_cta_1_url   = (string) $ci_field_lang_force('ci_hero_cta_1_url', '/zh/ai-solutions/', '/en/ai-solutions-2/', $ci_lang);
+    $ci_hero_cta_2_label = (string) $ci_field_lang_force('ci_hero_cta_2_label', '开启合作', "Let's Work Together", $ci_lang);
+    $ci_hero_cta_2_url   = (string) $ci_field_lang_force('ci_hero_cta_2_url', '/zh/contact/', '/en/contact-2/', $ci_lang);
   ?>
   <h1>
     <span class="<?php echo esc_attr($ci_lang); ?>"><?php echo esc_html($h1_pre); ?><em><?php echo esc_html($h1_em); ?></em></span>
   </h1>
   <p>
-    <?php echo $ci_bi('ci_hero_p_zh', '探索AI重塑业务流的标杆实践与深度思考', 'Explore benchmark practices and deep insights reshaping workflows.', $ci_lang); ?>
+    <?php echo $ci_bi('ci_hero_p_zh', '从实际合作案例到行业趋势洞察，探索 AI 与专业经验结合的更多可能', "From real client projects to industry insights, discover what's possible when AI meets human expertise.", $ci_lang); ?>
   </p>
+  <div class="hero__actions" style="margin-top:28px">
+    <a class="btn btn-solid" href="<?php echo esc_url(hireai_localized_url($ci_hero_cta_1_url)); ?>"><?php echo esc_html($ci_hero_cta_1_label); ?></a>
+    <a class="btn btn-outline" href="<?php echo esc_url(hireai_localized_url($ci_hero_cta_2_url)); ?>"><?php echo esc_html($ci_hero_cta_2_label); ?></a>
+  </div>
 <div style="width:1px;height:40px;background:linear-gradient(180deg,#775a19,transparent);margin:20px auto 0"></div>
 </section>
 

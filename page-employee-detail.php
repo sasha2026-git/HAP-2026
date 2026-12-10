@@ -99,9 +99,21 @@ $site_url    = hireai_employees_page_field('lookbook_cta_contact_url', '/contact
 $site_btn2   = hireai_employees_page_field('lookbook_cta_link', $is_en ? 'Why HireAIPeople' : '为什么合作聘AI', $_emp_cta_src);
 $site_url2   = hireai_employees_page_field('lookbook_cta_url', '/faq/#why-hireai', $_emp_cta_src);
 
-/* 数字员工「案例&洞察」入口：按该员工所属场景直达，不带员工名 */
-$emp_scene_url   = function_exists('hireai_employee_scene_link')
-    ? hireai_employee_scene_link($emp_post instanceof WP_Post ? $emp_post->ID : 0)
+/* v3.14.18: 两个员工入口改为「各自集合页 + 空则回总页」。
+ * 商品：product_tag 有商品才带 ?solution_tag=，否则 /ai-solutions/；
+ * 案例：post_tag / category 有对应 term 才尝试带案例页支持的 ?scene=，否则 /cases-insights/。 */
+$emp_tag_slug = function_exists('hireai_employee_product_tag_slug')
+    ? hireai_employee_product_tag_slug(
+        $emp_post instanceof WP_Post ? $emp_post->ID : 0,
+        $emp_slug,
+        $emp_post instanceof WP_Post ? get_the_title($emp_post->ID) : ''
+    )
+    : '';
+$emp_solutions_url = function_exists('hireai_employee_solutions_url')
+    ? hireai_employee_solutions_url($emp_tag_slug, $is_en ? 'en' : 'zh')
+    : (function_exists('hireai_localized_url') ? hireai_localized_url(home_url('/ai-solutions/'), $is_en ? 'en' : 'zh') : home_url('/ai-solutions/'));
+$emp_cases_url = function_exists('hireai_employee_cases_url')
+    ? hireai_employee_cases_url($emp_tag_slug, $is_en ? 'en' : 'zh')
     : (function_exists('hireai_cases_insights_page_url') ? hireai_cases_insights_page_url($is_en ? 'en' : 'zh') : home_url('/cases-insights/'));
 $emp_scene_label = $is_en ? 'Cases & Insights' : '案例&洞察';
 
@@ -120,8 +132,8 @@ $logo_url = get_theme_mod('header_logo', get_stylesheet_directory_uri() . '/asse
         <h1 id="emp-hero-name" class="emp-prime__name"><?php echo esc_html($emp['name']); ?></h1>
         <p class="emp-prime__soul"><?php echo esc_html($emp['soul']); ?></p>
         <div class="emp-prime__hero-actions">
-          <a class="emp-prime__btn emp-prime__btn--primary" href="<?php echo esc_url($emp['cta_url']); ?>"><?php echo esc_html($emp['cta_label']); ?></a>
-          <a class="emp-prime__btn emp-prime__btn--ghost" href="<?php echo esc_url($emp_scene_url); ?>"><?php echo esc_html($emp_scene_label); ?></a>
+          <a class="emp-prime__btn emp-prime__btn--primary" href="<?php echo esc_url($emp_solutions_url); ?>"><?php echo esc_html($emp['cta_label']); ?></a>
+          <a class="emp-prime__btn emp-prime__btn--ghost" href="<?php echo esc_url($emp_cases_url); ?>"><?php echo esc_html($emp_scene_label); ?></a>
         </div>
       </div>
       <div class="emp-prime__hero-media">
@@ -240,8 +252,8 @@ $logo_url = get_theme_mod('header_logo', get_stylesheet_directory_uri() . '/asse
           <li><?php echo esc_html($is_en ? '24×7 priority support' : '24×7 优先级支持'); ?></li>
         </ul>
         <div class="emp-prime__price-actions">
-          <a class="emp-prime__btn emp-prime__btn--primary" href="<?php echo esc_url($emp['cta_url']); ?>"><?php echo esc_html($emp['cta_label']); ?></a>
-          <a class="emp-prime__btn emp-prime__btn--ghost" href="<?php echo esc_url($emp_scene_url); ?>"><?php echo esc_html($emp_scene_label); ?></a>
+          <a class="emp-prime__btn emp-prime__btn--primary" href="<?php echo esc_url($emp_solutions_url); ?>"><?php echo esc_html($emp['cta_label']); ?></a>
+          <a class="emp-prime__btn emp-prime__btn--ghost" href="<?php echo esc_url($emp_cases_url); ?>"><?php echo esc_html($emp_scene_label); ?></a>
         </div>
       </div>
     </div>

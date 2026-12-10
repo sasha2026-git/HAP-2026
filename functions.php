@@ -2911,6 +2911,65 @@ function hireai_solution_product_price_html($product) {
     return (string) $product->get_price_html();
 }
 
+if (!function_exists('hireai_solution_product_is_single_price')) {
+    /**
+     * 判断商品是否只有一个价格。
+     * 可变商品取 variation 的 min/max，价格相同才视为单一价格。
+     */
+    function hireai_solution_product_is_single_price($product) {
+        if (!is_object($product) || !method_exists($product, 'is_type')) {
+            return false;
+        }
+        if ($product->is_type('simple')) {
+            return true;
+        }
+        if (!$product->is_type('variable') || !method_exists($product, 'get_variation_price')) {
+            return false;
+        }
+
+        $min = $product->get_variation_price('min');
+        $max = $product->get_variation_price('max');
+        if ($min === '' || $max === '') {
+            return false;
+        }
+        return abs((float) $min - (float) $max) < 0.00001;
+    }
+}
+
+if (!function_exists('hireai_solution_product_price_prefix')) {
+    /**
+     * 方案卡片「起步价 / Starting at」前缀。
+     * 仅单一价格商品输出；价格区间或价格文案已含「起 / From / Starting at」时不重复。
+     */
+    function hireai_solution_product_price_prefix($product_or_id, $language = '', $rendered_price_html = '') {
+        $product = is_object($product_or_id)
+            ? $product_or_id
+            : (function_exists('wc_get_product') ? wc_get_product((int) $product_or_id) : null);
+        if (!is_object($product) || !method_exists($product, 'get_price_html')) {
+            return '';
+        }
+
+        $price_html = trim((string) $rendered_price_html);
+        if ($price_html === '') {
+            $price_html = (string) $product->get_price_html();
+        }
+        if ($price_html === '') {
+            return '';
+        }
+        if (strpos($price_html, '起') !== false
+            || stripos($price_html, 'starting at') !== false
+            || stripos($price_html, 'from ') !== false
+            || preg_match('/&ndash;|&#8211;|–|—/u', $price_html)) {
+            return '';
+        }
+        if (!hireai_solution_product_is_single_price($product)) {
+            return '';
+        }
+
+        return hireai_solution_language($language) === 'en' ? 'Starting at' : '起步价';
+    }
+}
+
 function hireai_solution_configured_tag_rows() {
     $rows = function_exists('get_field') ? get_field('solution_tag_filters', 'option') : null;
     return is_array($rows) ? $rows : [];
@@ -4973,10 +5032,14 @@ add_action('acf/init', function () {
                   'esc_html' => true),
 
             /* CI archive（v3.5.5 引入：页眉 + h1 + 副文） */
-            array('key' => 'field_ci_hero_kicker_zh',       'label' => 'CI · Hero 眉题',           'name' => 'ci_hero_kicker_zh',       'type' => 'text',     'default_value' => '见证真实商业增长'),
-            array('key' => 'field_ci_hero_h1_pre_zh',      'label' => 'CI · Hero h1 前缀',        'name' => 'ci_hero_h1_pre_zh',      'type' => 'text',     'default_value' => '实战沉淀，'),
-            array('key' => 'field_ci_hero_h1_em_zh',       'label' => 'CI · Hero h1 em',          'name' => 'ci_hero_h1_em_zh',       'type' => 'text',     'default_value' => '前沿洞察'),
-            array('key' => 'field_ci_hero_p_zh',           'label' => 'CI · Hero 副文',           'name' => 'ci_hero_p_zh',           'type' => 'textarea', 'default_value' => '探索AI重塑业务流的标杆实践与深度思考',                                  'rows' => 2),
+            array('key' => 'field_ci_hero_kicker_zh',       'label' => 'CI · Hero 眉题',           'name' => 'ci_hero_kicker_zh',       'type' => 'text',     'default_value' => '真实实践，持续探索'),
+            array('key' => 'field_ci_hero_h1_pre_zh',      'label' => 'CI · Hero h1 前缀',        'name' => 'ci_hero_h1_pre_zh',      'type' => 'text',     'default_value' => '看见 AI 创造的'),
+            array('key' => 'field_ci_hero_h1_em_zh',       'label' => 'CI · Hero h1 em',          'name' => 'ci_hero_h1_em_zh',       'type' => 'text',     'default_value' => '真实价值'),
+            array('key' => 'field_ci_hero_p_zh',           'label' => 'CI · Hero 副文',           'name' => 'ci_hero_p_zh',           'type' => 'textarea', 'default_value' => '从实际合作案例到行业趋势洞察，探索 AI 与专业经验结合的更多可能',                                  'rows' => 2),
+            array('key' => 'field_ci_hero_cta_1_label_zh',  'label' => 'CI · Hero 主按钮',         'name' => 'ci_hero_cta_1_label_zh',  'type' => 'text',     'default_value' => '方案&价格'),
+            array('key' => 'field_ci_hero_cta_1_url_zh',    'label' => 'CI · Hero 主按钮链接',     'name' => 'ci_hero_cta_1_url_zh',    'type' => 'text',     'default_value' => '/zh/ai-solutions/'),
+            array('key' => 'field_ci_hero_cta_2_label_zh',  'label' => 'CI · Hero 次按钮',         'name' => 'ci_hero_cta_2_label_zh',  'type' => 'text',     'default_value' => '开启合作'),
+            array('key' => 'field_ci_hero_cta_2_url_zh',    'label' => 'CI · Hero 次按钮链接',     'name' => 'ci_hero_cta_2_url_zh',    'type' => 'text',     'default_value' => '/zh/contact/'),
             array('key' => 'field_ci_sec_h2_zh',           'label' => 'CI · 案例区 h2',           'name' => 'ci_sec_h2_zh',           'type' => 'text',     'default_value' => '卓越案例'),
 
             /* 案例 1-4（badge / title / desc / image） */
@@ -5045,10 +5108,14 @@ add_action('acf/init', function () {
                   'esc_html' => true),
 
             /* CI archive EN */
-            array('key' => 'field_ci_hero_kicker_en',       'label' => 'CI · Hero Eyebrow',     'name' => 'ci_hero_kicker_en',       'type' => 'text',     'default_value' => 'Witness Real Business Growth'),
-            array('key' => 'field_ci_hero_h1_pre_en',      'label' => 'CI · Hero h1 Prefix',    'name' => 'ci_hero_h1_pre_en',      'type' => 'text',     'default_value' => 'Proven Execution, '),
-            array('key' => 'field_ci_hero_h1_em_en',       'label' => 'CI · Hero h1 em',        'name' => 'ci_hero_h1_em_en',       'type' => 'text',     'default_value' => 'Frontier Insights'),
-            array('key' => 'field_ci_hero_p_en',           'label' => 'CI · Hero Paragraph',    'name' => 'ci_hero_p_en',           'type' => 'textarea', 'default_value' => 'Explore benchmark practices and deep insights reshaping workflows.',            'rows' => 2),
+            array('key' => 'field_ci_hero_kicker_en',       'label' => 'CI · Hero Eyebrow',     'name' => 'ci_hero_kicker_en',       'type' => 'text',     'default_value' => 'Real-World Practice. Continuous Exploration.'),
+            array('key' => 'field_ci_hero_h1_pre_en',      'label' => 'CI · Hero h1 Prefix',    'name' => 'ci_hero_h1_pre_en',      'type' => 'text',     'default_value' => 'See the Real Value '),
+            array('key' => 'field_ci_hero_h1_em_en',       'label' => 'CI · Hero h1 em',        'name' => 'ci_hero_h1_em_en',       'type' => 'text',     'default_value' => 'AI Can Create.'),
+            array('key' => 'field_ci_hero_p_en',           'label' => 'CI · Hero Paragraph',    'name' => 'ci_hero_p_en',           'type' => 'textarea', 'default_value' => "From real client projects to industry insights, discover what's possible when AI meets human expertise.",            'rows' => 2),
+            array('key' => 'field_ci_hero_cta_1_label_en',  'label' => 'CI · Hero Primary CTA',   'name' => 'ci_hero_cta_1_label_en',  'type' => 'text',     'default_value' => 'Explore Solutions & Pricing'),
+            array('key' => 'field_ci_hero_cta_1_url_en',    'label' => 'CI · Hero Primary URL',   'name' => 'ci_hero_cta_1_url_en',    'type' => 'text',     'default_value' => '/en/ai-solutions-2/'),
+            array('key' => 'field_ci_hero_cta_2_label_en',  'label' => 'CI · Hero Secondary CTA', 'name' => 'ci_hero_cta_2_label_en',  'type' => 'text',     'default_value' => "Let's Work Together"),
+            array('key' => 'field_ci_hero_cta_2_url_en',    'label' => 'CI · Hero Secondary URL', 'name' => 'ci_hero_cta_2_url_en',    'type' => 'text',     'default_value' => '/en/contact-2/'),
             array('key' => 'field_ci_sec_h2_en',           'label' => 'CI · Cases h2',          'name' => 'ci_sec_h2_en',           'type' => 'text',     'default_value' => 'Collaborative Excellence'),
 
             /* 案例 1-4 EN */
@@ -5132,10 +5199,14 @@ add_action('acf/init', function () {
 
     /* ---- 3. AI 数字员工列表页 ---- */
     acf_add_local_field_group(hireai_make_bilingual_group('group_page_ai_employees', 'AI 数字员工页', [
-        ['name' => 'employees_hero_kicker', 'label' => '页眉眉题', 'type' => 'text', 'zh' => '数字工坊', 'en' => 'The Atelier'],
-        ['name' => 'employees_hero_title', 'label' => '页眉标题', 'type' => 'textarea', 'zh' => '精英数字解决方案', 'en' => 'Elite Digital Solutions', 'extra' => ['rows' => 1]],
-        ['name' => 'employees_hero_subtitle', 'label' => '页眉副标题', 'type' => 'textarea', 'zh' => '"AI 主导流程，人类交付成果。"', 'en' => '"AI-led process, Human-delivered results."', 'extra' => ['rows' => 2]],
+        ['name' => 'employees_hero_kicker', 'label' => '页眉眉题', 'type' => 'text', 'zh' => '专业分工，智能协作', 'en' => 'Specialized Roles. Intelligent Collaboration.'],
+        ['name' => 'employees_hero_title', 'label' => '页眉标题', 'type' => 'textarea', 'zh' => '认识幕后 AI 专业团队', 'en' => 'Meet the AI Team Working Behind the Scenes.', 'extra' => ['rows' => 1]],
+        ['name' => 'employees_hero_subtitle', 'label' => '页眉副标题', 'type' => 'textarea', 'zh' => '从创意、内容到品牌与数字运营，让人工专家 + AI 员工协助您完成更多工作', 'en' => 'From creative work and content to branding and digital operations, our human experts and AI employees work together to help you achieve more.', 'extra' => ['rows' => 2]],
         ['name' => 'employees_hero_image', 'label' => '页眉背景图', 'type' => 'image', 'zh' => '', 'en' => '', 'extra' => ['return_format' => 'url', 'preview_size' => 'medium']],
+        ['name' => 'employees_hero_cta_1_label', 'label' => '页眉 · 主按钮文字', 'type' => 'text', 'zh' => '了解案例&洞察', 'en' => 'Explore Cases & Insights'],
+        ['name' => 'employees_hero_cta_1_url', 'label' => '页眉 · 主按钮链接', 'type' => 'text', 'zh' => '/zh/cases-insights/', 'en' => '/en/cases-insights-2/'],
+        ['name' => 'employees_hero_cta_2_label', 'label' => '页眉 · 次按钮文字', 'type' => 'text', 'zh' => '与顾问交流', 'en' => 'Talk to an Expert'],
+        ['name' => 'employees_hero_cta_2_url', 'label' => '页眉 · 次按钮链接', 'type' => 'text', 'zh' => '/zh/contact/', 'en' => '/en/contact-2/'],
         ['name' => 'employees_cta_heading', 'label' => 'CTA 标题', 'type' => 'text', 'zh' => '准备好重新定义人性了吗？', 'en' => 'Ready to Redefine Humanity?'],
         ['name' => 'employees_cta_subtitle', 'label' => 'CTA 副标题', 'type' => 'textarea', 'zh' => '加入运用 Aurelian AI 专属生态的领袖精英之列。', 'en' => "Join the exclusive echelon of leaders leveraging Aurelian AI's bespoke ecosystem.", 'extra' => ['rows' => 2]],
         ['name' => 'employees_cta_primary_label', 'label' => 'CTA 主按钮', 'type' => 'text', 'zh' => '联系我们', 'en' => 'Contact Us'],
@@ -5299,13 +5370,13 @@ add_action('acf/init', function () {
 
     /* ---- 4. AI 解决方案页 ---- */
     acf_add_local_field_group(hireai_make_bilingual_group('group_page_ai_solutions', 'AI 解决方案页', [
-        ['name' => 'header_kicker', 'label' => '页眉眉题', 'type' => 'text', 'zh' => '清晰透明的合作模式', 'en' => 'Transparent Collaboration Models'],
-        ['name' => 'header_title', 'label' => '页眉标题', 'type' => 'textarea', 'zh' => '按需配置，弹性交付', 'en' => 'Tailored Scale, Flexible Delivery', 'extra' => ['rows' => 1]],
-        ['name' => 'header_subtitle', 'label' => '页眉副标题', 'type' => 'textarea', 'zh' => '告别冗余人力成本，每一分投入皆见成效', 'en' => 'Eliminate overhead costs; make every investment count.', 'extra' => ['rows' => 2]],
-        ['name' => 'hero_cta_primary_text', 'label' => 'Hero · 主 CTA 文字', 'type' => 'text', 'zh' => '定制方案', 'en' => 'Custom Plan'],
-        ['name' => 'hero_cta_primary_link', 'label' => 'Hero · 主 CTA 链接', 'type' => 'text', 'zh' => '/contact/', 'en' => '/contact/'],
-        ['name' => 'hero_cta_secondary_text', 'label' => 'Hero · 次 CTA 文字', 'type' => 'text', 'zh' => '查看案例', 'en' => 'View Cases'],
-        ['name' => 'hero_cta_secondary_link', 'label' => 'Hero · 次 CTA 链接', 'type' => 'text', 'zh' => '/category/cases/', 'en' => '/category/cases/'],
+        ['name' => 'header_kicker', 'label' => '页眉眉题', 'type' => 'text', 'zh' => '按需选择，灵活合作', 'en' => 'Flexible Options. Tailored Collaboration.'],
+        ['name' => 'header_title', 'label' => '页眉标题', 'type' => 'textarea', 'zh' => '找到适合您的 AI 解决方案', 'en' => 'Find the Right AI Solution for Your Needs.', 'extra' => ['rows' => 1]],
+        ['name' => 'header_subtitle', 'label' => '页眉副标题', 'type' => 'textarea', 'zh' => '从明确需求到实际交付，以灵活的服务方案，让 AI 能力真正落地', 'en' => 'From understanding your needs to delivering practical results, our flexible services turn AI capabilities into real-world value.', 'extra' => ['rows' => 2]],
+        ['name' => 'hero_cta_primary_text', 'label' => 'Hero · 主 CTA 文字', 'type' => 'text', 'zh' => '查看常见问题', 'en' => 'Explore FAQs'],
+        ['name' => 'hero_cta_primary_link', 'label' => 'Hero · 主 CTA 链接', 'type' => 'text', 'zh' => '/zh/faq/', 'en' => '/en/faq-3/'],
+        ['name' => 'hero_cta_secondary_text', 'label' => 'Hero · 次 CTA 文字', 'type' => 'text', 'zh' => '定制专属方案', 'en' => 'Build Your Custom Solution'],
+        ['name' => 'hero_cta_secondary_link', 'label' => 'Hero · 次 CTA 链接', 'type' => 'text', 'zh' => '/zh/contact/', 'en' => '/en/contact-2/'],
         ['name' => 'card_cta_text', 'label' => '卡片按钮文字', 'type' => 'text', 'zh' => '探索更多', 'en' => 'Explore More'],
         ['name' => 'empty_text', 'label' => '筛选空状态文案', 'type' => 'text', 'zh' => '该分类下暂无解决方案', 'en' => 'No solutions in this category yet.'],
         /* —— 大 CTA 收尾 —— */
@@ -5402,9 +5473,13 @@ add_action('acf/init', function () {
     ]);
 
     acf_add_local_field_group(hireai_make_bilingual_group('group_page_faq', '常见问题页', [
-        ['name' => 'header_kicker', 'label' => '页眉眉题', 'type' => 'text', 'zh' => '全方位合作指南', 'en' => 'Comprehensive Partnership Guide'],
-        ['name' => 'header_title', 'label' => '页眉标题（金色渐变大字）', 'type' => 'textarea', 'zh' => '化繁为简，即刻解惑', 'en' => 'Clarity First, Instant Answers', 'extra' => ['rows' => 1]],
-        ['name' => 'header_subtitle', 'label' => '页眉副标题（斜体）', 'type' => 'textarea', 'zh' => '从安全合规到交付标准，了解您关心的每一个细节', 'en' => 'From security compliance to delivery standards, get every detail covered.', 'extra' => ['rows' => 2]],
+        ['name' => 'header_kicker', 'label' => '页眉眉题', 'type' => 'text', 'zh' => '了解更多，安心开始', 'en' => 'Know More. Start with Confidence.'],
+        ['name' => 'header_title', 'label' => '页眉标题（金色渐变大字）', 'type' => 'textarea', 'zh' => '关于 AI 合作，您想知道的都在这里', 'en' => 'Everything You Want to Know About Working with AI.', 'extra' => ['rows' => 1]],
+        ['name' => 'header_subtitle', 'label' => '页眉副标题（斜体）', 'type' => 'textarea', 'zh' => '从服务流程到交付方式，欢迎沟通任何问题', 'en' => "From service workflows to project delivery, we're here to answer your questions.", 'extra' => ['rows' => 2]],
+        ['name' => 'header_cta_primary_text', 'label' => '页眉 · 主按钮文字', 'type' => 'text', 'zh' => '方案&价格', 'en' => 'Explore Solutions & Pricing'],
+        ['name' => 'header_cta_primary_url', 'label' => '页眉 · 主按钮链接', 'type' => 'text', 'zh' => '/zh/ai-solutions/', 'en' => '/en/ai-solutions-2/'],
+        ['name' => 'header_cta_secondary_text', 'label' => '页眉 · 次按钮文字', 'type' => 'text', 'zh' => '联系顾问', 'en' => 'Talk to an Expert'],
+        ['name' => 'header_cta_secondary_url', 'label' => '页眉 · 次按钮链接', 'type' => 'text', 'zh' => '/zh/contact/', 'en' => '/en/contact-2/'],
         ['name' => 'header_hero_image', 'label' => 'Hero 横幅图片', 'type' => 'image', 'zh' => '', 'en' => '', 'extra' => ['return_format' => 'url', 'preview_size' => 'medium']],
         ['name' => 'header_hero_caption', 'label' => 'Hero 图替代文字', 'type' => 'text', 'zh' => '我们的数字工坊', 'en' => 'Our Atelier'],
         ['name' => 'search_placeholder', 'label' => '检索框占位符', 'type' => 'text', 'zh' => '输入关键词检索…', 'en' => 'Search questions…'],
@@ -5523,9 +5598,13 @@ add_action('acf/init', function () {
 
     /* ---- 7. 联系页 ---- */
     acf_add_local_field_group(hireai_make_bilingual_group('group_page_contact', '联系页', [
-        ['name' => 'header_kicker', 'label' => '页眉眉题', 'type' => 'text', 'zh' => '开启您的智能升级', 'en' => 'Start Your Intelligent Upgrade'],
-        ['name' => 'header_title', 'label' => '页眉标题', 'type' => 'textarea', 'zh' => '即刻对话，专属定制', 'en' => 'Connect Now, Tailored for You', 'extra' => ['rows' => 1]],
-        ['name' => 'header_subtitle', 'label' => '页眉副标题', 'type' => 'textarea', 'zh' => '提交您的业务需求，人工顾问将在24小时内响应', 'en' => 'Submit your needs; a dedicated consultant will respond within 24 hours.', 'extra' => ['rows' => 2]],
+        ['name' => 'header_kicker', 'label' => '页眉眉题', 'type' => 'text', 'zh' => '准备好提升智能生产力了吗', 'en' => 'Ready to Elevate Your Intelligent Productivity?'],
+        ['name' => 'header_title', 'label' => '页眉标题', 'type' => 'textarea', 'zh' => '让我们一起探索 AI 的无限可能', 'en' => "Let's Explore the Possibilities of AI Together.", 'extra' => ['rows' => 1]],
+        ['name' => 'header_subtitle', 'label' => '页眉副标题', 'type' => 'textarea', 'zh' => '了解我们的专业团队与服务方案，找到适合您的合作方式', 'en' => 'Discover our specialist team and service offerings to find the right way to work together.', 'extra' => ['rows' => 2]],
+        ['name' => 'header_cta_primary_text', 'label' => '页眉 · 主按钮文字', 'type' => 'text', 'zh' => '常见问题', 'en' => 'Explore FAQs'],
+        ['name' => 'header_cta_primary_url', 'label' => '页眉 · 主按钮链接', 'type' => 'text', 'zh' => '/zh/faq/', 'en' => '/en/faq-3/'],
+        ['name' => 'header_cta_secondary_text', 'label' => '页眉 · 次按钮文字', 'type' => 'text', 'zh' => '方案&价格', 'en' => 'Explore Solutions & Pricing'],
+        ['name' => 'header_cta_secondary_url', 'label' => '页眉 · 次按钮链接', 'type' => 'text', 'zh' => '/zh/ai-solutions/', 'en' => '/en/ai-solutions-2/'],
         ['name' => 'contact_email', 'label' => '联系邮箱', 'type' => 'text', 'zh' => 'concierge@hireaipeople.com', 'en' => 'concierge@hireaipeople.com'],
         ['name' => 'contact_wechat', 'label' => '微信号', 'type' => 'text', 'zh' => 'hireai-official', 'en' => 'hireai-official'],
         ['name' => 'wechat_qr', 'label' => '微信二维码', 'type' => 'image', 'zh' => '', 'en' => '', 'extra' => ['return_format' => 'array']],
@@ -5693,19 +5772,36 @@ add_action('acf/init', function () {
        *     3. 2 个 repeater 的 field key 与 v3.6.0 完全一致
        *        （repeater 行数据以 key 存储，key 变更会丢数据）。
        * ==================================================================== */
+      $hireai_case_permalink = static function ($post_id, $lang, $fallback) {
+          $target_id = (int) $post_id;
+          if (function_exists('pll_get_post')) {
+              $translated_id = (int) pll_get_post($target_id, $lang);
+              if ($translated_id > 0) {
+                  $target_id = $translated_id;
+              }
+          }
+          $url = function_exists('get_permalink') ? (string) get_permalink($target_id) : '';
+          return $url !== '' ? $url : $fallback;
+      };
+      $hireai_fp_case_major_url_zh = $hireai_case_permalink(2638, 'zh', '/cases-insights/');
+      $hireai_fp_case_major_url_en = $hireai_case_permalink(3307, 'en', '/en/robotics-brand-visual-deck-templates/');
+      $hireai_fp_case1_url_zh = $hireai_case_permalink(2907, 'zh', '/cases-insights/');
+      $hireai_fp_case1_url_en = $hireai_case_permalink(2986, 'en', '/en/beauty-ecommerce-dtc-visual-design-case/');
+      $hireai_fp_case2_url_zh = $hireai_case_permalink(2884, 'zh', '/cases-insights/');
+      $hireai_fp_case2_url_en = $hireai_case_permalink(3308, 'en', '/en/manufacturing-30-year-oem-brand/');
       $_front_fields = [
         /* ── ① Hero ── */
-        ['name' => 'fp_hero_kicker', 'label' => '① Hero · 眉题', 'type' => 'text', 'zh' => '工匠精神与算法', 'en' => 'Prestige Digital Labor'],
-        ['name' => 'fp_hero_static', 'label' => '① Hero · 主标题（常亮行）', 'type' => 'text', 'zh' => '重新定义', 'en' => 'Redefine'],
-        ['name' => 'fp_hero_accent_primary', 'label' => '① Hero · 主标题第二行（金色）', 'type' => 'text', 'zh' => '数字', 'en' => 'Digital'],
-        ['name' => 'fp_hero_accent_secondary', 'label' => '① Hero · 主标题第三行（金色）', 'type' => 'text', 'zh' => '生产力', 'en' => 'Productivity'],
-        ['name' => 'fp_hero_accent', 'label' => '① Hero · 旧版金色标题（兼容）', 'type' => 'text', 'zh' => '数字生产力', 'en' => 'Digital Productivity'],
-        ['name' => 'fp_hero_subtitle', 'label' => '① Hero · 副标题', 'type' => 'textarea', 'zh' => '融合尖端科技与奢华质感，为您打造专属的数字员工矩阵。', 'en' => 'Fusing cutting-edge technology with a luxurious aesthetic to craft your bespoke digital workforce.', 'extra' => ['rows' => 3]],
+        ['name' => 'fp_hero_kicker', 'label' => '① Hero · 眉题', 'type' => 'text', 'zh' => 'AI + 人工，携手共创', 'en' => 'Human Expertise + AI. Creating More Together.'],
+        ['name' => 'fp_hero_static', 'label' => '① Hero · 主标题（常亮行）', 'type' => 'text', 'zh' => '即刻开启', 'en' => 'Start Your'],
+        ['name' => 'fp_hero_accent_primary', 'label' => '① Hero · 主标题第二行（金色）', 'type' => 'text', 'zh' => 'AI 提效之旅', 'en' => 'AI-Powered Productivity'],
+        ['name' => 'fp_hero_accent_secondary', 'label' => '① Hero · 主标题第三行（金色）', 'type' => 'text', 'zh' => '', 'en' => 'Journey Today.'],
+        ['name' => 'fp_hero_accent', 'label' => '① Hero · 旧版金色标题（兼容）', 'type' => 'text', 'zh' => 'AI 提效之旅', 'en' => 'AI-Powered Productivity Journey Today.'],
+        ['name' => 'fp_hero_subtitle', 'label' => '① Hero · 副标题', 'type' => 'textarea', 'zh' => '轻装启程，快速落地', 'en' => 'A simpler way to get started. Faster results, made real.', 'extra' => ['rows' => 3]],
         ['name' => 'fp_hero_image', 'label' => '① Hero · 背景图片', 'type' => 'image', 'zh' => '', 'en' => '', 'extra' => ['return_format' => 'array', 'preview_size' => 'medium']],
-        ['name' => 'fp_hero_cta_1_url', 'label' => '① Hero · 主按钮 · 链接', 'type' => 'text', 'zh' => '/ai-employees/', 'en' => '/ai-employees/'],
-        ['name' => 'fp_hero_cta_1_title', 'label' => '① Hero · 主按钮 · 文字', 'type' => 'text', 'zh' => '探索系列', 'en' => 'EXPLORE SERIES'],
-        ['name' => 'fp_hero_cta_2_url', 'label' => '① Hero · 次按钮 · 链接', 'type' => 'text', 'zh' => '/contact/', 'en' => '/contact/'],
-        ['name' => 'fp_hero_cta_2_title', 'label' => '① Hero · 次按钮 · 文字', 'type' => 'text', 'zh' => '定制咨询', 'en' => 'CONSULTATION'],
+        ['name' => 'fp_hero_cta_1_url', 'label' => '① Hero · 主按钮 · 链接', 'type' => 'text', 'zh' => '/zh/ai-solutions/', 'en' => '/en/ai-solutions-2/'],
+        ['name' => 'fp_hero_cta_1_title', 'label' => '① Hero · 主按钮 · 文字', 'type' => 'text', 'zh' => '了解方案&价格', 'en' => 'Explore Solutions & Pricing'],
+        ['name' => 'fp_hero_cta_2_url', 'label' => '① Hero · 次按钮 · 链接', 'type' => 'text', 'zh' => '/zh/contact/', 'en' => '/en/contact-2/'],
+        ['name' => 'fp_hero_cta_2_title', 'label' => '① Hero · 次按钮 · 文字', 'type' => 'text', 'zh' => '联系人工顾问', 'en' => 'Talk to a Human Expert'],
 
         /* ── ③ 数字员工区块 ── */
         ['name' => 'fp_products_kicker', 'label' => '③ 数字员工 · 眉题', 'type' => 'text', 'zh' => '限量神经元系列', 'en' => 'Limited Neural Series'],
@@ -5752,22 +5848,22 @@ add_action('acf/init', function () {
         ['name' => 'fp_cases_explore_url', 'label' => '⑤ 案例 · 按钮链接', 'type' => 'text', 'zh' => '/cases-insights/', 'en' => '/cases-insights/'],
 
         ['name' => 'fp_case_major_label', 'label' => '⑤ 主案例 · 标签', 'type' => 'text', 'zh' => '案例研究', 'en' => 'CASE STUDY'],
-        ['name' => 'fp_case_major_title', 'label' => '⑤ 主案例 · 标题', 'type' => 'textarea', 'zh' => 'Aurelian Prime 在私人银行的应用', 'en' => 'Aurelian Prime in Private Banking', 'extra' => ['rows' => 2]],
-        ['name' => 'fp_case_major_desc', 'label' => '⑤ 主案例 · 描述', 'type' => 'textarea', 'zh' => '了解我们的顶级数字员工如何提升高净值客户的留存率与满意度。', 'en' => 'Learn how our top digital employee boosts retention and satisfaction for high-net-worth clients.', 'extra' => ['rows' => 3]],
-        ['name' => 'fp_case_major_image', 'label' => '⑤ 主案例 · 图片', 'type' => 'image', 'zh' => '', 'en' => '', 'extra' => ['return_format' => 'array', 'preview_size' => 'medium']],
-        ['name' => 'fp_case_major_url', 'label' => '⑤ 主案例 · 链接', 'type' => 'text', 'zh' => '/cases-insights/', 'en' => '/cases-insights/'],
+        ['name' => 'fp_case_major_title', 'label' => '⑤ 主案例 · 标题', 'type' => 'textarea', 'zh' => '机器人行业｜品牌视觉与 PPT 模板', 'en' => 'Robotics | Brand Visual & Deck Templates', 'extra' => ['rows' => 2]],
+        ['name' => 'fp_case_major_desc', 'label' => '⑤ 主案例 · 描述', 'type' => 'textarea', 'zh' => '为机器人品牌做一套可复用的视觉与演示模板，从主视觉到页模板一次打通。', 'en' => 'A reusable visual and presentation system for a robotics brand — key visual, page layouts and deck templates in one language.', 'extra' => ['rows' => 3]],
+        ['name' => 'fp_case_major_image', 'label' => '⑤ 主案例 · 图片', 'type' => 'image', 'zh' => 2648, 'en' => 2648, 'extra' => ['return_format' => 'array', 'preview_size' => 'medium']],
+        ['name' => 'fp_case_major_url', 'label' => '⑤ 主案例 · 链接', 'type' => 'text', 'zh' => $hireai_fp_case_major_url_zh, 'en' => $hireai_fp_case_major_url_en],
 
         ['name' => 'fp_case1_tag', 'label' => '⑤ 兜底案例 1 · 标签', 'type' => 'text', 'zh' => '案例研究', 'en' => 'CASE STUDY'],
-        ['name' => 'fp_case1_title', 'label' => '⑤ 兜底案例 1 · 标题', 'type' => 'textarea', 'zh' => '电商视觉革命：转化率提升55%', 'en' => 'E-commerce Visual Revolution: +55% Conversion', 'extra' => ['rows' => 2]],
-        ['name' => 'fp_case1_desc', 'label' => '⑤ 兜底案例 1 · 描述', 'type' => 'textarea', 'zh' => '重塑线上购物体验，结合虚拟试穿与个性化推荐带来的商业增长。', 'en' => 'Reshaping online shopping with virtual try-on and personalized recommendations.', 'extra' => ['rows' => 3]],
-        ['name' => 'fp_case1_image', 'label' => '⑤ 兜底案例 1 · 图片', 'type' => 'image', 'zh' => '', 'en' => '', 'extra' => ['return_format' => 'url', 'preview_size' => 'medium']],
-        ['name' => 'fp_case1_url', 'label' => '⑤ 兜底案例 1 · 链接', 'type' => 'text', 'zh' => '/cases-insights/', 'en' => '/cases-insights/'],
+        ['name' => 'fp_case1_title', 'label' => '⑤ 兜底案例 1 · 标题', 'type' => 'textarea', 'zh' => '美妆电商｜独立站视觉全案', 'en' => 'Beauty E-commerce | DTC Visual System', 'extra' => ['rows' => 2]],
+        ['name' => 'fp_case1_desc', 'label' => '⑤ 兜底案例 1 · 描述', 'type' => 'textarea', 'zh' => '从主视觉、首页到详情页，一套能直接上架的电商视觉。', 'en' => 'Key visual, homepage and product pages — one visual system ready to launch.', 'extra' => ['rows' => 3]],
+        ['name' => 'fp_case1_image', 'label' => '⑤ 兜底案例 1 · 图片', 'type' => 'image', 'zh' => 2921, 'en' => 2921, 'extra' => ['return_format' => 'url', 'preview_size' => 'medium']],
+        ['name' => 'fp_case1_url', 'label' => '⑤ 兜底案例 1 · 链接', 'type' => 'text', 'zh' => $hireai_fp_case1_url_zh, 'en' => $hireai_fp_case1_url_en],
 
-        ['name' => 'fp_case2_tag', 'label' => '⑤ 兜底案例 2 · 标签', 'type' => 'text', 'zh' => '深度洞察', 'en' => 'DEEP INSIGHT'],
-        ['name' => 'fp_case2_title', 'label' => '⑤ 兜底案例 2 · 标题', 'type' => 'textarea', 'zh' => '"未来不再仅仅是代码，更是交响乐。"', 'en' => '"The future is no longer just code, but a symphony."', 'extra' => ['rows' => 2]],
-        ['name' => 'fp_case2_desc', 'label' => '⑤ 兜底案例 2 · 描述', 'type' => 'textarea', 'zh' => '探讨数字人性化的趋势，以及我们在构建有温度的AI方面的思考与实践。', 'en' => 'Exploring the trend of humanized digital beings and our approach to building warm AI.', 'extra' => ['rows' => 3]],
-        ['name' => 'fp_case2_image', 'label' => '⑤ 兜底案例 2 · 图片', 'type' => 'image', 'zh' => '', 'en' => '', 'extra' => ['return_format' => 'url', 'preview_size' => 'medium']],
-        ['name' => 'fp_case2_url', 'label' => '⑤ 兜底案例 2 · 链接', 'type' => 'text', 'zh' => '/cases-insights/', 'en' => '/cases-insights/'],
+        ['name' => 'fp_case2_tag', 'label' => '⑤ 兜底案例 2 · 标签', 'type' => 'text', 'zh' => '案例研究', 'en' => 'CASE STUDY'],
+        ['name' => 'fp_case2_title', 'label' => '⑤ 兜底案例 2 · 标题', 'type' => 'textarea', 'zh' => '制造业｜三十年代工厂的品牌整理', 'en' => 'Manufacturing | Brand System for a 30-Year OEM', 'extra' => ['rows' => 2]],
+        ['name' => 'fp_case2_desc', 'label' => '⑤ 兜底案例 2 · 描述', 'type' => 'textarea', 'zh' => '把工厂的产能与工艺，翻译成客户看得懂的品牌语言。', 'en' => 'Turning factory capability and process into a brand language clients can read.', 'extra' => ['rows' => 3]],
+        ['name' => 'fp_case2_image', 'label' => '⑤ 兜底案例 2 · 图片', 'type' => 'image', 'zh' => 3294, 'en' => 3294, 'extra' => ['return_format' => 'url', 'preview_size' => 'medium']],
+        ['name' => 'fp_case2_url', 'label' => '⑤ 兜底案例 2 · 链接', 'type' => 'text', 'zh' => $hireai_fp_case2_url_zh, 'en' => $hireai_fp_case2_url_en],
 
         /* ── ⑥ FAQ 区块 ── */
         ['name' => 'fp_faq_kicker', 'label' => '⑥ FAQ · 标题', 'type' => 'text', 'zh' => '常见问题', 'en' => 'FAQ'],
@@ -5831,7 +5927,9 @@ add_action('acf/init', function () {
               ['key' => 'field_fp_cases_minor_desc_zh',  'label' => '描述 · 中',  'name' => 'desc_zh',  'type' => 'textarea', 'rows' => 2],
               ['key' => 'field_fp_cases_minor_desc_en',  'label' => 'Description · EN', 'name' => 'desc_en', 'type' => 'textarea', 'rows' => 2],
               ['key' => 'field_fp_cases_minor_image',    'label' => '图片（中英共用）', 'name' => 'image', 'type' => 'image', 'return_format' => 'array', 'preview_size' => 'medium'],
-              ['key' => 'field_fp_cases_minor_url',      'label' => '链接（中英共用）', 'name' => 'url',   'type' => 'url'],
+              ['key' => 'field_fp_cases_minor_url',      'label' => '链接（旧版兼容 · 中英共用）', 'name' => 'url', 'type' => 'url'],
+              ['key' => 'field_fp_cases_minor_url_zh',   'label' => '链接 · 中',  'name' => 'url_zh', 'type' => 'url'],
+              ['key' => 'field_fp_cases_minor_url_en',   'label' => 'Link · EN',  'name' => 'url_en', 'type' => 'url'],
           ],
       ];
       $_front_group['fields'][] = [
@@ -9110,9 +9208,13 @@ add_action('acf/init', function () {
     }
 
     $about_group = hireai_make_bilingual_group('group_page_about', '关于我们页', [
-        ['name' => 'about_hero_kicker', 'label' => 'Hero · 眉题', 'type' => 'text', 'zh' => '智慧工坊', 'en' => 'THE ATELIER'],
-        ['name' => 'about_hero_heading', 'label' => 'Hero · 主标题', 'type' => 'textarea', 'zh' => '关于我们', 'en' => 'About Us', 'extra' => ['rows' => 1]],
-        ['name' => 'about_hero_accent', 'label' => 'Hero · 副标题', 'type' => 'textarea', 'zh' => '当代科技，邂逅高级定制。', 'en' => 'Where High Technology Meets Haute Couture.', 'extra' => ['rows' => 1]],
+        ['name' => 'about_hero_kicker', 'label' => 'Hero · 眉题', 'type' => 'text', 'zh' => '以人的专业，释放 AI 的价值', 'en' => 'Human Expertise. Unlocking the Value of AI.'],
+        ['name' => 'about_hero_heading', 'label' => 'Hero · 主标题', 'type' => 'textarea', 'zh' => '让专业与智能，共创更多可能', 'en' => 'Where Expertise and Intelligence Create More Possibilities.', 'extra' => ['rows' => 1]],
+        ['name' => 'about_hero_accent', 'label' => 'Hero · 副标题', 'type' => 'textarea', 'zh' => '连接人的经验与 AI 的能力，让每一个好想法都能走向实践', 'en' => 'We bring human experience and AI capabilities together to turn great ideas into reality.', 'extra' => ['rows' => 1]],
+        ['name' => 'about_hero_cta_1_label', 'label' => 'Hero · 主按钮文字', 'type' => 'text', 'zh' => '认识 AI 数字员工', 'en' => 'Meet Our AI Employees'],
+        ['name' => 'about_hero_cta_1_url', 'label' => 'Hero · 主按钮链接', 'type' => 'text', 'zh' => '/zh/ai-employees/', 'en' => '/en/ai-employees-2/'],
+        ['name' => 'about_hero_cta_2_label', 'label' => 'Hero · 次按钮文字', 'type' => 'text', 'zh' => '开启合作', 'en' => "Let's Work Together"],
+        ['name' => 'about_hero_cta_2_url', 'label' => 'Hero · 次按钮链接', 'type' => 'text', 'zh' => '/zh/contact/', 'en' => '/en/contact-2/'],
         ['name' => 'about_story_number', 'label' => '故事 · 编号', 'type' => 'text', 'zh' => '01', 'en' => '01'],
         ['name' => 'about_story_kicker', 'label' => '故事 · 眉题', 'type' => 'text', 'zh' => '以雄心持续向前 · 关于我们', 'en' => 'FORGING FORWARD WITH AMBITION · ABOUT US'],
         ['name' => 'about_story_image', 'label' => '故事 · 图片', 'type' => 'image', 'zh' => '', 'en' => '', 'extra' => ['return_format' => 'url', 'preview_size' => 'medium']],
@@ -12797,6 +12899,135 @@ if (!function_exists('hireai_employee_scene_link')) {
     }
 }
 
+if (!function_exists('hireai_employee_product_tag_slug')) {
+    /**
+     * 把数字员工详情页的 slug / 标题映射到商品 product_tag slug。
+     *
+     * 优先读取显式 meta（employee_product_tag / employee_product_tag_slug），
+     * 其次匹配现有 5 个员工标签；均未命中时，只有 slug 本身已是 product_tag 才返回。
+     */
+    function hireai_employee_product_tag_slug($post_id = 0, $slug = '', $name = '') {
+        $post_id = (int) $post_id;
+        if ($post_id > 0) {
+            if ($slug === '') {
+                $slug = (string) get_post_field('post_name', $post_id);
+            }
+            if ($name === '') {
+                $name = (string) get_the_title($post_id);
+            }
+        }
+
+        $slug = strtolower(trim((string) $slug));
+        $slug = (string) preg_replace('/^employee[-_]/', '', $slug);
+        $slug = str_replace('_', '-', $slug);
+
+        if ($post_id > 0) {
+            foreach (['employee_product_tag', 'employee_product_tag_slug'] as $meta_key) {
+                $meta = get_post_meta($post_id, $meta_key, true);
+                if (is_string($meta) && trim($meta) !== '') {
+                    return sanitize_key($meta);
+                }
+            }
+        }
+
+        $map = [
+            'ning-ling-lynne' => ['ning-ling-lynne', 'ling-yun-lyra', 'ning-ling', 'ling-yun', 'lynne', 'lyra', '宁灵', '灵韵'],
+            'wei-te-victor'   => ['wei-te-victor', 'wei-te', 'victor', '韦特'],
+            'tai-la-tara'     => ['tai-la-tara', 'tai-la', 'tara', '泰拉'],
+            'an-ran-ann'      => ['an-ran-ann', 'an-ran', 'ann', '安然'],
+            'cheng-jie-jay'   => ['cheng-jie-jay', 'cheng-jie', 'jay', '程杰'],
+        ];
+
+        if ($slug !== '') {
+            foreach ($map as $tag_slug => $aliases) {
+                if (in_array($slug, $aliases, true)) {
+                    return $tag_slug;
+                }
+            }
+
+            $slug_tokens = preg_split('/[^a-z0-9]+/', $slug, -1, PREG_SPLIT_NO_EMPTY);
+            foreach ($map as $tag_slug => $aliases) {
+                foreach ($aliases as $alias) {
+                    if (preg_match('/^[a-z0-9]+$/', $alias) && in_array($alias, (array) $slug_tokens, true)) {
+                        return $tag_slug;
+                    }
+                }
+            }
+        }
+
+        $name = strtolower(trim((string) $name));
+        if ($name !== '') {
+            foreach ($map as $tag_slug => $aliases) {
+                foreach ($aliases as $alias) {
+                    $alias = strtolower($alias);
+                    if ($alias === '') {
+                        continue;
+                    }
+                    if (preg_match('/^[a-z0-9]+$/', $alias)) {
+                        if (preg_match('/\b' . preg_quote($alias, '/') . '\b/i', $name)) {
+                            return $tag_slug;
+                        }
+                    } elseif (strpos($name, $alias) !== false) {
+                        return $tag_slug;
+                    }
+                }
+            }
+        }
+
+        if ($slug !== '' && get_term_by('slug', $slug, 'product_tag') instanceof WP_Term) {
+            return sanitize_key($slug);
+        }
+        return '';
+    }
+}
+
+if (!function_exists('hireai_employee_solutions_url')) {
+    /**
+     * 员工商品集合页：有商品标签且 count > 0 才带 solution_tag，否则回商品总页。
+     */
+    function hireai_employee_solutions_url($tag_slug, $lang = '') {
+        $tag_slug = sanitize_key((string) $tag_slug);
+        $url = home_url('/ai-solutions/');
+        if ($tag_slug !== '') {
+            $term = get_term_by('slug', $tag_slug, 'product_tag');
+            if ($term instanceof WP_Term && (int) $term->count > 0) {
+                $url = add_query_arg('solution_tag', $tag_slug, $url);
+            }
+        }
+        return function_exists('hireai_localized_url') ? hireai_localized_url($url, $lang) : $url;
+    }
+}
+
+if (!function_exists('hireai_employee_cases_url')) {
+    /**
+     * 员工案例集合页：先找 post_tag，再找 category 中 slug 等于员工标签的 term。
+     * 案例页当前只支持 ?scene=（且必须是固定场景 slug）；其它 term 不带参数，
+     * 避免拼出无效筛选。无 term 时回案例总页。
+     */
+    function hireai_employee_cases_url($tag_slug, $lang = '') {
+        $tag_slug = sanitize_key((string) $tag_slug);
+        $base = function_exists('hireai_cases_insights_page_url')
+            ? hireai_cases_insights_page_url($lang)
+            : home_url('/cases-insights/');
+        if ($tag_slug === '') {
+            return $base;
+        }
+
+        $term = get_term_by('slug', $tag_slug, 'post_tag');
+        if (!$term instanceof WP_Term || (int) $term->count <= 0) {
+            $term = get_term_by('slug', $tag_slug, 'category');
+        }
+        if (!$term instanceof WP_Term || (int) $term->count <= 0) {
+            return $base;
+        }
+
+        if (function_exists('hireai_case_scene_valid') && hireai_case_scene_valid($term->slug)) {
+            return add_query_arg('scene', $term->slug, $base);
+        }
+        return $base;
+    }
+}
+
 if (!function_exists('hireai_case_scene_counts')) {
     /**
      * 统计有 case_scene 的文章数量（多选值各计一次，只用于下拉动态生成）。
@@ -13431,3 +13662,736 @@ if (!function_exists('hireai_faq_home_dedupe_run')) {
 
 add_action('admin_init', 'hireai_faq_home_dedupe_run', 30);
 /* === v3.14.6 FAQ home dedupe end === */
+
+/* === v3.14.14 homepage cases content start === */
+/**
+ * One-time homepage case migration: replace the placeholder cards with the
+ * three real cases in both languages. Guarded by option hireai_home_cases_v1.
+ */
+function hireai_home_cases_content_v1() {
+    if (get_option('hireai_home_cases_v1')) {
+        return;
+    }
+    if (get_transient('hireai_home_cases_retry')) {
+        return;
+    }
+
+    $report = [
+        'zh_page_id' => 0,
+        'en_page_id' => 0,
+        'zh_updated' => false,
+        'en_updated' => false,
+    ];
+
+    try {
+        if (!function_exists('update_field') || !function_exists('get_field')) {
+            throw new RuntimeException('ACF is unavailable');
+        }
+
+        $zh_page_id = (int) get_option('page_on_front');
+        if ($zh_page_id <= 0) {
+            $zh_page_id = 678;
+        }
+        $zh_page = get_post($zh_page_id);
+        if (!($zh_page instanceof WP_Post) || get_post_meta($zh_page_id, '_wp_page_template', true) !== 'front-page.php') {
+            $zh_page_id = 678;
+            $zh_page = get_post($zh_page_id);
+        }
+        if (!($zh_page instanceof WP_Post) || get_post_meta($zh_page_id, '_wp_page_template', true) !== 'front-page.php') {
+            throw new RuntimeException('Chinese front page not found');
+        }
+
+        $en_page_id = 0;
+        if (function_exists('pll_get_post')) {
+            $en_page_id = (int) pll_get_post($zh_page_id, 'en');
+        }
+        if ($en_page_id > 0 && function_exists('pll_get_post_language')
+            && pll_get_post_language($en_page_id, 'slug') !== 'en') {
+            $en_page_id = 0;
+        }
+        if ($en_page_id <= 0 && function_exists('get_page_by_path')) {
+            $en_page = get_page_by_path('home-2');
+            if ($en_page instanceof WP_Post
+                && get_post_meta((int) $en_page->ID, '_wp_page_template', true) === 'front-page.php'
+                && (!function_exists('pll_get_post_language') || pll_get_post_language((int) $en_page->ID, 'slug') === 'en')) {
+                $en_page_id = (int) $en_page->ID;
+            }
+        }
+        if ($en_page_id <= 0) {
+            $en_page_id = 2506;
+        }
+        $en_page = get_post($en_page_id);
+        if (!($en_page instanceof WP_Post) || get_post_meta($en_page_id, '_wp_page_template', true) !== 'front-page.php') {
+            throw new RuntimeException('English front page not found');
+        }
+
+        $report['zh_page_id'] = $zh_page_id;
+        $report['en_page_id'] = $en_page_id;
+
+        $root = function_exists('hireai_site_root_url')
+            ? untrailingslashit(hireai_site_root_url())
+            : untrailingslashit(home_url('/'));
+        $permalink = static function ($post_id, $lang, $fallback) {
+            $target_id = (int) $post_id;
+            if (function_exists('pll_get_post')) {
+                $translated_id = (int) pll_get_post($target_id, $lang);
+                if ($translated_id > 0) {
+                    $target_id = $translated_id;
+                }
+            }
+            $url = function_exists('get_permalink') ? get_permalink($target_id) : '';
+            return is_string($url) && $url !== '' ? $url : $fallback;
+        };
+
+        $zh_major = [
+            'label' => '案例研究',
+            'title' => '机器人行业｜品牌视觉与 PPT 模板',
+            'desc'  => '为机器人品牌做一套可复用的视觉与演示模板，从主视觉到页模板一次打通。',
+            'image' => 2648,
+            'url'   => $permalink(2638, 'zh', $root . '/zh/cases-insights/'),
+        ];
+        $en_major = [
+            'label' => 'CASE STUDY',
+            'title' => 'Robotics | Brand Visual & Deck Templates',
+            'desc'  => 'A reusable visual and presentation system for a robotics brand — key visual, page layouts and deck templates in one language.',
+            'image' => 2648,
+            'url'   => $permalink(3307, 'en', $root . '/en/robotics-brand-visual-deck-templates/'),
+        ];
+
+        $beauty_zh_url    = $permalink(2907, 'zh', $root . '/zh/cases-insights/');
+        $beauty_en_url    = $permalink(2986, 'en', $root . '/en/beauty-ecommerce-dtc-visual-design-case/');
+        $manufacturing_zh = $permalink(2884, 'zh', $root . '/zh/cases-insights/');
+        $manufacturing_en = $permalink(3308, 'en', $root . '/en/manufacturing-30-year-oem-brand/');
+
+        $rows = [
+            [
+                'title_zh' => '美妆电商｜独立站视觉全案',
+                'title_en' => 'Beauty E-commerce | DTC Visual System',
+                'tag_zh'   => '案例研究',
+                'tag_en'   => 'CASE STUDY',
+                'desc_zh'  => '从主视觉、首页到详情页，一套能直接上架的电商视觉。',
+                'desc_en'  => 'Key visual, homepage and product pages — one visual system ready to launch.',
+                'image'    => 2921,
+                'url'      => $beauty_zh_url,
+                'url_zh'   => $beauty_zh_url,
+                'url_en'   => $beauty_en_url,
+            ],
+            [
+                'title_zh' => '制造业｜三十年代工厂的品牌整理',
+                'title_en' => 'Manufacturing | Brand System for a 30-Year OEM',
+                'tag_zh'   => '案例研究',
+                'tag_en'   => 'CASE STUDY',
+                'desc_zh'  => '把工厂的产能与工艺，翻译成客户看得懂的品牌语言。',
+                'desc_en'  => 'Turning factory capability and process into a brand language clients can read.',
+                'image'    => 3294,
+                'url'      => $manufacturing_zh,
+                'url_zh'   => $manufacturing_zh,
+                'url_en'   => $manufacturing_en,
+            ],
+        ];
+
+        $write = static function ($page_id, $lang, array $major, array $rows) {
+            $suffix = $lang === 'en' ? '_en' : '_zh';
+            $lang_key = $lang === 'en' ? 'en' : 'zh';
+
+            foreach (['label', 'title', 'desc'] as $key) {
+                update_field('fp_case_major_' . $key . $suffix, $major[$key], $page_id);
+            }
+            update_field('fp_case_major_image' . $suffix, $major['image'], $page_id);
+            update_field('fp_case_major_url' . $suffix, $major['url'], $page_id);
+
+            /* The live site currently renders the legacy fp_case1/2 fallback.
+               Keep it in sync so a repeater read failure cannot resurrect the
+               old placeholder cards. */
+            foreach ([1 => 0, 2 => 1] as $legacy_index => $row_index) {
+                $row = $rows[$row_index];
+                update_field('fp_case' . $legacy_index . '_tag' . $suffix, $row['tag_' . $lang_key], $page_id);
+                update_field('fp_case' . $legacy_index . '_title' . $suffix, $row['title_' . $lang_key], $page_id);
+                update_field('fp_case' . $legacy_index . '_desc' . $suffix, $row['desc_' . $lang_key], $page_id);
+                update_field('fp_case' . $legacy_index . '_image' . $suffix, $row['image'], $page_id);
+                update_field('fp_case' . $legacy_index . '_url' . $suffix, $row['url_' . $lang_key], $page_id);
+            }
+
+            $page_rows = $rows;
+            foreach ($page_rows as &$page_row) {
+                $page_row['url'] = $page_row['url_' . $lang_key];
+            }
+            unset($page_row);
+
+            $updated = update_field('field_fp_cases_minor_repeater', $page_rows, $page_id);
+            if (false === $updated) {
+                update_field('fp_cases_minor_repeater', $page_rows, $page_id);
+            }
+
+            foreach (['label', 'title', 'desc', 'image', 'url'] as $key) {
+                if (function_exists('acf_flush_value_cache')) {
+                    acf_flush_value_cache($page_id, 'fp_case_major_' . $key . $suffix);
+                }
+            }
+            foreach ([1, 2] as $legacy_index) {
+                foreach (['tag', 'title', 'desc', 'image', 'url'] as $key) {
+                    if (function_exists('acf_flush_value_cache')) {
+                        acf_flush_value_cache($page_id, 'fp_case' . $legacy_index . '_' . $key . $suffix);
+                    }
+                }
+            }
+            if (function_exists('acf_flush_value_cache')) {
+                acf_flush_value_cache($page_id, 'fp_cases_minor_repeater');
+            }
+            if (function_exists('clean_post_cache')) {
+                clean_post_cache($page_id);
+            }
+            if (function_exists('wp_cache_delete')) {
+                wp_cache_delete($page_id, 'post_meta');
+                wp_cache_delete($page_id, 'posts');
+            }
+
+            $saved_title = get_field('fp_case_major_title' . $suffix, $page_id);
+            $saved_rows  = get_field('fp_cases_minor_repeater', $page_id);
+            $saved_case1 = get_field('fp_case1_title' . $suffix, $page_id);
+
+            return trim((string) $saved_title) === $major['title']
+                && is_array($saved_rows)
+                && count($saved_rows) >= 2
+                && trim((string) $saved_case1) === $rows[0]['title_' . $lang_key];
+        };
+
+        $report['zh_updated'] = (bool) $write($zh_page_id, 'zh', $zh_major, $rows);
+        $report['en_updated'] = (bool) $write($en_page_id, 'en', $en_major, $rows);
+        if (!$report['zh_updated'] || !$report['en_updated']) {
+            throw new RuntimeException('verification failed: ' . wp_json_encode($report));
+        }
+
+        if (function_exists('hireai_purge_front_cache')) {
+            hireai_purge_front_cache('home cases migration v1');
+        }
+
+        delete_transient('hireai_home_cases_retry');
+        update_option('hireai_home_cases_v1', time(), false);
+        error_log('[hireai home cases] done');
+        error_log('[hireai home cases] ' . wp_json_encode($report));
+    } catch (Throwable $exception) {
+        error_log('[hireai home cases] failed: ' . $exception->getMessage());
+        set_transient('hireai_home_cases_retry', 1, 10 * MINUTE_IN_SECONDS);
+    }
+}
+add_action('init', 'hireai_home_cases_content_v1', 24);
+/* === v3.14.14 homepage cases content end === */
+
+/* === v3.14.15 homepage English case links start === */
+/**
+ * One-time migration: point the English homepage case cards at the real
+ * English articles now that they exist. Guarded by option
+ * hireai_home_cases_en_links_v1.
+ */
+function hireai_home_cases_en_links_v1() {
+    if (get_option('hireai_home_cases_en_links_v1')) {
+        return;
+    }
+    if (get_transient('hireai_home_cases_en_links_retry')) {
+        return;
+    }
+
+    $report = [
+        'en_page_id' => 0,
+        'robotics_url' => '',
+        'manufacturing_url' => '',
+        'major_updated' => false,
+        'legacy_updated' => false,
+        'repeater_updated' => false,
+    ];
+
+    try {
+        if (!function_exists('update_field') || !function_exists('get_field')) {
+            throw new RuntimeException('ACF is unavailable');
+        }
+
+        $en_page_id = 0;
+        $zh_page_id = (int) get_option('page_on_front');
+        if (function_exists('pll_get_post') && $zh_page_id > 0) {
+            $en_page_id = (int) pll_get_post($zh_page_id, 'en');
+        }
+        if ($en_page_id > 0 && function_exists('pll_get_post_language')
+            && pll_get_post_language($en_page_id, 'slug') !== 'en') {
+            $en_page_id = 0;
+        }
+        if ($en_page_id <= 0 && function_exists('get_page_by_path')) {
+            $en_page = get_page_by_path('home-2');
+            if ($en_page instanceof WP_Post) {
+                $en_page_id = (int) $en_page->ID;
+            }
+        }
+        if ($en_page_id <= 0) {
+            $en_page_id = 2506;
+        }
+        $en_page = get_post($en_page_id);
+        if (!($en_page instanceof WP_Post) || get_post_meta($en_page_id, '_wp_page_template', true) !== 'front-page.php') {
+            throw new RuntimeException('English front page not found');
+        }
+        $report['en_page_id'] = $en_page_id;
+
+        $root = function_exists('hireai_site_root_url')
+            ? untrailingslashit(hireai_site_root_url())
+            : untrailingslashit(home_url('/'));
+        $permalink = static function ($post_id, $fallback) {
+            $post = get_post((int) $post_id);
+            if (!($post instanceof WP_Post)) {
+                return $fallback;
+            }
+            $url = get_permalink((int) $post_id);
+            return is_string($url) && $url !== '' ? $url : $fallback;
+        };
+
+        $robotics_url      = $permalink(3307, $root . '/en/robotics-brand-visual-deck-templates/');
+        $manufacturing_url = $permalink(3308, $root . '/en/manufacturing-30-year-oem-brand/');
+        $report['robotics_url'] = $robotics_url;
+        $report['manufacturing_url'] = $manufacturing_url;
+
+        if (false === update_field('fp_case_major_url_en', $robotics_url, $en_page_id)) {
+            update_post_meta($en_page_id, 'fp_case_major_url_en', $robotics_url);
+        }
+        if (false === update_field('fp_case2_url_en', $manufacturing_url, $en_page_id)) {
+            update_post_meta($en_page_id, 'fp_case2_url_en', $manufacturing_url);
+        }
+
+        $rows = get_field('fp_cases_minor_repeater', $en_page_id);
+        $has_manufacturing_row = false;
+        if (is_array($rows)) {
+            $changed = false;
+            foreach ($rows as $index => &$row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $title = isset($row['title_en']) ? strtolower(trim((string) $row['title_en'])) : '';
+                $is_manufacturing = strpos($title, 'manufacturing') !== false;
+                if (!$is_manufacturing && $title === '' && (int) $index === 1) {
+                    $is_manufacturing = true;
+                }
+                if (!$is_manufacturing) {
+                    continue;
+                }
+                $has_manufacturing_row = true;
+                if (($row['url_en'] ?? '') !== $manufacturing_url) {
+                    $row['url_en'] = $manufacturing_url;
+                    $changed = true;
+                }
+                if (($row['url'] ?? '') !== $manufacturing_url) {
+                    $row['url'] = $manufacturing_url;
+                    $changed = true;
+                }
+            }
+            unset($row);
+
+            if ($changed) {
+                $updated = update_field('field_fp_cases_minor_repeater', $rows, $en_page_id);
+                if (false === $updated) {
+                    update_field('fp_cases_minor_repeater', $rows, $en_page_id);
+                }
+            }
+        }
+
+        if (function_exists('acf_flush_value_cache')) {
+            acf_flush_value_cache($en_page_id, 'fp_case_major_url_en');
+            acf_flush_value_cache($en_page_id, 'fp_case2_url_en');
+            acf_flush_value_cache($en_page_id, 'fp_cases_minor_repeater');
+        }
+        if (function_exists('clean_post_cache')) {
+            clean_post_cache($en_page_id);
+        }
+        if (function_exists('wp_cache_delete')) {
+            wp_cache_delete($en_page_id, 'post_meta');
+            wp_cache_delete($en_page_id, 'posts');
+        }
+
+        $report['major_updated'] = trim((string) get_field('fp_case_major_url_en', $en_page_id)) === $robotics_url;
+        $report['legacy_updated'] = trim((string) get_field('fp_case2_url_en', $en_page_id)) === $manufacturing_url;
+
+        $saved_manufacturing = null;
+        $saved_rows = get_field('fp_cases_minor_repeater', $en_page_id);
+        if (is_array($saved_rows)) {
+            foreach ($saved_rows as $saved_row) {
+                if (!is_array($saved_row)) {
+                    continue;
+                }
+                $title = isset($saved_row['title_en']) ? strtolower(trim((string) $saved_row['title_en'])) : '';
+                if (strpos($title, 'manufacturing') !== false) {
+                    $saved_manufacturing = trim((string) ($saved_row['url_en'] ?? ''));
+                    break;
+                }
+            }
+        }
+        $report['repeater_updated'] = !$has_manufacturing_row
+            || $saved_manufacturing === $manufacturing_url;
+
+        if (!$report['major_updated'] || !$report['legacy_updated'] || !$report['repeater_updated']) {
+            throw new RuntimeException('verification failed: ' . wp_json_encode($report));
+        }
+
+        if (function_exists('hireai_purge_front_cache')) {
+            hireai_purge_front_cache('home cases en links migration v1');
+        }
+
+        delete_transient('hireai_home_cases_en_links_retry');
+        update_option('hireai_home_cases_en_links_v1', time(), false);
+        error_log('[hireai home cases en links] done');
+        error_log('[hireai home cases en links] ' . wp_json_encode($report));
+    } catch (Throwable $exception) {
+        error_log('[hireai home cases en links] failed: ' . $exception->getMessage());
+        set_transient('hireai_home_cases_en_links_retry', 1, 10 * MINUTE_IN_SECONDS);
+    }
+}
+add_action('init', 'hireai_home_cases_en_links_v1', 25);
+/* === v3.14.15 homepage English case links end === */
+
+/* === v3.14.16 hero CTA sync start === */
+/**
+ * One-time Hero eyebrow/headline/subheadline/CTA migration for seven pages in
+ * both languages. Guarded by option hireai_hero_cta_v1; failures leave the
+ * option unset so the next request retries.
+ */
+function hireai_hero_cta_v1() {
+    if (get_option('hireai_hero_cta_v1')) {
+        return;
+    }
+
+    if (!function_exists('update_field')) {
+        error_log('[hireai hero cta] failed: ACF update_field is unavailable');
+        return;
+    }
+
+    $pages = [
+        678 => [
+            'fp_hero_kicker_zh'            => 'AI + 人工，携手共创',
+            'fp_hero_static_zh'            => '即刻开启',
+            'fp_hero_accent_primary_zh'    => 'AI 提效之旅',
+            'fp_hero_accent_secondary_zh'  => '',
+            'fp_hero_accent_zh'            => 'AI 提效之旅',
+            'fp_hero_subtitle_zh'          => '轻装启程，快速落地',
+            'fp_hero_cta_1_title_zh'       => '了解方案&价格',
+            'fp_hero_cta_1_url_zh'         => '/zh/ai-solutions/',
+            'fp_hero_cta_2_title_zh'       => '联系人工顾问',
+            'fp_hero_cta_2_url_zh'         => '/zh/contact/',
+        ],
+        2506 => [
+            'fp_hero_kicker_en'            => 'Human Expertise + AI. Creating More Together.',
+            'fp_hero_static_en'            => 'Start Your',
+            'fp_hero_accent_primary_en'    => 'AI-Powered Productivity',
+            'fp_hero_accent_secondary_en'  => 'Journey Today.',
+            'fp_hero_accent_en'            => 'AI-Powered Productivity Journey Today.',
+            'fp_hero_subtitle_en'          => 'A simpler way to get started. Faster results, made real.',
+            'fp_hero_cta_1_title_en'       => 'Explore Solutions & Pricing',
+            'fp_hero_cta_1_url_en'         => '/en/ai-solutions-2/',
+            'fp_hero_cta_2_title_en'       => 'Talk to a Human Expert',
+            'fp_hero_cta_2_url_en'         => '/en/contact-2/',
+        ],
+        1075 => [
+            'about_hero_kicker_zh'         => '以人的专业，释放 AI 的价值',
+            'about_hero_heading_zh'        => '让专业与智能，共创更多可能',
+            'about_hero_accent_zh'         => '连接人的经验与 AI 的能力，让每一个好想法都能走向实践',
+            'about_hero_cta_1_label_zh'    => '认识 AI 数字员工',
+            'about_hero_cta_1_url_zh'      => '/zh/ai-employees/',
+            'about_hero_cta_2_label_zh'    => '开启合作',
+            'about_hero_cta_2_url_zh'      => '/zh/contact/',
+        ],
+        1077 => [
+            'about_hero_kicker_en'         => 'Human Expertise. Unlocking the Value of AI.',
+            'about_hero_heading_en'        => 'Where Expertise and Intelligence Create More Possibilities.',
+            'about_hero_accent_en'         => 'We bring human experience and AI capabilities together to turn great ideas into reality.',
+            'about_hero_cta_1_label_en'    => 'Meet Our AI Employees',
+            'about_hero_cta_1_url_en'      => '/en/ai-employees-2/',
+            'about_hero_cta_2_label_en'    => "Let's Work Together",
+            'about_hero_cta_2_url_en'      => '/en/contact-2/',
+        ],
+        680 => [
+            'employees_hero_kicker_zh'     => '专业分工，智能协作',
+            'employees_hero_title_zh'      => '认识幕后 AI 专业团队',
+            'employees_hero_subtitle_zh'   => '从创意、内容到品牌与数字运营，让人工专家 + AI 员工协助您完成更多工作',
+            'employees_hero_cta_1_label_zh' => '了解案例&洞察',
+            'employees_hero_cta_1_url_zh'   => '/zh/cases-insights/',
+            'employees_hero_cta_2_label_zh' => '与顾问交流',
+            'employees_hero_cta_2_url_zh'   => '/zh/contact/',
+        ],
+        2513 => [
+            'employees_hero_kicker_en'     => 'Specialized Roles. Intelligent Collaboration.',
+            'employees_hero_title_en'      => 'Meet the AI Team Working Behind the Scenes.',
+            'employees_hero_subtitle_en'   => 'From creative work and content to branding and digital operations, our human experts and AI employees work together to help you achieve more.',
+            'employees_hero_cta_1_label_en' => 'Explore Cases & Insights',
+            'employees_hero_cta_1_url_en'   => '/en/cases-insights-2/',
+            'employees_hero_cta_2_label_en' => 'Talk to an Expert',
+            'employees_hero_cta_2_url_en'   => '/en/contact-2/',
+        ],
+        682 => [
+            'header_kicker_zh'             => '按需选择，灵活合作',
+            'header_title_zh'              => '找到适合您的 AI 解决方案',
+            'header_subtitle_zh'           => '从明确需求到实际交付，以灵活的服务方案，让 AI 能力真正落地',
+            'hero_cta_primary_text_zh'     => '查看常见问题',
+            'hero_cta_primary_link_zh'     => '/zh/faq/',
+            'hero_cta_secondary_text_zh'   => '定制专属方案',
+            'hero_cta_secondary_link_zh'   => '/zh/contact/',
+        ],
+        2515 => [
+            'header_kicker_en'             => 'Flexible Options. Tailored Collaboration.',
+            'header_title_en'              => 'Find the Right AI Solution for Your Needs.',
+            'header_subtitle_en'           => 'From understanding your needs to delivering practical results, our flexible services turn AI capabilities into real-world value.',
+            'hero_cta_primary_text_en'     => 'Explore FAQs',
+            'hero_cta_primary_link_en'     => '/en/faq-3/',
+            'hero_cta_secondary_text_en'   => 'Build Your Custom Solution',
+            'hero_cta_secondary_link_en'   => '/en/contact-2/',
+        ],
+        684 => [
+            'ci_hero_kicker_zh'            => '真实实践，持续探索',
+            'ci_hero_h1_pre_zh'            => '看见 AI 创造的',
+            'ci_hero_h1_em_zh'             => '真实价值',
+            'ci_hero_p_zh'                 => '从实际合作案例到行业趋势洞察，探索 AI 与专业经验结合的更多可能',
+            'ci_hero_cta_1_label_zh'       => '方案&价格',
+            'ci_hero_cta_1_url_zh'         => '/zh/ai-solutions/',
+            'ci_hero_cta_2_label_zh'       => '开启合作',
+            'ci_hero_cta_2_url_zh'         => '/zh/contact/',
+        ],
+        2517 => [
+            'ci_hero_kicker_en'            => 'Real-World Practice. Continuous Exploration.',
+            'ci_hero_h1_pre_en'            => 'See the Real Value ',
+            'ci_hero_h1_em_en'             => 'AI Can Create.',
+            'ci_hero_p_en'                 => "From real client projects to industry insights, discover what's possible when AI meets human expertise.",
+            'ci_hero_cta_1_label_en'       => 'Explore Solutions & Pricing',
+            'ci_hero_cta_1_url_en'         => '/en/ai-solutions-2/',
+            'ci_hero_cta_2_label_en'       => "Let's Work Together",
+            'ci_hero_cta_2_url_en'         => '/en/contact-2/',
+        ],
+        686 => [
+            'header_kicker_zh'             => '了解更多，安心开始',
+            'header_title_zh'              => '关于 AI 合作，您想知道的都在这里',
+            'header_subtitle_zh'           => '从服务流程到交付方式，欢迎沟通任何问题',
+            'header_cta_primary_text_zh'   => '方案&价格',
+            'header_cta_primary_url_zh'    => '/zh/ai-solutions/',
+            'header_cta_secondary_text_zh' => '联系顾问',
+            'header_cta_secondary_url_zh'  => '/zh/contact/',
+        ],
+        2521 => [
+            'header_kicker_en'             => 'Know More. Start with Confidence.',
+            'header_title_en'              => 'Everything You Want to Know About Working with AI.',
+            'header_subtitle_en'           => "From service workflows to project delivery, we're here to answer your questions.",
+            'header_cta_primary_text_en'   => 'Explore Solutions & Pricing',
+            'header_cta_primary_url_en'    => '/en/ai-solutions-2/',
+            'header_cta_secondary_text_en' => 'Talk to an Expert',
+            'header_cta_secondary_url_en'  => '/en/contact-2/',
+        ],
+        688 => [
+            'header_kicker_zh'             => '准备好提升智能生产力了吗',
+            'header_title_zh'              => '让我们一起探索 AI 的无限可能',
+            'header_subtitle_zh'           => '了解我们的专业团队与服务方案，找到适合您的合作方式',
+            'header_cta_primary_text_zh'   => '常见问题',
+            'header_cta_primary_url_zh'    => '/zh/faq/',
+            'header_cta_secondary_text_zh' => '方案&价格',
+            'header_cta_secondary_url_zh'  => '/zh/ai-solutions/',
+        ],
+        2523 => [
+            'header_kicker_en'             => 'Ready to Elevate Your Intelligent Productivity?',
+            'header_title_en'              => "Let's Explore the Possibilities of AI Together.",
+            'header_subtitle_en'           => 'Discover our specialist team and service offerings to find the right way to work together.',
+            'header_cta_primary_text_en'   => 'Explore FAQs',
+            'header_cta_primary_url_en'    => '/en/faq-3/',
+            'header_cta_secondary_text_en' => 'Explore Solutions & Pricing',
+            'header_cta_secondary_url_en'  => '/en/ai-solutions-2/',
+        ],
+    ];
+
+    $errors = [];
+    $written = 0;
+
+    foreach ($pages as $page_id => $fields) {
+        $page = get_post($page_id);
+        if (!($page instanceof WP_Post)) {
+            $errors[] = 'missing page ' . $page_id;
+            continue;
+        }
+
+        foreach ($fields as $field_name => $value) {
+            $updated = update_field($field_name, $value, $page_id);
+            if ($updated === false) {
+                update_post_meta($page_id, $field_name, $value);
+            }
+
+            $rows = get_post_meta($page_id, $field_name, false);
+            $actual = is_array($rows) && $rows ? (string) end($rows) : '';
+            if ($actual !== (string) $value) {
+                update_post_meta($page_id, $field_name, $value);
+                $rows = get_post_meta($page_id, $field_name, false);
+                $actual = is_array($rows) && $rows ? (string) end($rows) : '';
+            }
+            if ($actual !== (string) $value) {
+                $errors[] = 'verify failed page=' . $page_id . ' field=' . $field_name;
+                continue;
+            }
+            $written++;
+        }
+
+        if (function_exists('clean_post_cache')) {
+            clean_post_cache($page_id);
+        }
+        if (function_exists('wp_cache_delete')) {
+            wp_cache_delete($page_id, 'post_meta');
+            wp_cache_delete($page_id, 'posts');
+        }
+    }
+
+    if ($errors) {
+        error_log('[hireai hero cta] failed: ' . implode('; ', array_slice($errors, 0, 20)));
+        return;
+    }
+
+    if (function_exists('wp_cache_delete_group')) {
+        wp_cache_delete_group('acf_field_values');
+    }
+    if (function_exists('acf_get_store')) {
+        $acf_values_store = acf_get_store('values');
+        if ($acf_values_store && method_exists($acf_values_store, 'reset')) {
+            $acf_values_store->reset();
+        }
+    }
+    if (function_exists('hireai_purge_front_cache')) {
+        hireai_purge_front_cache('hero cta migration v1');
+    }
+
+    update_option('hireai_hero_cta_v1', time(), false);
+    error_log('[hireai hero cta] done');
+}
+add_action('init', 'hireai_hero_cta_v1', 21);
+/* === v3.14.16 hero CTA sync end === */
+
+/* === v3.14.16 admin list readability start === */
+/**
+ * Give the post/page/product title column room back on edit.php lists.
+ * Rank Math and Polylang add several narrow columns that squeeze titles into
+ * one-character-per-line stacks. This only runs on edit.php.
+ */
+add_action('admin_enqueue_scripts', function ($hook_suffix) {
+    if ($hook_suffix !== 'edit.php') {
+        return;
+    }
+
+    $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+    if (!($screen instanceof WP_Screen) || $screen->base !== 'edit') {
+        return;
+    }
+
+    wp_register_style('hireai-admin-edit-list', false, [], defined('HIREAI_VERSION') ? HIREAI_VERSION : '3.14.16');
+    wp_enqueue_style('hireai-admin-edit-list');
+    wp_add_inline_style('hireai-admin-edit-list', '
+.wp-list-table .column-title{width:36%;min-width:340px;white-space:normal;word-break:break-word;}
+.wp-list-table .column-title a,.wp-list-table .column-title strong{white-space:normal;word-break:break-word;}
+.wp-list-table [class*="column-rank_math"]{width:110px;}
+@media screen and (max-width:1400px){
+  .wp-list-table [class*="column-rank_math_keyword"],
+  .wp-list-table [class*="column-rank_math_focus_keyword"],
+  .wp-list-table [class*="column-rank_math_links"]{display:none;}
+}
+.wp-list-table .column-language,.wp-list-table [class*="column-language"],.wp-list-table [class*="column-pll"]{width:60px;}
+.wp-list-table td,.wp-list-table th{vertical-align:top;}
+');
+});
+/* === v3.14.16 admin list readability end === */
+
+/* === v3.14.17 hide FAQ posts from admin list start === */
+/**
+ * FAQ entries are stored as posts and categorised as 常见问题 / FAQ.
+ * They are useful in the FAQ screen but make the normal Posts list noisy.
+ * Hide only on the default (unfiltered) edit-post screen so editors can still
+ * find them through category filtering or search.
+ */
+if (!function_exists('hireai_admin_post_list_faq_category_ids')) {
+    function hireai_admin_post_list_faq_category_ids() {
+        return [259, 261];
+    }
+}
+
+if (!function_exists('hireai_admin_post_list_value_is_empty')) {
+    function hireai_admin_post_list_value_is_empty($value, $zero_is_empty = false) {
+        if (is_array($value)) {
+            return empty($value);
+        }
+
+        if ('' === trim((string) $value)) {
+            return true;
+        }
+
+        return $zero_is_empty && is_scalar($value) && 0 === (int) $value;
+    }
+}
+
+if (!function_exists('hireai_admin_post_list_is_unfiltered')) {
+    /**
+     * Whether the current Posts list request has no category filter or search.
+     *
+     * @param WP_Query $query Main admin query.
+     * @return bool
+     */
+    function hireai_admin_post_list_is_unfiltered($query) {
+        return hireai_admin_post_list_value_is_empty($query->get('category_name'))
+            && hireai_admin_post_list_value_is_empty($query->get('cat'), true)
+            && hireai_admin_post_list_value_is_empty($query->get('s'));
+    }
+}
+
+add_action('pre_get_posts', function ($query) {
+    if (!is_admin() || !($query instanceof WP_Query) || !$query->is_main_query()) {
+        return;
+    }
+
+    if ('post' !== $query->get('post_type')) {
+        return;
+    }
+
+    if (!function_exists('get_current_screen')) {
+        return;
+    }
+
+    $screen = get_current_screen();
+    if (!($screen instanceof WP_Screen) || 'edit-post' !== $screen->id) {
+        return;
+    }
+
+    if (!hireai_admin_post_list_is_unfiltered($query)) {
+        return;
+    }
+
+    $faq_clause = [
+        'taxonomy' => 'category',
+        'field'    => 'term_id',
+        'terms'    => hireai_admin_post_list_faq_category_ids(),
+        'operator' => 'NOT IN',
+    ];
+
+    $tax_query = $query->get('tax_query');
+    if (!is_array($tax_query) || empty($tax_query)) {
+        $tax_query = [$faq_clause];
+    } else {
+        $tax_query = [
+            'relation' => 'AND',
+            $tax_query,
+            $faq_clause,
+        ];
+    }
+
+    $query->set('tax_query', $tax_query);
+}, 20);
+
+add_action('admin_notices', function () {
+    if (!current_user_can('edit_posts') || !function_exists('get_current_screen')) {
+        return;
+    }
+
+    $screen = get_current_screen();
+    if (!($screen instanceof WP_Screen) || 'edit-post' !== $screen->id) {
+        return;
+    }
+
+    foreach (['category_name', 'cat', 's'] as $key) {
+        if (isset($_GET[$key]) && !hireai_admin_post_list_value_is_empty(wp_unslash($_GET[$key]), 'cat' === $key)) {
+            return;
+        }
+    }
+
+    echo '<div class="notice notice-info"><p>FAQ 条目已隐藏，可在分类筛选中选择「常见问题 / FAQ」查看。</p></div>';
+});
+/* === v3.14.17 hide FAQ posts from admin list end === */

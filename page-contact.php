@@ -39,25 +39,37 @@ $page_id = get_the_ID();
 /* --------------------------------------------------------------------
  * 2. HERO FIELDS  (ACF group_page_contact)
  * -------------------------------------------------------------------- */
-$hero_kicker_default = $is_en ? 'Start Your Intelligent Upgrade' : '开启您的智能升级';
+$hero_kicker_default = $is_en ? 'Ready to Elevate Your Intelligent Productivity?' : '准备好提升智能生产力了吗';
 $hero_kicker = function_exists('hireai_field_lang')
     ? hireai_field_lang('header_kicker', $language, $hero_kicker_default, $page_id)
     : hireai_field('header_kicker_' . $language, $hero_kicker_default, $page_id);
 
 // Single-language title — each page renders only its own language.
 $title_zh = function_exists('hireai_field_lang')
-    ? hireai_field_lang('header_title', 'zh', '即刻对话，专属定制', $page_id)
-    : hireai_field('header_title_zh', '即刻对话，专属定制', $page_id);
+    ? hireai_field_lang('header_title', 'zh', '让我们一起探索 AI 的无限可能', $page_id)
+    : hireai_field('header_title_zh', '让我们一起探索 AI 的无限可能', $page_id);
 $title_en = function_exists('hireai_field_lang')
-    ? hireai_field_lang('header_title', 'en', 'Connect Now, Tailored for You', $page_id)
-    : hireai_field('header_title_en', 'Connect Now, Tailored for You', $page_id);
+    ? hireai_field_lang('header_title', 'en', "Let's Explore the Possibilities of AI Together.", $page_id)
+    : hireai_field('header_title_en', "Let's Explore the Possibilities of AI Together.", $page_id);
 
 $hero_subtitle_default = $is_en
-    ? 'Submit your needs; a dedicated consultant will respond within 24 hours.'
-    : '提交您的业务需求，人工顾问将在24小时内响应';
+    ? 'Discover our specialist team and service offerings to find the right way to work together.'
+    : '了解我们的专业团队与服务方案，找到适合您的合作方式';
 $hero_subtitle = function_exists('hireai_field_lang')
     ? hireai_field_lang('header_subtitle', $language, $hero_subtitle_default, $page_id)
     : hireai_field('header_subtitle_' . $language, $hero_subtitle_default, $page_id);
+$hero_cta_primary_text = function_exists('hireai_field_lang')
+    ? hireai_field_lang('header_cta_primary_text', $language, $is_en ? 'Explore FAQs' : '常见问题', $page_id)
+    : hireai_field('header_cta_primary_text_' . $language, $is_en ? 'Explore FAQs' : '常见问题', $page_id);
+$hero_cta_primary_url = function_exists('hireai_field_lang')
+    ? hireai_field_lang('header_cta_primary_url', $language, $is_en ? '/en/faq-3/' : '/zh/faq/', $page_id)
+    : hireai_field('header_cta_primary_url_' . $language, $is_en ? '/en/faq-3/' : '/zh/faq/', $page_id);
+$hero_cta_secondary_text = function_exists('hireai_field_lang')
+    ? hireai_field_lang('header_cta_secondary_text', $language, $is_en ? 'Explore Solutions & Pricing' : '方案&价格', $page_id)
+    : hireai_field('header_cta_secondary_text_' . $language, $is_en ? 'Explore Solutions & Pricing' : '方案&价格', $page_id);
+$hero_cta_secondary_url = function_exists('hireai_field_lang')
+    ? hireai_field_lang('header_cta_secondary_url', $language, $is_en ? '/en/ai-solutions-2/' : '/zh/ai-solutions/', $page_id)
+    : hireai_field('header_cta_secondary_url_' . $language, $is_en ? '/en/ai-solutions-2/' : '/zh/ai-solutions/', $page_id);
 
 // Decorative banner image — v3.7.5: 新增 ACF 字段 contact_hero_image，空白回退内置图
 $hero_image = function_exists('hireai_image')
@@ -280,6 +292,10 @@ html body .hireai-c-form__actions .hireai-c-form__submit:hover,html body .hireai
       <span><?php echo esc_html($is_en ? $title_en : $title_zh); ?></span>
     </h1>
     <p><?php echo esc_html($hero_subtitle); ?></p>
+    <div class="hero__actions" style="margin-top:28px">
+      <a class="btn btn-solid" href="<?php echo esc_url(hireai_localized_url($hero_cta_primary_url)); ?>"><?php echo esc_html($hero_cta_primary_text); ?></a>
+      <a class="btn btn-outline" href="<?php echo esc_url(hireai_localized_url($hero_cta_secondary_url)); ?>"><?php echo esc_html($hero_cta_secondary_text); ?></a>
+    </div>
     <div style="width:1px;height:40px;background:linear-gradient(180deg,#775a19,transparent);margin:20px auto 0"></div>
   </section>
 

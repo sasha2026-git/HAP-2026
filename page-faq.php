@@ -39,14 +39,18 @@ $page_id = get_the_ID();
  * 1. PAGE FIELDS  (Hero + 分组标签 + CTA)
  * -------------------------------------------------------------------- */
 $kicker   = hireai_field('header_kicker',
-    $is_en ? 'Comprehensive Partnership Guide' : '全方位合作指南', $page_id);
+    $is_en ? 'Know More. Start with Confidence.' : '了解更多，安心开始', $page_id);
 $title    = hireai_field('header_title',
-    $is_en ? 'Clarity First, Instant Answers' : '化繁为简，即刻解惑', $page_id);
+    $is_en ? 'Everything You Want to Know About Working with AI.' : '关于 AI 合作，您想知道的都在这里', $page_id);
 $subtitle = hireai_field('header_subtitle',
     $is_en
-        ? 'From security compliance to delivery standards, get every detail covered.'
-        : '从安全合规到交付标准，了解您关心的每一个细节',
+        ? "From service workflows to project delivery, we're here to answer your questions."
+        : '从服务流程到交付方式，欢迎沟通任何问题',
     $page_id);
+$hero_cta_primary_text   = hireai_field('header_cta_primary_text', $is_en ? 'Explore Solutions & Pricing' : '方案&价格', $page_id);
+$hero_cta_primary_url    = hireai_field('header_cta_primary_url', $is_en ? '/en/ai-solutions-2/' : '/zh/ai-solutions/', $page_id);
+$hero_cta_secondary_text = hireai_field('header_cta_secondary_text', $is_en ? 'Talk to an Expert' : '联系顾问', $page_id);
+$hero_cta_secondary_url  = hireai_field('header_cta_secondary_url', $is_en ? '/en/contact-2/' : '/zh/contact/', $page_id);
 $hero_caption = hireai_field('header_hero_caption',
     $is_en ? 'Our Atelier' : '我们的数字工坊', $page_id);
 
@@ -906,6 +910,10 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
         <?php echo esc_html($title); ?>
       </h1>
       <p><?php echo esc_html($subtitle); ?></p>
+      <div class="hero__actions" style="margin-top:28px">
+        <a class="btn btn-solid" href="<?php echo esc_url(hireai_localized_url($hero_cta_primary_url)); ?>"><?php echo esc_html($hero_cta_primary_text); ?></a>
+        <a class="btn btn-outline" href="<?php echo esc_url(hireai_localized_url($hero_cta_secondary_url)); ?>"><?php echo esc_html($hero_cta_secondary_text); ?></a>
+      </div>
     </div>
     <div style="width:1px;height:40px;background:linear-gradient(180deg,#775a19,transparent);margin:20px auto 0"></div>
   </section>
