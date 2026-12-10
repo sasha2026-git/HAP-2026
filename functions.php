@@ -5847,20 +5847,20 @@ add_action('acf/init', function () {
         ['name' => 'fp_cases_explore_label', 'label' => '⑤ 案例 · 按钮文字', 'type' => 'text', 'zh' => '探索更多', 'en' => 'Explore More'],
         ['name' => 'fp_cases_explore_url', 'label' => '⑤ 案例 · 按钮链接', 'type' => 'text', 'zh' => '/cases-insights/', 'en' => '/cases-insights/'],
 
-        ['name' => 'fp_case_major_label', 'label' => '⑤ 主案例 · 标签', 'type' => 'text', 'zh' => '案例研究', 'en' => 'CASE STUDY'],
+        ['name' => 'fp_case_major_label', 'label' => '⑤ 主案例 · 标签', 'type' => 'text', 'zh' => '合作案例', 'en' => 'Partnership Case'],
         ['name' => 'fp_case_major_title', 'label' => '⑤ 主案例 · 标题', 'type' => 'textarea', 'zh' => '美妆电商｜独立站视觉全案', 'en' => 'Beauty E-commerce | DTC Visual System', 'extra' => ['rows' => 2]],
         ['name' => 'fp_case_major_desc', 'label' => '⑤ 主案例 · 描述', 'type' => 'textarea', 'zh' => '从主视觉、首页到详情页，一套能直接上架的电商视觉。', 'en' => 'Key visual, homepage and product pages — one visual system ready to launch.', 'extra' => ['rows' => 3]],
         ['name' => 'fp_case_major_image', 'label' => '⑤ 主案例 · 图片', 'type' => 'image', 'zh' => 2921, 'en' => 2921, 'extra' => ['return_format' => 'array', 'preview_size' => 'medium']],
         ['name' => 'fp_case_major_url', 'label' => '⑤ 主案例 · 链接', 'type' => 'text', 'zh' => $hireai_fp_case_major_url_zh, 'en' => $hireai_fp_case_major_url_en],
 
-        ['name' => 'fp_case1_tag', 'label' => '⑤ 兜底案例 1 · 标签', 'type' => 'text', 'zh' => '案例研究', 'en' => 'CASE STUDY'],
+        ['name' => 'fp_case1_tag', 'label' => '⑤ 兜底案例 1 · 标签', 'type' => 'text', 'zh' => '合作案例', 'en' => 'Partnership Case'],
         ['name' => 'fp_case1_title', 'label' => '⑤ 兜底案例 1 · 标题', 'type' => 'textarea', 'zh' => '机器人行业｜品牌视觉与 PPT 模板', 'en' => 'Robotics | Brand Visual & Deck Templates', 'extra' => ['rows' => 2]],
         ['name' => 'fp_case1_desc', 'label' => '⑤ 兜底案例 1 · 描述', 'type' => 'textarea', 'zh' => '为机器人品牌做一套可复用的视觉与演示模板，从主视觉到页模板一次打通。', 'en' => 'A reusable visual and presentation system for a robotics brand — key visual, page layouts and deck templates in one language.', 'extra' => ['rows' => 3]],
         ['name' => 'fp_case1_image', 'label' => '⑤ 兜底案例 1 · 图片', 'type' => 'image', 'zh' => 2648, 'en' => 2648, 'extra' => ['return_format' => 'url', 'preview_size' => 'medium']],
         ['name' => 'fp_case1_url', 'label' => '⑤ 兜底案例 1 · 链接', 'type' => 'text', 'zh' => $hireai_fp_case1_url_zh, 'en' => $hireai_fp_case1_url_en],
 
-        ['name' => 'fp_case2_tag', 'label' => '⑤ 兜底案例 2 · 标签', 'type' => 'text', 'zh' => '案例研究', 'en' => 'CASE STUDY'],
-        ['name' => 'fp_case2_title', 'label' => '⑤ 兜底案例 2 · 标题', 'type' => 'textarea', 'zh' => '制造业｜三十年代工厂的品牌整理', 'en' => 'Manufacturing | Brand System for a 30-Year OEM', 'extra' => ['rows' => 2]],
+        ['name' => 'fp_case2_tag', 'label' => '⑤ 兜底案例 2 · 标签', 'type' => 'text', 'zh' => '合作案例', 'en' => 'Partnership Case'],
+        ['name' => 'fp_case2_title', 'label' => '⑤ 兜底案例 2 · 标题', 'type' => 'textarea', 'zh' => '制造业|OEM/ODM代工厂品牌升级案例', 'en' => 'Manufacturing | OEM/ODM Brand Upgrade Case', 'extra' => ['rows' => 2]],
         ['name' => 'fp_case2_desc', 'label' => '⑤ 兜底案例 2 · 描述', 'type' => 'textarea', 'zh' => '把工厂的产能与工艺，翻译成客户看得懂的品牌语言。', 'en' => 'Turning factory capability and process into a brand language clients can read.', 'extra' => ['rows' => 3]],
         ['name' => 'fp_case2_image', 'label' => '⑤ 兜底案例 2 · 图片', 'type' => 'image', 'zh' => 3294, 'en' => 3294, 'extra' => ['return_format' => 'url', 'preview_size' => 'medium']],
         ['name' => 'fp_case2_url', 'label' => '⑤ 兜底案例 2 · 链接', 'type' => 'text', 'zh' => $hireai_fp_case2_url_zh, 'en' => $hireai_fp_case2_url_en],
@@ -13744,14 +13744,14 @@ function hireai_home_cases_content_v1() {
         };
 
         $zh_major = [
-            'label' => '案例研究',
+            'label' => '合作案例',
             'title' => '机器人行业｜品牌视觉与 PPT 模板',
             'desc'  => '为机器人品牌做一套可复用的视觉与演示模板，从主视觉到页模板一次打通。',
             'image' => 2648,
             'url'   => $permalink(2638, 'zh', $root . '/zh/cases-insights/'),
         ];
         $en_major = [
-            'label' => 'CASE STUDY',
+            'label' => 'Partnership Case',
             'title' => 'Robotics | Brand Visual & Deck Templates',
             'desc'  => 'A reusable visual and presentation system for a robotics brand — key visual, page layouts and deck templates in one language.',
             'image' => 2648,
@@ -13767,8 +13767,8 @@ function hireai_home_cases_content_v1() {
             [
                 'title_zh' => '美妆电商｜独立站视觉全案',
                 'title_en' => 'Beauty E-commerce | DTC Visual System',
-                'tag_zh'   => '案例研究',
-                'tag_en'   => 'CASE STUDY',
+                'tag_zh'   => '合作案例',
+                'tag_en'   => 'Partnership Case',
                 'desc_zh'  => '从主视觉、首页到详情页，一套能直接上架的电商视觉。',
                 'desc_en'  => 'Key visual, homepage and product pages — one visual system ready to launch.',
                 'image'    => 2921,
@@ -13777,10 +13777,10 @@ function hireai_home_cases_content_v1() {
                 'url_en'   => $beauty_en_url,
             ],
             [
-                'title_zh' => '制造业｜三十年代工厂的品牌整理',
-                'title_en' => 'Manufacturing | Brand System for a 30-Year OEM',
-                'tag_zh'   => '案例研究',
-                'tag_en'   => 'CASE STUDY',
+                'title_zh' => '制造业|OEM/ODM代工厂品牌升级案例',
+                'title_en' => 'Manufacturing | OEM/ODM Brand Upgrade Case',
+                'tag_zh'   => '合作案例',
+                'tag_en'   => 'Partnership Case',
                 'desc_zh'  => '把工厂的产能与工艺，翻译成客户看得懂的品牌语言。',
                 'desc_en'  => 'Turning factory capability and process into a brand language clients can read.',
                 'image'    => 3294,
@@ -14137,14 +14137,14 @@ function hireai_home_cases_swap_v31420() {
 
         $major = [
             'zh' => [
-                'label' => '案例研究',
+                'label' => '合作案例',
                 'title' => '美妆电商｜独立站视觉全案',
                 'desc'  => '从主视觉、首页到详情页，一套能直接上架的电商视觉。',
                 'image' => 2921,
                 'url'   => $beauty_zh_url,
             ],
             'en' => [
-                'label' => 'CASE STUDY',
+                'label' => 'Partnership Case',
                 'title' => 'Beauty E-commerce | DTC Visual System',
                 'desc'  => 'Key visual, homepage and product pages — one visual system ready to launch.',
                 'image' => 2921,
@@ -14153,14 +14153,14 @@ function hireai_home_cases_swap_v31420() {
         ];
         $case1 = [
             'zh' => [
-                'tag'   => '案例研究',
+                'tag'   => '合作案例',
                 'title' => '机器人行业｜品牌视觉与 PPT 模板',
                 'desc'  => '为机器人品牌做一套可复用的视觉与演示模板，从主视觉到页模板一次打通。',
                 'image' => 2648,
                 'url'   => $robotics_zh_url,
             ],
             'en' => [
-                'tag'   => 'CASE STUDY',
+                'tag'   => 'Partnership Case',
                 'title' => 'Robotics | Brand Visual & Deck Templates',
                 'desc'  => 'A reusable visual and presentation system for a robotics brand — key visual, page layouts and deck templates in one language.',
                 'image' => 2648,
@@ -14169,15 +14169,15 @@ function hireai_home_cases_swap_v31420() {
         ];
         $case2 = [
             'zh' => [
-                'tag'   => '案例研究',
-                'title' => '制造业｜三十年代工厂的品牌整理',
+                'tag'   => '合作案例',
+                'title' => '制造业|OEM/ODM代工厂品牌升级案例',
                 'desc'  => '把工厂的产能与工艺，翻译成客户看得懂的品牌语言。',
                 'image' => 3294,
                 'url'   => $manufacturing_zh_url,
             ],
             'en' => [
-                'tag'   => 'CASE STUDY',
-                'title' => 'Manufacturing | Brand System for a 30-Year OEM',
+                'tag'   => 'Partnership Case',
+                'title' => 'Manufacturing | OEM/ODM Brand Upgrade Case',
                 'desc'  => 'Turning factory capability and process into a brand language clients can read.',
                 'image' => 3294,
                 'url'   => $manufacturing_en_url,
@@ -14263,6 +14263,193 @@ function hireai_home_cases_swap_v31420() {
 }
 add_action('init', 'hireai_home_cases_swap_v31420', 26);
 /* === v3.14.20 homepage case swap end === */
+
+/* === v3.14.21 homepage case labels start === */
+/**
+ * One-time copy update for the homepage case cards: all three cards use
+ * "合作案例 / Partnership Case", and the manufacturing side card takes the
+ * renamed article title. ACF meta written by v3.14.14-v3.14.20 would otherwise
+ * shadow the new field defaults. Guarded by hireai_home_cases_labels_v31421.
+ */
+function hireai_home_cases_labels_v31421() {
+    if (get_option('hireai_home_cases_labels_v31421')) {
+        return;
+    }
+    if (get_transient('hireai_home_cases_labels_retry')) {
+        return;
+    }
+
+    $report = [
+        'zh_page_id' => 0,
+        'en_page_id' => 0,
+        'zh_updated' => false,
+        'en_updated' => false,
+    ];
+
+    try {
+        if (!function_exists('update_field') || !function_exists('get_field')) {
+            throw new RuntimeException('ACF is unavailable');
+        }
+
+        $zh_page_id = (int) get_option('page_on_front');
+        if ($zh_page_id <= 0) {
+            $zh_page_id = 678;
+        }
+        $zh_page = get_post($zh_page_id);
+        if (!($zh_page instanceof WP_Post) || get_post_meta($zh_page_id, '_wp_page_template', true) !== 'front-page.php') {
+            $zh_page_id = 678;
+            $zh_page = get_post($zh_page_id);
+        }
+        if (!($zh_page instanceof WP_Post) || get_post_meta($zh_page_id, '_wp_page_template', true) !== 'front-page.php') {
+            throw new RuntimeException('Chinese front page not found');
+        }
+
+        $en_page_id = 0;
+        if (function_exists('pll_get_post')) {
+            $en_page_id = (int) pll_get_post($zh_page_id, 'en');
+        }
+        if ($en_page_id > 0 && function_exists('pll_get_post_language')
+            && pll_get_post_language($en_page_id, 'slug') !== 'en') {
+            $en_page_id = 0;
+        }
+        if ($en_page_id <= 0 && function_exists('get_page_by_path')) {
+            $en_page = get_page_by_path('home-2');
+            if ($en_page instanceof WP_Post
+                && get_post_meta((int) $en_page->ID, '_wp_page_template', true) === 'front-page.php'
+                && (!function_exists('pll_get_post_language') || pll_get_post_language((int) $en_page->ID, 'slug') === 'en')) {
+                $en_page_id = (int) $en_page->ID;
+            }
+        }
+        if ($en_page_id <= 0) {
+            $en_page_id = 2506;
+        }
+        $en_page = get_post($en_page_id);
+        if (!($en_page instanceof WP_Post) || get_post_meta($en_page_id, '_wp_page_template', true) !== 'front-page.php') {
+            throw new RuntimeException('English front page not found');
+        }
+
+        $report['zh_page_id'] = $zh_page_id;
+        $report['en_page_id'] = $en_page_id;
+
+        $copy = [
+            'zh' => [
+                'tag'   => '合作案例',
+                'title' => '制造业|OEM/ODM代工厂品牌升级案例',
+            ],
+            'en' => [
+                'tag'   => 'Partnership Case',
+                'title' => 'Manufacturing | OEM/ODM Brand Upgrade Case',
+            ],
+        ];
+
+        $write = static function ($page_id, $lang, array $copy) {
+            $suffix = $lang === 'en' ? '_en' : '_zh';
+            $tag    = $copy[$lang]['tag'];
+            $title  = $copy[$lang]['title'];
+
+            update_field('fp_case_major_label' . $suffix, $tag, $page_id);
+            update_field('fp_case1_tag' . $suffix, $tag, $page_id);
+            update_field('fp_case2_tag' . $suffix, $tag, $page_id);
+            update_field('fp_case2_title' . $suffix, $title, $page_id);
+
+            /* Repeater rows carry both languages; keep them in sync so a
+               manually saved repeater cannot restore the old label/title. */
+            $rows = get_field('fp_cases_minor_repeater', $page_id);
+            if (is_array($rows) && !empty($rows)) {
+                foreach ($rows as &$row) {
+                    if (!is_array($row)) {
+                        continue;
+                    }
+                    $row['tag_zh'] = $copy['zh']['tag'];
+                    $row['tag_en'] = $copy['en']['tag'];
+                    $row_title_zh = isset($row['title_zh']) ? (string) $row['title_zh'] : '';
+                    $row_title_en = isset($row['title_en']) ? (string) $row['title_en'] : '';
+                    if (strpos($row_title_zh, '制造业') !== false || stripos($row_title_en, 'Manufacturing') !== false) {
+                        $row['title_zh'] = $copy['zh']['title'];
+                        $row['title_en'] = $copy['en']['title'];
+                    }
+                }
+                unset($row);
+
+                $updated = update_field('field_fp_cases_minor_repeater', $rows, $page_id);
+                if (false === $updated) {
+                    update_field('fp_cases_minor_repeater', $rows, $page_id);
+                }
+            }
+
+            $fields = [
+                'fp_case_major_label' . $suffix,
+                'fp_case1_tag' . $suffix,
+                'fp_case2_tag' . $suffix,
+                'fp_case2_title' . $suffix,
+            ];
+            foreach ($fields as $name) {
+                if (function_exists('acf_flush_value_cache')) {
+                    acf_flush_value_cache($page_id, $name);
+                }
+            }
+            if (function_exists('acf_flush_value_cache')) {
+                acf_flush_value_cache($page_id, 'fp_cases_minor_repeater');
+            }
+            if (function_exists('clean_post_cache')) {
+                clean_post_cache($page_id);
+            }
+            if (function_exists('wp_cache_delete')) {
+                wp_cache_delete($page_id, 'post_meta');
+                wp_cache_delete($page_id, 'posts');
+            }
+
+            $saved = [
+                'major_label' => (string) get_field('fp_case_major_label' . $suffix, $page_id),
+                'case1_tag'   => (string) get_field('fp_case1_tag' . $suffix, $page_id),
+                'case2_tag'   => (string) get_field('fp_case2_tag' . $suffix, $page_id),
+                'case2_title' => (string) get_field('fp_case2_title' . $suffix, $page_id),
+            ];
+
+            if (trim($saved['major_label']) !== $tag
+                || trim($saved['case1_tag']) !== $tag
+                || trim($saved['case2_tag']) !== $tag
+                || trim($saved['case2_title']) !== $title) {
+                return false;
+            }
+
+            $saved_rows = get_field('fp_cases_minor_repeater', $page_id);
+            if (is_array($saved_rows) && !empty($saved_rows)) {
+                foreach ($saved_rows as $saved_row) {
+                    if (!is_array($saved_row)) {
+                        continue;
+                    }
+                    if (trim((string) ($saved_row['tag_zh'] ?? '')) !== $copy['zh']['tag']
+                        || trim((string) ($saved_row['tag_en'] ?? '')) !== $copy['en']['tag']) {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        };
+
+        $report['zh_updated'] = (bool) $write($zh_page_id, 'zh', $copy);
+        $report['en_updated'] = (bool) $write($en_page_id, 'en', $copy);
+        if (!$report['zh_updated'] || !$report['en_updated']) {
+            throw new RuntimeException('verification failed: ' . wp_json_encode($report));
+        }
+
+        if (function_exists('hireai_purge_front_cache')) {
+            hireai_purge_front_cache('home cases labels v3.14.21');
+        }
+
+        delete_transient('hireai_home_cases_labels_retry');
+        update_option('hireai_home_cases_labels_v31421', time(), false);
+        error_log('[hireai home cases labels] done');
+        error_log('[hireai home cases labels] ' . wp_json_encode($report));
+    } catch (Throwable $exception) {
+        error_log('[hireai home cases labels] failed: ' . $exception->getMessage());
+        set_transient('hireai_home_cases_labels_retry', 1, 10 * MINUTE_IN_SECONDS);
+    }
+}
+add_action('init', 'hireai_home_cases_labels_v31421', 27);
+/* === v3.14.21 homepage case labels end === */
 
 /* === v3.14.16 hero CTA sync start === */
 /**

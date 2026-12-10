@@ -16,7 +16,7 @@
 | 仓库 | `git@github.com:sasha2026-git/HAP-2026.git` |
 | 工作分支 | **main**（WordPress 跟踪 main，不是 dev） |
 | 本地工作副本 | `/tmp/codex-projects/hireaipeople-theme`（**仓库根 = 主题根**） |
-| 当前版本 | v3.14.20（工作区，待发布；**v3.14.20 = 首页案例区主/侧卡对调：美妆升主卡、机器人降侧卡 1、制造业保持侧卡 2（中英）**；上一发布版本为 v3.14.19；以 `style.css` 的 `Version:` 为唯一来源） |
+| 当前版本 | v3.14.21（工作区，待发布；**v3.14.21 = 首页三张案例卡标签统一「合作案例 / Partnership Case」，制造业侧卡标题换新（中英）**；上一发布版本为 v3.14.20；以 `style.css` 的 `Version:` 为唯一来源） |
 | 线上实际生效版本 | **v3.11.40**（2026-12-07 实测：`/zh/faq/` 与 `/en/faq-3/` 均加载 `style.css?ver=3.11.40`）。**每次发版后请回填此字段**（Echo 修改 2026-11-13，Codex 回填 2026-12-06 / 2026-12-07） |
 | 部署环境 | 阿里云香港 ECS + 宝塔面板（IP / SSH / 面板凭据**只找 Sasha**，禁止写进仓库） |
 | 负责人 | Sasha（决策/发布）；Echo（内容/运营）；Codex CLI（代码） |
@@ -226,6 +226,7 @@ sudo systemctl reload php-fpm-84.service
 | 首页案例卡仍是「Aurelian Prime / 电商视觉革命 55% / 未来交响乐」旧占位 | 线上实际走 legacy `fp_case1/2_*` fallback，不是 `fp_cases_minor_repeater`；只改 repeater 或只改模板默认值都不够 | v3.14.14 一次性迁移 `hireai_home_cases_content_v1()`（`init` 24，option `hireai_home_cases_v1`）同时写 `fp_case_major_*`、`fp_cases_minor_repeater`（含 `url_zh`/`url_en`）和 legacy `fp_case1/2_*`；成功日志 `[hireai home cases] done`。改完仍显示旧卡先看 option 是否已写、再 reload `php-fpm-84.service` |
 | 英文首页机器人/制造业案例卡仍指向 `/en/cases-insights-2/` | v3.14.14 改版时两篇英文文章（3307/3308）尚未发布，英文主案例与制造业侧卡只写了列表页 URL；美妆侧卡已指向 2986 | v3.14.15 一次性迁移 `hireai_home_cases_en_links_v1()`（`init` 25，option `hireai_home_cases_en_links_v1`）：只改英文首页 `fp_case_major_url_en` → post 3307、`fp_case2_url_en` 与 repeater 制造业行 `url_en` → post 3308，美妆保持 post 2986；同步 `functions.php` ACF 默认值与 `front-page.php` fallback；成功日志 `[hireai home cases en links] done` |
 | 首页案例区主/侧卡顺序改回旧版 | v3.14.14 迁移同时写了 `fp_case_major_*`、`fp_case1/2_*` 和 `fp_cases_minor_repeater`；只改 ACF 默认值或 `front-page.php` fallback 不会覆盖已存数据，且 repeater 在模板里优先于 legacy 字段 | v3.14.20 一次性迁移 `hireai_home_cases_swap_v31420()`（`init` 26，option `hireai_home_cases_swap_v31420`）：写 `fp_case_major_* = 美妆`、`fp_case1_* = 机器人`、`fp_case2_* = 制造业`（中英各一套），并 `delete_field` 清空 `fp_cases_minor_repeater`，让前台走 legacy 字段/代码默认；成功日志 `[hireai home cases swap] done` |
+| 首页案例卡标签/制造业标题改了默认值但不生效 | ACF meta 已被 v3.14.14/v3.14.20 迁移写入，`get_field()` 优先返回旧值，字段 `default_value` 只在无 meta 时生效 | v3.14.21 一次性迁移 `hireai_home_cases_labels_v31421()`（`init` 27，option `hireai_home_cases_labels_v31421`）：直接更新 `fp_case_major_label_*` / `fp_case1_tag_*` / `fp_case2_tag_*` / `fp_case2_title_*`，并同步仍存在的 repeater 行；成功日志 `[hireai home cases labels] done` |
 
 ---
 
@@ -339,3 +340,9 @@ Codex 调试产生的临时文件（`*-SUMMARY.md`、`specs-review/`、`*.bak`�
 | 日期 | 变更 | 执行者 |
 | --- | --- | --- |
 | 2026-12-11 | **v3.14.20 首页案例区主/侧卡对调（待发布、未打 tag）**：①`front-page.php` 主卡 fallback 改为美妆（标题/描述/封面 2921/中文 post 2907/英文 `beauty-ecommerce-dtc-visual-design-case`），侧卡 1 改为机器人（封面 2648、中文 post 2638、英文 `robotics-brand-visual-deck-templates`），侧卡 2 制造业不变（封面 3294、中文 post 2884、英文 `manufacturing-30-year-oem-brand`）；中英各一套 ②`functions.php` 同步 `fp_case_major_*` / `fp_case1_*` 的 ACF `default_value` 与 URL 默认值，`fp_case2_*` 保持制造业 ③新增一次性迁移 `hireai_home_cases_swap_v31420()`（`init` 26，option `hireai_home_cases_swap_v31420`，失败 10 分钟 transient 冷却）：中英首页分别写 `fp_case_major_* = 美妆`、`fp_case1_* = 机器人`、`fp_case2_* = 制造业`，并清空 v3.14.14 种子留下的 `fp_cases_minor_repeater`，避免 repeater 优先于 legacy 字段导致旧顺序复活；成功日志 `[hireai home cases swap] done` ④离线 harness 执行真实 `front-page.php` 案例块与迁移函数：空 ACF、旧种子数据、迁移后三种状态的中英主卡/侧卡 1/侧卡 2 标题、封面、链接全部通过，迁移二次执行短路 ⑤`php -l front-page.php functions.php` 通过，禁 CDN / Material Symbols 0 命中；`style.css` 3.14.19→3.14.20 | Codex |
+
+## 18. v3.14.21 变更记录
+
+| 日期 | 变更 | 执行者 |
+| --- | --- | --- |
+| 2026-12-11 | **v3.14.21 首页案例卡标签与制造业标题更新（待发布、未打 tag）**：①`front-page.php` 主卡 label fallback 改 `合作案例 / Partnership Case`，侧卡 1/2 tag fallback 同步；制造业侧卡默认标题改 `制造业\|OEM/ODM代工厂品牌升级案例` / `Manufacturing \| OEM/ODM Brand Upgrade Case` ②`functions.php` 同步 `fp_case_major_label` / `fp_case1_tag` / `fp_case2_tag` / `fp_case2_title` 的 ACF `default_value`，并同步 v3.14.14/v3.14.20 迁移种子，避免旧迁移重试时把旧文案写回 ③新增一次性迁移 `hireai_home_cases_labels_v31421()`（`init` 27，option `hireai_home_cases_labels_v31421`，失败 10 分钟 transient 冷却）：中英首页分别更新三条标签与制造业标题；若 `fp_cases_minor_repeater` 仍存在，按标题含「制造业 / Manufacturing」匹配并同步双语标签/标题；成功日志 `[hireai home cases labels] done` ④不改卡片结构/样式/链接/图片；`php -l` 184 个 PHP 文件通过，10 个 helper 完整，禁 CDN / Material Symbols 0 命中；`style.css` 3.14.20→3.14.21 | Codex |
