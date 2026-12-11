@@ -15714,6 +15714,123 @@ function hireai_employees_hero_meta_sync_v1() {
 add_action('init', 'hireai_employees_hero_meta_sync_v1', 32);
 /* === v3.14.27 employees hero meta sync end === */
 
+/* === v3.14.28 employees hero meta final start === */
+/**
+ * Write the final AI employees hero copy into both meta schemas.
+ *
+ * The page template reads employees_* first and falls back to lookbook_*;
+ * older edits also left duplicate rows under the same key. update_post_meta()
+ * rewrites every existing row for a key (and adds one when absent), so both
+ * prefixes end up with the same final value regardless of read order.
+ */
+function hireai_employees_hero_meta_final_v1() {
+    if (get_option('hireai_employees_hero_meta_final_v1')) {
+        return;
+    }
+
+    $targets = [
+        680 => [
+            'employees_hero_kicker_zh'   => '认识你的AI智能团队',
+            'employees_hero_title_zh'    => 'AI 交付作业，我们交付作品',
+            'employees_hero_subtitle_zh' => '复杂止于幕后',
+            'lookbook_hero_kicker_zh'    => '认识你的AI智能团队',
+            'lookbook_hero_title_zh'     => 'AI 交付作业，我们交付作品',
+            'lookbook_hero_subtitle_zh'  => '复杂止于幕后',
+        ],
+        2513 => [
+            'employees_hero_kicker_en'   => 'Meet your AI teammates',
+            'employees_hero_title_en'    => 'AI Does the Work. We Deliver the craft',
+            'employees_hero_subtitle_en' => 'Complexity Stays Backstage.',
+            'lookbook_hero_kicker_en'    => 'Meet your AI teammates',
+            'lookbook_hero_title_en'     => 'AI Does the Work. We Deliver the craft',
+            'lookbook_hero_subtitle_en'  => 'Complexity Stays Backstage.',
+        ],
+    ];
+
+    $report = [];
+    $errors = [];
+
+    foreach ($targets as $page_id => $fields) {
+        $page = get_post($page_id);
+        if (!($page instanceof WP_Post)) {
+            $errors[] = 'page missing: ' . $page_id;
+            continue;
+        }
+
+        foreach ($fields as $key => $target_value) {
+            $before_rows  = get_post_meta($page_id, $key, false);
+            $before_count = is_array($before_rows) ? count($before_rows) : 0;
+
+            $updated = update_post_meta((int) $page_id, $key, $target_value);
+            if (false === $updated) {
+                $errors[] = 'update failed page=' . $page_id . ' field=' . $key;
+            }
+
+            if (function_exists('wp_cache_delete')) {
+                wp_cache_delete((int) $page_id, 'post_meta');
+            }
+
+            $after_rows  = get_post_meta($page_id, $key, false);
+            $after_count = is_array($after_rows) ? count($after_rows) : 0;
+            $final_value = $after_count > 0 ? (string) $after_rows[0] : '';
+
+            $report[] = [
+                'page'         => $page_id,
+                'key'          => $key,
+                'before_count' => $before_count,
+                'after_count'  => $after_count,
+                'final_value'  => $final_value,
+            ];
+
+            if (0 === $after_count) {
+                $errors[] = 'no value after update page=' . $page_id . ' field=' . $key;
+                continue;
+            }
+            foreach ($after_rows as $after_row) {
+                if ((string) $after_row !== (string) $target_value) {
+                    $errors[] = 'value mismatch page=' . $page_id . ' field=' . $key;
+                    break;
+                }
+            }
+        }
+    }
+
+    error_log('[hireai employees hero final] ' . wp_json_encode($report));
+
+    if ($errors) {
+        error_log('[hireai employees hero final] failed: ' . implode('; ', array_slice($errors, 0, 20)));
+        return;
+    }
+
+    foreach (array_keys($targets) as $page_id) {
+        if (function_exists('clean_post_cache')) {
+            clean_post_cache($page_id);
+        }
+        if (function_exists('wp_cache_delete')) {
+            wp_cache_delete($page_id, 'post_meta');
+            wp_cache_delete($page_id, 'posts');
+        }
+    }
+
+    if (function_exists('wp_cache_delete_group')) {
+        wp_cache_delete_group('acf_field_values');
+    }
+    if (function_exists('acf_get_store')) {
+        $acf_values_store = acf_get_store('values');
+        if ($acf_values_store && method_exists($acf_values_store, 'reset')) {
+            $acf_values_store->reset();
+        }
+    }
+    if (function_exists('hireai_purge_front_cache')) {
+        hireai_purge_front_cache('employees hero meta final v1');
+    }
+
+    update_option('hireai_employees_hero_meta_final_v1', time(), false);
+    error_log('[hireai employees hero final] done');
+}
+add_action('init', 'hireai_employees_hero_meta_final_v1', 33);
+/* === v3.14.28 employees hero meta final end === */
+
 /* === v3.14.16 admin list readability start === */
 /**
  * Give the post/page/product title column room back on edit.php lists.

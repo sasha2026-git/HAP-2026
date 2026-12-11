@@ -16,7 +16,7 @@
 | 仓库 | `git@github.com:sasha2026-git/HAP-2026.git` |
 | 工作分支 | **main**（WordPress 跟踪 main，不是 dev） |
 | 本地工作副本 | `/tmp/codex-projects/hireaipeople-theme`（**仓库根 = 主题根**） |
-| 当前版本 | v3.14.27（工作区，待发布；**v3.14.27 = 新增 `hireai_employees_hero_meta_sync_v1`，修复 AI 数字员工页 680/2513 Hero 标题/副标题/注脚同 key 多行导致前台读旧值**；上一版本为 v3.14.26；上一发布版本为 v3.14.20；以 `style.css` 的 `Version:` 为唯一来源） |
+| 当前版本 | v3.14.28（工作区，待发布；**v3.14.28 = 新增 `hireai_employees_hero_meta_final_v1`，把 AI 数字员工页 680/2513 Hero 眉题/标题/副标题的 `employees_*` 与 `lookbook_*` 两套 12 个 key 统一写为最终三行文案**；上一版本为 v3.14.27；上一发布版本为 v3.14.20；以 `style.css` 的 `Version:` 为唯一来源） |
 | 线上实际生效版本 | **v3.11.40**（2026-12-07 实测：`/zh/faq/` 与 `/en/faq-3/` 均加载 `style.css?ver=3.11.40`）。**每次发版后请回填此字段**（Echo 修改 2026-11-13，Codex 回填 2026-12-06 / 2026-12-07） |
 | 部署环境 | 阿里云香港 ECS + 宝塔面板（IP / SSH / 面板凭据**只找 Sasha**，禁止写进仓库） |
 | 负责人 | Sasha（决策/发布）；Echo（内容/运营）；Codex CLI（代码） |
@@ -231,6 +231,7 @@ sudo systemctl reload php-fpm-84.service
 | 改了「首页标题」字段但首页案例卡不变 | v3.14.24 起卡片标题一律读文章原标题 `get_the_title()`，`case_home_title_zh/en` 字段保留但不再参与渲染（后台说明已标「已弃用」）；同时 `$major_case` / `$side_cases` 的 fallback 默认值已同步为三篇文章原标题 | 要改标题请直接改文章标题；若前台仍是旧标题，先确认文章是否命中 `case_on_home=1` + `case_home_order`，再 reload `php-fpm-84.service`。不要再通过 `case_home_title_*` 维护第二套标题 |
 | 改了 hero 文案但前台仍显示旧版 / 底部 CTA 文案跑到 hero | v3.14.18 的 `hireai_hero_cta_v1` 把底部 CTA 定稿写进了 12 个物理页的 hero meta；v3.14.23 的 `hireai_hero_restore_v1` 又按快照给首页 678/2506 写回一套 hero meta。只回滚模板/ACF 默认值不够，`get_field()` 仍优先读 meta | v3.14.25 `hireai_hero_meta_clean_v1()`（`init` 31，option `hireai_hero_meta_clean_v1`）：14 个物理页的 hero 中英 key 全部 `delete_post_meta`，包括首页 678/2506 的 `fp_hero_*`；底部 CTA key（`fp_cta_*` / `about_cta_*` / `employees_cta_*` / `final_cta_*` / `ci_consult_*` / `cta_*` / `contact_cta_*`）不动。看 error_log `[hireai hero meta clean] done` / `deleted=N`；`hireai_hero_cta_v1` 和 `hireai_hero_restore_v1` 均已加 clean option 守卫，不会再回写。改完 reload `php-fpm-84.service` |
 | AI 数字员工页 Hero 改了文案，前台仍显示旧版 | 同一 meta key 存在多行（旧值在第一行、新值追加在后），`get_post_meta(..., true)` 只读第一行 | v3.14.27 `hireai_employees_hero_meta_sync_v1()`（`init` 32，option `hireai_employees_hero_meta_sync_v1`）：仅 680/2513 的 `lookbook_hero_title|subtitle|note_{zh,en}` 六个 key 用 `update_post_meta()` 把全部重复行更新为目标值；看 error_log `[hireai employees hero sync]` 的 `before_count/after_count/final_value`；改完 reload `php-fpm-84.service` |
+| AI 数字员工页 Hero 三行仍显示旧值（眉题还是「复杂止于幕后」） | v3.14.27 只写了 `lookbook_hero_title|subtitle|note`，没有覆盖 `employees_*` 前缀和 `kicker`；模板 `hireai_employees_page_field()` 优先读 `employees_*`，且同一 key 仍有多行 | v3.14.28 `hireai_employees_hero_meta_final_v1()`（`init` 33，option `hireai_employees_hero_meta_final_v1`）：仅 680/2513 的 `employees_hero_*` 与 `lookbook_hero_*` 共 12 个 `kicker/title/subtitle` key，用 `update_post_meta()` 把全部重复行统一写成最终三行文案；看 error_log `[hireai employees hero final]` 的 `before_count/after_count/final_value`；改完 reload `php-fpm-84.service` |
 
 ---
 
@@ -379,3 +380,9 @@ Codex 调试产生的临时文件（`*-SUMMARY.md`、`specs-review/`、`*.bak`�
 | 日期 | 变更 | 执行者 |
 | --- | --- | --- |
 | 2026-12-11 | **v3.14.27 AI 数字员工页 Hero 三字段重复 postmeta 同步（待发布、未打 tag）**：①新增 `hireai_employees_hero_meta_sync_v1()`（`init` 32，option `hireai_employees_hero_meta_sync_v1`），仅处理 680 的 `lookbook_hero_title_zh` / `lookbook_hero_subtitle_zh` / `lookbook_hero_note_zh` 与 2513 的 `lookbook_hero_title_en` / `lookbook_hero_subtitle_en` / `lookbook_hero_note_en` 六个 key ②用 `update_post_meta()` 把同一 key 的所有重复行统一更新为目标值，不新增 `add_post_meta`、不删除历史行、不动其它 ACF 字段和模板读取逻辑 ③日志 `[hireai employees hero sync]` + `wp_json_encode($report)`，逐 key 记录 `before_count` / `after_count` / `final_value`；全部通过后才写 option，失败下请求重试 ④本地 stub 验证：旧值在首行 + 新值追加的多行 meta 执行后每行均为目标值，二次执行 `update_post_meta` 调用数为 0，除六个白名单 key 外无任何 postmeta 写入 ⑤`php -l functions.php` 通过；`style.css` 3.14.26→3.14.27 | Codex |
+
+## 24. v3.14.28 变更记录
+
+| 日期 | 变更 | 执行者 |
+| --- | --- | --- |
+| 2026-12-11 | **v3.14.28 AI 数字员工页 Hero 三行最终文案（待发布、未打 tag）**：①新增 `hireai_employees_hero_meta_final_v1()`（`init` 33，option `hireai_employees_hero_meta_final_v1`），仅处理页面 680（zh）与 2513（en）②白名单 12 个 key：`employees_hero_kicker|title|subtitle_{zh,en}` 与 `lookbook_hero_kicker|title|subtitle_{zh,en}`，两套前缀写相同最终值，避免模板任一读取顺序出现差异③目标值：眉题 `认识你的AI智能团队 / Meet your AI teammates`，标题 `AI 交付作业，我们交付作品 / AI Does the Work. We Deliver the craft.`，副标题 `复杂止于幕后 / Complexity Stays Backstage.`④全部用 `update_post_meta()` 统一同 key 的全部重复行，不 `add_post_meta`、不 `delete_post_meta`、不动模板渲染与其它字段⑤日志 `[hireai employees hero final]` + `wp_json_encode($report)`，逐 key 记录 `before_count` / `after_count` / `final_value`；失败不写 option、下请求重试⑥本地 stub 验证：12 个 key 各 3 行旧值执行后全部变为目标值，写入集合恰为这 12 个 key，哨兵 meta 不动，option 置位，二次执行 meta/option 写入均为 0⑦`php -l functions.php` 通过；`style.css` 3.14.27→3.14.28 | Codex |
