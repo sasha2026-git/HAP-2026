@@ -16128,6 +16128,248 @@ function hireai_employees_hero_meta_final_v1() {
 add_action('init', 'hireai_employees_hero_meta_final_v1', 33);
 /* === v3.14.28 employees hero meta final end === */
 
+/* === v3.14.30 home perf meta migration start === */
+/**
+ * One-shot migration: dedupe duplicate meta rows on the front page and point
+ * six ACF image fields at their WebP replacements.
+ *
+ * XML-RPC metaWeblog.editPost appended every custom field a second time, so
+ * page 678 carried 760 meta rows (each key duplicated with the same value).
+ * ACF reads the first row, which kept the page working but left duplicate
+ * values in the editor. Only rows whose value matches an earlier row of the
+ * same key are removed; rows with different values are left untouched.
+ * `_key` reference rows are deduped the same way, never deleted wholesale.
+ */
+function hireai_perf_meta_migration_v1() {
+    if ('1' === (string) get_option('hireai_perf_meta_migration_v1_done')) {
+        return;
+    }
+    if (get_transient('hireai_perf_meta_migration_v1_lock')) {
+        return;
+    }
+    set_transient('hireai_perf_meta_migration_v1_lock', 1, 10 * MINUTE_IN_SECONDS);
+
+    global $wpdb;
+
+    $post_id       = 678;
+    $backup_name   = 'hireai-meta-dedupe-20261212';
+    $image_targets = [
+        'fp_hero_image_zh'        => 3340,
+        'fp_hero_image_en'        => 3340,
+        'fp_prod1_image_zh'       => 3341,
+        'fp_prod1_image_en'       => 3341,
+        'fp_prod2_image_zh'       => 3342,
+        'fp_prod2_image_en'       => 3342,
+        'fp_prod3_image_zh'       => 3343,
+        'fp_prod3_image_en'       => 3343,
+        'fp_case2_image_zh'       => 3332,
+        'fp_case2_image_en'       => 3332,
+        'fp_case_major_image_zh'  => 3333,
+        'fp_case_major_image_en'  => 3333,
+    ];
+
+    $summary = [
+        'post_id'          => $post_id,
+        'backup_path'      => '',
+        'backup_rows'      => 0,
+        'before_total'     => 0,
+        'dedupe_keys'      => 0,
+        'deleted_rows'     => 0,
+        'kept_multi_keys'  => [],
+        'dedupe_verify'    => [],
+        'images'           => [],
+        'image_skipped'    => [],
+    ];
+
+    try {
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT meta_id, meta_key, meta_value FROM {$wpdb->postmeta} WHERE post_id = %d ORDER BY meta_id ASC",
+                $post_id
+            )
+        );
+        if (!is_array($rows)) {
+            error_log('[hireai v3.14.30] meta migration aborted: cannot read postmeta');
+            return;
+        }
+
+        $summary['before_total'] = count($rows);
+
+        $by_key = [];
+        foreach ($rows as $row) {
+            $key = (string) $row->meta_key;
+            if (!isset($by_key[$key])) {
+                $by_key[$key] = [];
+            }
+            $by_key[$key][] = [
+                'meta_id' => (int) $row->meta_id,
+                'value'   => (string) $row->meta_value,
+            ];
+        }
+
+        $delete_rows    = [];
+        $dedupe_before  = [];
+        $kept_multi     = [];
+
+        foreach ($by_key as $key => $entries) {
+            $count = count($entries);
+            if ($count < 2) {
+                continue;
+            }
+
+            $values = [];
+            foreach ($entries as $entry) {
+                $values[] = $entry['value'];
+            }
+            if (1 !== count(array_unique($values))) {
+                $kept_multi[$key] = $count;
+                continue;
+            }
+
+            $dedupe_before[$key] = $count;
+            foreach (array_slice($entries, 1) as $entry) {
+                $delete_rows[] = [
+                    'meta_id' => $entry['meta_id'],
+                    'key'     => $key,
+                    'value'   => $entry['value'],
+                ];
+            }
+        }
+
+        $summary['kept_multi_keys'] = $kept_multi;
+
+        $upload_dir = wp_upload_dir();
+        if (!empty($upload_dir['error']) || empty($upload_dir['basedir']) || !is_dir($upload_dir['basedir'])) {
+            error_log('[hireai v3.14.30] meta migration aborted: uploads dir unavailable');
+            return;
+        }
+
+        $backup_path = trailingslashit($upload_dir['basedir']) . $backup_name . '.json';
+        if (file_exists($backup_path)) {
+            $stamp       = gmdate('His');
+            $backup_path = trailingslashit($upload_dir['basedir']) . $backup_name . '-' . $stamp . '.json';
+            $attempt     = 1;
+            while (file_exists($backup_path) && $attempt <= 10) {
+                $backup_path = trailingslashit($upload_dir['basedir']) . $backup_name . '-' . $stamp . '-' . $attempt . '.json';
+                $attempt++;
+            }
+            if (file_exists($backup_path)) {
+                $backup_path = trailingslashit($upload_dir['basedir']) . $backup_name . '-' . $stamp . '-' . uniqid() . '.json';
+            }
+        }
+
+        $backup_payload = [
+            'post_id'    => $post_id,
+            'created_at' => gmdate('c'),
+            'row_count'  => count($delete_rows),
+            'rows'       => $delete_rows,
+        ];
+        $json_flags = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
+        if (defined('JSON_INVALID_UTF8_SUBSTITUTE')) {
+            $json_flags |= JSON_INVALID_UTF8_SUBSTITUTE;
+        }
+        $encoded = wp_json_encode($backup_payload, $json_flags);
+        if (false === $encoded) {
+            error_log('[hireai v3.14.30] meta migration aborted: backup encode failed');
+            return;
+        }
+        if (false === file_put_contents($backup_path, $encoded)) {
+            error_log('[hireai v3.14.30] meta migration aborted: backup write failed: ' . $backup_path);
+            return;
+        }
+
+        $summary['backup_path'] = $backup_path;
+        $summary['backup_rows'] = count($delete_rows);
+
+        foreach ($delete_rows as $row) {
+            $deleted = delete_metadata_by_mid('post', $row['meta_id']);
+            if (false === $deleted) {
+                error_log('[hireai v3.14.30] meta migration aborted: delete failed meta_id=' . $row['meta_id'] . ' key=' . $row['key']);
+                return;
+            }
+        }
+
+        wp_cache_delete($post_id, 'post_meta');
+        $after_meta = get_post_meta($post_id);
+        if (!is_array($after_meta)) {
+            error_log('[hireai v3.14.30] meta migration aborted: cannot re-read postmeta');
+            return;
+        }
+
+        $verify_errors = [];
+        foreach ($dedupe_before as $key => $before_count) {
+            $after_count = isset($after_meta[$key]) && is_array($after_meta[$key]) ? count($after_meta[$key]) : 0;
+            $summary['dedupe_verify'][] = $key . ': before=' . $before_count . ' after=' . $after_count;
+            if (1 !== $after_count) {
+                $verify_errors[] = 'key=' . $key . ' before=' . $before_count . ' after=' . $after_count;
+            }
+        }
+        if ($verify_errors) {
+            error_log('[hireai v3.14.30] meta migration aborted: dedupe verify failed: ' . implode('; ', array_slice($verify_errors, 0, 20)));
+            return;
+        }
+
+        $summary['dedupe_keys']  = count($dedupe_before);
+        $summary['deleted_rows'] = count($delete_rows);
+
+        foreach ($image_targets as $key => $new_id) {
+            if (!metadata_exists('post', $post_id, $key)) {
+                $summary['image_skipped'][] = $key . ': missing';
+                continue;
+            }
+
+            $new_url = wp_get_attachment_url($new_id);
+            $new_mime = get_post_mime_type($new_id);
+            if (!$new_url || 'image/webp' !== $new_mime) {
+                error_log('[hireai v3.14.30] meta migration: skip ' . $key . ' new_id=' . $new_id . ' url=' . ($new_url ? 'yes' : 'no') . ' mime=' . (string) $new_mime);
+                $summary['image_skipped'][] = $key . ': invalid attachment ' . $new_id;
+                continue;
+            }
+
+            $before_rows = get_post_meta($post_id, $key, false);
+            $old_value   = (!empty($before_rows) && is_array($before_rows)) ? (string) $before_rows[0] : '';
+
+            update_post_meta($post_id, $key, (string) $new_id);
+            wp_cache_delete($post_id, 'post_meta');
+
+            $after_rows = get_post_meta($post_id, $key, false);
+            $final_value = (!empty($after_rows) && is_array($after_rows)) ? (string) $after_rows[0] : '';
+            $summary['images'][$key] = ['old' => $old_value, 'new' => $final_value];
+
+            if ($final_value !== (string) $new_id) {
+                error_log('[hireai v3.14.30] meta migration aborted: image update failed ' . $key . ' expected=' . $new_id . ' actual=' . $final_value);
+                return;
+            }
+        }
+
+        clean_post_cache($post_id);
+        wp_cache_delete($post_id, 'post_meta');
+        wp_cache_delete($post_id, 'posts');
+        if (function_exists('wp_cache_delete_group')) {
+            wp_cache_delete_group('acf_field_values');
+        }
+        if (function_exists('acf_get_store')) {
+            $acf_values_store = acf_get_store('values');
+            if ($acf_values_store && method_exists($acf_values_store, 'reset')) {
+                $acf_values_store->reset();
+            }
+        }
+        if (function_exists('acf_flush_value_cache')) {
+            acf_flush_value_cache($post_id);
+        }
+        if (function_exists('hireai_purge_front_cache')) {
+            hireai_purge_front_cache('perf meta migration v1');
+        }
+
+        update_option('hireai_perf_meta_migration_v1_done', '1', false);
+        error_log('[hireai v3.14.30] meta migration: ' . wp_json_encode($summary));
+    } finally {
+        delete_transient('hireai_perf_meta_migration_v1_lock');
+    }
+}
+add_action('init', 'hireai_perf_meta_migration_v1', 34);
+/* === v3.14.30 home perf meta migration end === */
+
 /* === v3.14.16 admin list readability start === */
 /**
  * Give the post/page/product title column room back on edit.php lists.
