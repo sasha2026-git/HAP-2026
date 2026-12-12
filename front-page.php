@@ -867,15 +867,18 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
 <section class="hireai-fp hireai-fp-hero" aria-label="<?php echo esc_attr($is_en ? 'Hero' : '首页主视觉'); ?>">
     <div class="hireai-fp-hero__bg" aria-hidden="true">
         <?php if ($hero_image) : ?>
-        <img
-            src="<?php echo esc_url($hero_image); ?>"
-            alt=""
-            width="1920"
-            height="1080"
-            sizes="100vw"
-            loading="eager"
-            fetchpriority="high"
-            decoding="async">
+        <?php
+        echo hireai_image_tag([
+            'src'           => $hero_image,
+            'alt'           => '',
+            'width'         => 1920,
+            'height'        => 1080,
+            'sizes'         => '100vw',
+            'loading'       => 'eager',
+            'fetchpriority' => 'high',
+            'decoding'      => 'async',
+        ]);
+        ?>
         <div class="hireai-fp-hero__shade" aria-hidden="true"></div>
         <?php endif; ?>
     </div>
@@ -928,7 +931,16 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
             <a class="hireai-fp-product" href="<?php echo esc_url($p['url']); ?>">
                 <div class="hireai-fp-product__media">
                     <?php if (!empty($p['img'])) : ?>
-                    <img class="hireai-fp-product__img" src="<?php echo esc_url($p['img']); ?>" alt="<?php echo esc_attr($p['title']); ?>" loading="lazy" decoding="async">
+                    <?php
+                    echo hireai_image_tag([
+                        'src'      => $p['img'],
+                        'alt'      => $p['title'],
+                        'class'    => 'hireai-fp-product__img',
+                        'sizes'    => '(max-width: 782px) 100vw, 33vw',
+                        'loading'  => 'lazy',
+                        'decoding' => 'async',
+                    ]);
+                    ?>
                     <?php endif; ?>
                     <?php if (!empty($p['badge'])) : ?>
                     <span class="hireai-fp-product__badge"><?php echo esc_html($p['badge']); ?></span>
@@ -970,8 +982,17 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
             <a class="hireai-fp-sol" href="<?php echo esc_url($sol['url']); ?>">
                 <div class="hireai-fp-sol__media">
                     <?php if ('' !== $sol['img']) : ?>
-                    <img class="hireai-fp-sol__img" src="<?php echo esc_url($sol['img']); ?>" alt="<?php echo esc_attr($sol['title']); ?>" loading="lazy" decoding="async"
-                         onerror="this.src='<?php echo esc_url($home . '/assets/img/defaults/solution-1.jpg'); ?>'; this.onerror=function(){ this.style.display='none'; };">
+                    <?php
+                    echo hireai_image_tag([
+                        'src'      => $sol['img'],
+                        'alt'      => $sol['title'],
+                        'class'    => 'hireai-fp-sol__img',
+                        'sizes'    => '(max-width: 782px) 100vw, 50vw',
+                        'loading'  => 'lazy',
+                        'decoding' => 'async',
+                        'onerror'  => "this.src='" . esc_url($home . '/assets/img/defaults/solution-1.jpg') . "'; this.onerror=function(){ this.style.display='none'; };",
+                    ]);
+                    ?>
                     <?php else : ?>
                     <div class="hireai-fp-sol__placeholder" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>
@@ -1023,7 +1044,16 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
             <a class="hireai-fp-case-major" href="<?php echo esc_url($major_case['url']); ?>">
                 <div class="hireai-fp-case-major__media">
                     <?php if (!empty($major_case['img'])) : ?>
-                    <img class="hireai-fp-case-major__img" src="<?php echo esc_url($major_case['img']); ?>" alt="" loading="lazy" decoding="async">
+                    <?php
+                    echo hireai_image_tag([
+                        'src'      => $major_case['img'],
+                        'alt'      => '',
+                        'class'    => 'hireai-fp-case-major__img',
+                        'sizes'    => '(max-width: 782px) 100vw, 50vw',
+                        'loading'  => 'lazy',
+                        'decoding' => 'async',
+                    ]);
+                    ?>
                     <?php endif; ?>
                 </div>
                 <div class="hireai-fp-case-major__body">
@@ -1037,7 +1067,16 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
                 <a class="hireai-fp-case-side" href="<?php echo esc_url($sc['url']); ?>">
                     <div class="hireai-fp-case-side__media">
                         <?php if (!empty($sc['img'])) : ?>
-                        <img class="hireai-fp-case-side__img" src="<?php echo esc_url($sc['img']); ?>" alt="" loading="lazy" decoding="async">
+                        <?php
+                        echo hireai_image_tag([
+                            'src'      => $sc['img'],
+                            'alt'      => '',
+                            'class'    => 'hireai-fp-case-side__img',
+                            'sizes'    => '(max-width: 782px) 100vw, 50vw',
+                            'loading'  => 'lazy',
+                            'decoding' => 'async',
+                        ]);
+                        ?>
                         <?php endif; ?>
                     </div>
                     <span class="hireai-fp-case-side__tag"><?php echo esc_html($sc['tag']); ?></span>

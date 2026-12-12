@@ -1657,6 +1657,253 @@ function hireai_image_lang($name, $lang, $default = '', $post_id = false) {
 }
 
 /**
+ * v3.14.29 — 读取 ACF 图片原始值（保留 ID / 数组 / URL），回退链与 site_image_url() 一致。
+ * 只读，不写 meta。
+ */
+function site_image_value($name, $post_id = false) {
+    if (!function_exists('get_field')) {
+        return null;
+    }
+    $v = $post_id ? get_field($name, $post_id) : get_field($name);
+    if (site_image_url_is_valid($v)) {
+        return $v;
+    }
+    if ($post_id === false && preg_match('/_(zh|en)$/', (string) $name, $m)) {
+        $base = substr((string) $name, 0, -3);
+        $alt_suffixes = ['', ($m[1] === 'zh' ? '_en' : '_zh')];
+        foreach ($alt_suffixes as $alt) {
+            $alt_name = $base . $alt;
+            if ($alt_name === $name) {
+                continue;
+            }
+            $v2 = get_field($alt_name);
+            if (site_image_url_is_valid($v2)) {
+                return $v2;
+            }
+        }
+    }
+    return null;
+}
+
+/**
+ * v3.14.29 — URL → attachment ID，单请求内缓存；找不到返回 0。
+ */
+function hireai_attachment_id_from_url($url) {
+    static $cache = [];
+    $url = trim((string) $url);
+    if ($url === '' || !function_exists('attachment_url_to_postid')) {
+        return 0;
+    }
+    if (isset($cache[$url])) {
+        return $cache[$url];
+    }
+    $id = (int) attachment_url_to_postid($url);
+    if ($id <= 0) {
+        $clean = preg_replace('/[?#].*$/', '', $url);
+        if ($clean !== $url) {
+            $id = (int) attachment_url_to_postid($clean);
+        }
+    }
+    $cache[$url] = $id;
+    return $id;
+}
+
+/**
+ * v3.14.29 — 从 ACF 图片值（数组 / ID / URL）解析 attachment ID。
+ */
+function hireai_image_attachment_id($value) {
+    if (is_array($value)) {
+        foreach (['ID', 'id'] as $key) {
+            if (!empty($value[$key])) {
+                return (int) $value[$key];
+            }
+        }
+        if (!empty($value['url'])) {
+            return hireai_attachment_id_from_url($value['url']);
+        }
+        return 0;
+    }
+    if (is_numeric($value) && (int) $value > 0) {
+        return (int) $value;
+    }
+    if (is_string($value) && $value !== '') {
+        return hireai_attachment_id_from_url($value);
+    }
+    return 0;
+}
+
+/**
+ * v3.14.29 — 统一 <img> 输出。
+ *
+ * 有 attachment ID 时走 wp_get_attachment_image()，自动带 srcset / sizes /
+ * width / height；无 ID 时按传入 src 输出普通 <img>，保持旧 fallback 行为。
+ *
+ * @param array $args {
+ *   src, attachment_id, alt, class, sizes, loading, decoding,
+ *   fetchpriority, width, height, size
+ * }
+ */
+function hireai_image_tag($args = []) {
+    $args = wp_parse_args($args, [
+        'src'           => '',
+        'attachment_id' => 0,
+        'alt'           => null,
+        'class'         => '',
+        'sizes'         => '',
+        'loading'       => 'lazy',
+        'decoding'      => 'async',
+        'fetchpriority' => '',
+        'onerror'       => '',
+        'width'         => 0,
+        'height'        => 0,
+        'size'          => 'full',
+    ]);
+
+    $src = trim((string) $args['src']);
+    $attachment_id = (int) $args['attachment_id'];
+    if ($attachment_id <= 0 && $src !== '') {
+        $attachment_id = hireai_attachment_id_from_url($src);
+    }
+
+    $attrs = [];
+    if ($args['class'] !== '') {
+        $attrs['class'] = $args['class'];
+    }
+    if ($args['alt'] !== null) {
+        $attrs['alt'] = (string) $args['alt'];
+    }
+    if ($args['sizes'] !== '') {
+        $attrs['sizes'] = $args['sizes'];
+    }
+    if ($args['loading'] !== '') {
+        $attrs['loading'] = $args['loading'];
+    }
+    if ($args['decoding'] !== '') {
+        $attrs['decoding'] = $args['decoding'];
+    }
+    if ($args['fetchpriority'] !== '') {
+        $attrs['fetchpriority'] = $args['fetchpriority'];
+    }
+    if ($args['onerror'] !== '') {
+        $attrs['onerror'] = $args['onerror'];
+    }
+
+    if ($attachment_id > 0) {
+        $html = wp_get_attachment_image($attachment_id, $args['size'], false, $attrs);
+        if (is_string($html) && $html !== '') {
+            return $html;
+        }
+    }
+
+    if ($src === '') {
+        return '';
+    }
+
+    $attrs['src'] = $src;
+    if ((int) $args['width'] > 0) {
+        $attrs['width'] = (int) $args['width'];
+    }
+    if ((int) $args['height'] > 0) {
+        $attrs['height'] = (int) $args['height'];
+    }
+
+    $html = '<img';
+    foreach ($attrs as $name => $value) {
+        $html .= ' ' . $name . '="' . esc_attr($value) . '"';
+    }
+    $html .= '>';
+    return $html;
+}
+
+/**
+ * v3.14.29 — 按字段名读取 ACF 图片并输出统一 <img>（自动加当前语言后缀）。
+ */
+function hireai_image_field_tag($name, $args = []) {
+    $args = wp_parse_args($args, [
+        'default' => '',
+        'post_id' => false,
+    ]);
+    $field_name = $name . (function_exists('hireai_lang_suffix') ? hireai_lang_suffix() : '');
+    $raw = site_image_value($field_name, $args['post_id']);
+    $src = site_image_url_resolve($raw, $args['default']);
+    if (($src === '' || $src === null) && $args['default'] !== '') {
+        $src = $args['default'];
+    }
+    $args['src'] = (string) $src;
+    $args['attachment_id'] = hireai_image_attachment_id($raw);
+    unset($args['default'], $args['post_id']);
+    return hireai_image_tag($args);
+}
+
+/**
+ * v3.14.29 — 首页 hero 图片 URL（供模板与 wp_head preload 共用）。
+ */
+function hireai_home_hero_image_url() {
+    $front_page_id = function_exists('hireai_front_page_data_id')
+        ? hireai_front_page_data_id()
+        : (int) get_option('page_on_front');
+    $default = get_stylesheet_directory_uri() . '/assets/img/defaults/hero-home.jpg';
+    return (string) hireai_image('fp_hero_image', $default, $front_page_id);
+}
+
+/**
+ * v3.14.29 — 品牌 logo 统一入口。
+ *
+ * 页头、移动端抽屉、页脚共用同一个 URL。优先保留后台自定义 logo；
+ * 若后台仍指向旧版 bundled logo.png，则切换到压缩后的 logo.svg。
+ */
+function hireai_brand_logo_url($post_id = 'option') {
+    $default = get_stylesheet_directory_uri() . '/assets/img/logo.svg';
+    $candidates = [];
+    if (function_exists('hireai_image')) {
+        $candidates[] = hireai_image('header_logo', '', $post_id);
+        $candidates[] = hireai_image('footer_logo', '', $post_id);
+    }
+    foreach ($candidates as $url) {
+        $url = trim((string) $url);
+        if ($url === '') {
+            continue;
+        }
+        if (preg_match('#/assets/img/logo(?:@2x)?\.png(?:\?|$)#i', $url)) {
+            continue;
+        }
+        return $url;
+    }
+    return $default;
+}
+
+/**
+ * v3.14.29 — 仅首页输出 hero 图片 preload（存在图片时）。
+ */
+function hireai_preload_home_hero_image() {
+    if (!is_front_page()) {
+        return;
+    }
+    $url = hireai_home_hero_image_url();
+    if ($url === '') {
+        return;
+    }
+
+    $attachment_id = hireai_attachment_id_from_url($url);
+    $href = $url;
+    $srcset = '';
+    if ($attachment_id > 0) {
+        $src = wp_get_attachment_image_src($attachment_id, 'full');
+        if (is_array($src) && !empty($src[0])) {
+            $href = (string) $src[0];
+        }
+        $srcset = (string) wp_get_attachment_image_srcset($attachment_id, 'full');
+    }
+
+    echo '<link rel="preload" as="image" href="' . esc_url($href) . '"';
+    if ($srcset !== '') {
+        echo ' imagesrcset="' . esc_attr($srcset) . '" imagesizes="100vw"';
+    }
+    echo ' fetchpriority="high">' . "\n";
+}
+add_action('wp_head', 'hireai_preload_home_hero_image', 2);
+
+/**
  * 获取指定语言的 ACF 链接
  */
 function hireai_link_lang($name, $lang, $default_url = '#', $default_title = '', $post_id = false) {
@@ -4465,6 +4712,56 @@ add_action('wp_enqueue_scripts', function () use ($ver) {
         );
     }
 });
+
+/**
+ * v3.14.29 — WooCommerce 资源条件加载。
+ *
+ * 首页/内容页不需要 WC 的布局与购物车脚本。主题页头/页脚没有 mini-cart
+ * （只有「我的账户」文本链接），因此 wc-cart-fragments 也可以安全移除。
+ * 商品、商品分类、购物车、结账、账户、商店页保持原样。
+ */
+function hireai_is_woocommerce_context() {
+    if (!function_exists('is_woocommerce')) {
+        return false;
+    }
+    if (is_woocommerce() || is_cart() || is_checkout() || is_account_page()) {
+        return true;
+    }
+    if (function_exists('is_product') && is_product()) {
+        return true;
+    }
+    if (function_exists('is_wc_endpoint_url') && is_wc_endpoint_url()) {
+        return true;
+    }
+    return false;
+}
+
+add_action('wp_enqueue_scripts', function () {
+    if (hireai_is_woocommerce_context()) {
+        return;
+    }
+
+    $styles = [
+        'woocommerce-layout',
+        'woocommerce-smallscreen',
+        'woocommerce-general',
+    ];
+    foreach ($styles as $handle) {
+        wp_dequeue_style($handle);
+    }
+
+    $scripts = [
+        'wc-add-to-cart',
+        'wc-cart-fragments',
+        'woocommerce',
+        'wc-order-attribution',
+        'sourcebuster-js',
+        'js-cookie',
+    ];
+    foreach ($scripts as $handle) {
+        wp_dequeue_script($handle);
+    }
+}, 99);
 
 /* -------------------------------------------------------------------------
  * 2. 主题支持 + 导航菜单

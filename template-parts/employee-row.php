@@ -14,7 +14,14 @@ $title        = get_the_title();
 	<div class="lookbook-row__media">
 		<span class="lookbook-row__frame" aria-hidden="true"></span>
 		<a class="lookbook-row__image" href="<?php echo esc_url($link['url']); ?>"<?php echo !empty($link['target']) ? ' target="' . esc_attr($link['target']) . '" rel="noopener"' : ''; ?>>
-			<img class="lookbook-row__photo" src="<?php echo esc_url($image); ?>" alt="" loading="lazy">
+			<?php echo hireai_image_tag([
+				'src'      => $image,
+				'alt'      => '',
+				'class'    => 'lookbook-row__photo',
+				'sizes'    => '(max-width: 782px) 100vw, 50vw',
+				'loading'  => 'lazy',
+				'decoding' => 'async',
+			]); ?>
 		</a>
 	</div>
 	<div class="lookbook-row__content">

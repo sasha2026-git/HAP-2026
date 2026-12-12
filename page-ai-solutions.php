@@ -568,8 +568,16 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
             ?>
             <article class="sols-card">
                 <a class="sols-card__media" href="<?php echo esc_url( $card['permalink'] ); ?>" aria-label="<?php echo esc_attr( $card['title'] ); ?>">
-                    <img loading="lazy" src="<?php echo esc_url( $image ); ?>" alt="<?php echo esc_attr( $card['title'] ); ?>"
-                         onerror="if (!this.dataset.imageFallback) { this.dataset.imageFallback='1'; this.src='<?php echo esc_url( get_stylesheet_directory_uri() . '/assets/img/defaults/solution-1.jpg' ); ?>'; } else { this.style.display='none'; }">
+                    <?php
+                    echo hireai_image_tag([
+                        'src'      => $image,
+                        'alt'      => $card['title'],
+                        'sizes'    => '(max-width: 782px) 100vw, 33vw',
+                        'loading'  => 'lazy',
+                        'decoding' => 'async',
+                        'onerror'  => "if (!this.dataset.imageFallback) { this.dataset.imageFallback='1'; this.src='" . esc_url(get_stylesheet_directory_uri() . '/assets/img/defaults/solution-1.jpg') . "'; } else { this.style.display='none'; }",
+                    ]);
+                    ?>
                 </a>
                 <div class="sols-card__body">
                     <?php if ( $card['kicker'] !== '' ) : ?>

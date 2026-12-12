@@ -537,7 +537,14 @@ footer .copy{font-size:13px;color:var(--txt-v)}
     <?php if ( ! empty( $ci_case_slots[0] ) ) : ?>
     <a class="case <?php echo esc_attr( $ci_case_layout[0] ); ?>" href="<?php echo esc_url( $ci_case_slots[0]['href'] ); ?>">
       <div class="case__media">
-        <img class="case__img" src="<?php echo esc_url( $ci_case_slots[0]['image'] ); ?>" alt="">
+        <?php echo hireai_image_tag([
+            'src'      => $ci_case_slots[0]['image'],
+            'alt'      => '',
+            'class'    => 'case__img',
+            'sizes'    => '(max-width: 782px) 100vw, 50vw',
+            'loading'  => 'lazy',
+            'decoding' => 'async',
+        ]); ?>
         <?php if ( $ci_case_slots[0]['badge_zh'] !== '' || $ci_case_slots[0]['badge_en'] !== '' ) : ?>
         <div class="case__badge <?php echo esc_attr( $ci_badge_layout[0] ); ?>">
           <span class="zh"><?php echo esc_html( $ci_case_slots[0]['badge_zh'] ); ?></span>
@@ -561,7 +568,14 @@ footer .copy{font-size:13px;color:var(--txt-v)}
     <?php if ( ! empty( $ci_case_slots[1] ) ) : ?>
     <a class="case <?php echo esc_attr( $ci_case_layout[1] ); ?>" href="<?php echo esc_url( $ci_case_slots[1]['href'] ); ?>">
       <div class="case__media">
-        <img class="case__img" src="<?php echo esc_url( $ci_case_slots[1]['image'] ); ?>" alt="">
+        <?php echo hireai_image_tag([
+            'src'      => $ci_case_slots[1]['image'],
+            'alt'      => '',
+            'class'    => 'case__img',
+            'sizes'    => '(max-width: 782px) 100vw, 50vw',
+            'loading'  => 'lazy',
+            'decoding' => 'async',
+        ]); ?>
         <?php if ( $ci_case_slots[1]['badge_zh'] !== '' || $ci_case_slots[1]['badge_en'] !== '' ) : ?>
         <div class="case__badge <?php echo esc_attr( $ci_badge_layout[1] ); ?>">
           <span class="zh"><?php echo esc_html( $ci_case_slots[1]['badge_zh'] ); ?></span>
@@ -585,7 +599,14 @@ footer .copy{font-size:13px;color:var(--txt-v)}
     <?php if ( ! empty( $ci_case_slots[2] ) ) : ?>
     <a class="case <?php echo esc_attr( $ci_case_layout[2] ); ?>" href="<?php echo esc_url( $ci_case_slots[2]['href'] ); ?>">
       <div class="case__media">
-        <img class="case__img" src="<?php echo esc_url( $ci_case_slots[2]['image'] ); ?>" alt="">
+        <?php echo hireai_image_tag([
+            'src'      => $ci_case_slots[2]['image'],
+            'alt'      => '',
+            'class'    => 'case__img',
+            'sizes'    => '(max-width: 782px) 100vw, 50vw',
+            'loading'  => 'lazy',
+            'decoding' => 'async',
+        ]); ?>
         <?php if ( $ci_case_slots[2]['badge_zh'] !== '' || $ci_case_slots[2]['badge_en'] !== '' ) : ?>
         <div class="case__badge <?php echo esc_attr( $ci_badge_layout[2] ); ?>">
           <span class="zh"><?php echo esc_html( $ci_case_slots[2]['badge_zh'] ); ?></span>
@@ -609,7 +630,14 @@ footer .copy{font-size:13px;color:var(--txt-v)}
     <?php if ( ! empty( $ci_case_slots[3] ) ) : ?>
     <a class="case <?php echo esc_attr( $ci_case_layout[3] ); ?>" href="<?php echo esc_url( $ci_case_slots[3]['href'] ); ?>">
       <div class="case__media">
-        <img class="case__img" src="<?php echo esc_url( $ci_case_slots[3]['image'] ); ?>" alt="">
+        <?php echo hireai_image_tag([
+            'src'      => $ci_case_slots[3]['image'],
+            'alt'      => '',
+            'class'    => 'case__img',
+            'sizes'    => '(max-width: 782px) 100vw, 50vw',
+            'loading'  => 'lazy',
+            'decoding' => 'async',
+        ]); ?>
         <?php if ( $ci_case_slots[3]['badge_zh'] !== '' || $ci_case_slots[3]['badge_en'] !== '' ) : ?>
         <div class="case__badge <?php echo esc_attr( $ci_badge_layout[3] ); ?>">
           <span class="zh"><?php echo esc_html( $ci_case_slots[3]['badge_zh'] ); ?></span>
@@ -774,7 +802,14 @@ footer .copy{font-size:13px;color:var(--txt-v)}
   <div class="art-grid">
     <?php foreach ( $ci_art_slots as $ci_a ) : ?>
       <a class="art art-card" href="<?php echo esc_url( $ci_a['href'] ); ?>">
-        <div class="art__iw"><?php if (!empty($ci_a['img'])) : ?><img class="art__img" src="<?php echo esc_url($ci_a['img']); ?>" alt="<?php echo esc_attr($ci_a['title_zh']); ?>" loading="lazy" /><?php else : ?><div class="art__ph">✦</div><?php endif; ?></div>
+        <div class="art__iw"><?php if (!empty($ci_a['img'])) : ?><?php echo hireai_image_tag([
+            'src'      => $ci_a['img'],
+            'alt'      => $ci_a['title_zh'],
+            'class'    => 'art__img',
+            'sizes'    => '(max-width: 782px) 100vw, 33vw',
+            'loading'  => 'lazy',
+            'decoding' => 'async',
+        ]); ?><?php else : ?><div class="art__ph">✦</div><?php endif; ?></div>
         <div class="art__content">
           <span class="art__cat">
             <span class="zh"><?php echo esc_html( $ci_a['cat_zh'] ); ?></span>

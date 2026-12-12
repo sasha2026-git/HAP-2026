@@ -190,7 +190,15 @@ html body .hireai-about-team__title{max-width:820px;margin:0 auto 18px;font-fami
             <div class="hireai-about-story">
                 <div class="hireai-about-story__media">
                     <figure class="hireai-about-story__frame">
-                        <img src="<?php echo esc_url($story_image); ?>" alt="<?php echo esc_attr($story_image_alt); ?>" loading="lazy" decoding="async">
+                        <?php
+                        echo hireai_image_tag([
+                            'src'      => $story_image,
+                            'alt'      => $story_image_alt,
+                            'sizes'    => '(max-width: 782px) 100vw, 50vw',
+                            'loading'  => 'lazy',
+                            'decoding' => 'async',
+                        ]);
+                        ?>
                     </figure>
                     <aside class="hireai-about-story__card">
                         <p class="hireai-about-story__card-kicker"><?php echo hireai_svg('shield', 16, 'hireai-about-icon'); ?><?php echo esc_html($story_card_kicker); ?></p>
@@ -218,7 +226,15 @@ html body .hireai-about-team__title{max-width:820px;margin:0 auto 18px;font-fami
                 <p class="hireai-about-method__intro"><?php echo esc_html($method_intro); ?></p>
                 <?php if ($method_image !== '') : ?>
                     <figure class="hireai-about-method__image">
-                        <img src="<?php echo esc_url($method_image); ?>" alt="<?php echo esc_attr($method_image_alt); ?>" loading="lazy" decoding="async">
+                        <?php
+                        echo hireai_image_tag([
+                            'src'      => $method_image,
+                            'alt'      => $method_image_alt,
+                            'sizes'    => '100vw',
+                            'loading'  => 'lazy',
+                            'decoding' => 'async',
+                        ]);
+                        ?>
                     </figure>
                 <?php endif; ?>
                 <ol class="hireai-about-process">
@@ -246,7 +262,15 @@ html body .hireai-about-team__title{max-width:820px;margin:0 auto 18px;font-fami
                 <p class="hireai-about-team__intro"><?php echo esc_html($team_intro); ?></p>
                 <?php if ($team_image !== '') : ?>
                     <figure class="hireai-about-team__image">
-                        <img src="<?php echo esc_url($team_image); ?>" alt="<?php echo esc_attr($team_image_alt); ?>" loading="lazy" decoding="async">
+                        <?php
+                        echo hireai_image_tag([
+                            'src'      => $team_image,
+                            'alt'      => $team_image_alt,
+                            'sizes'    => '100vw',
+                            'loading'  => 'lazy',
+                            'decoding' => 'async',
+                        ]);
+                        ?>
                     </figure>
                 <?php endif; ?>
                 <div class="hireai-about-team__actions">

@@ -592,7 +592,17 @@ $raw_rows = array_slice($raw_rows, ($current_page - 1) * $per_page, $per_page);
     <!-- ─────────── Hero ─────────── -->
     <section class="hireai-page-hero">
         <?php if ($hero_image !== '') : ?>
-            <img class="hireai-page-hero__background" src="<?php echo esc_url($hero_image); ?>" alt="" loading="eager" decoding="async" />
+            <?php
+            echo hireai_image_tag([
+                'src'           => $hero_image,
+                'alt'           => '',
+                'class'         => 'hireai-page-hero__background',
+                'sizes'         => '100vw',
+                'loading'       => 'eager',
+                'fetchpriority' => 'high',
+                'decoding'      => 'async',
+            ]);
+            ?>
         <?php endif; ?>
         <span class="kicker"><?php echo esc_html($hero_kicker); ?></span>
         <h1><?php echo esc_html($hero_title); ?></h1>
@@ -620,11 +630,16 @@ $raw_rows = array_slice($raw_rows, ($current_page - 1) * $per_page, $per_page);
                          data-category="<?php echo esc_attr($cat); ?>">
                     <div class="lb-row__media">
                         <div class="lb-row__border" aria-hidden="true"></div>
-                        <img class="lb-row__image"
-                             src="<?php echo esc_url($img_url); ?>"
-                             alt="<?php echo esc_attr(trim((string) ($row['image_alt'] ?? '')) !== '' ? $row['image_alt'] : ($row['title'] ?? '')); ?>"
-                             loading="lazy"
-                             decoding="async" />
+                        <?php
+                        echo hireai_image_tag([
+                            'src'      => $img_url,
+                            'alt'      => trim((string) ($row['image_alt'] ?? '')) !== '' ? $row['image_alt'] : ($row['title'] ?? ''),
+                            'class'    => 'lb-row__image',
+                            'sizes'    => '(max-width: 782px) 100vw, 50vw',
+                            'loading'  => 'lazy',
+                            'decoding' => 'async',
+                        ]);
+                        ?>
                     </div>
                     <div class="lb-row__text">
                         <p class="lb-row__kicker">

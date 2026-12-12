@@ -15,9 +15,9 @@ $suffix      = function_exists('hireai_lang_suffix') ? hireai_lang_suffix() : ''
 $is_en       = ($suffix === '_en');
 $switch_lang = $is_en ? 'zh' : 'en';
 $switch_url  = function_exists('hireai_language_switch_url') ? hireai_language_switch_url($switch_lang) : hireai_language_home_url($switch_lang);
-$logo_url    = function_exists('hireai_image')
-    ? hireai_image('header_logo', get_stylesheet_directory_uri() . '/assets/img/logo.png', 'option')
-    : get_stylesheet_directory_uri() . '/assets/img/logo.png';
+$logo_url    = function_exists('hireai_brand_logo_url')
+    ? hireai_brand_logo_url('option')
+    : get_stylesheet_directory_uri() . '/assets/img/logo.svg';
 
 /* Language switcher label: hireai_field 双语 fallback */
 $lang_label = function_exists('hireai_field')
@@ -86,7 +86,7 @@ $nav_aria_mobile = function_exists('hireai_field_lang')
   <div class="hai-header__inner">
     <!-- Left: logo -->
     <a class="hai-header__brand" href="<?php echo esc_url(hireai_localized_url(home_url('/'))); ?>" rel="home" aria-label="<?php echo esc_attr($brand_label); ?>">
-      <img class="hai-header__logo" src="<?php echo esc_url($logo_url); ?>" alt="<?php echo esc_attr($logo_alt); ?>">
+      <img class="hai-header__logo" src="<?php echo esc_url($logo_url); ?>" alt="<?php echo esc_attr($logo_alt); ?>" width="480" height="133" decoding="async">
     </a>
 
     <!-- Center: main nav (desktop only) -->
@@ -128,7 +128,7 @@ $nav_aria_mobile = function_exists('hireai_field_lang')
 <aside class="mobile-drawer" id="mobile-drawer" data-mobile-drawer aria-hidden="true">
   <div class="mobile-drawer__head">
     <a class="hai-header__brand" href="<?php echo esc_url(hireai_localized_url(home_url('/'))); ?>" rel="home" aria-label="<?php echo esc_attr($brand_label); ?>">
-      <img class="header-logo-img" src="<?php echo esc_url($logo_url); ?>" alt="<?php echo esc_attr($logo_alt); ?>">
+      <img class="header-logo-img" src="<?php echo esc_url($logo_url); ?>" alt="<?php echo esc_attr($logo_alt); ?>" width="480" height="133" decoding="async">
     </a>
       <button class="mobile-drawer__close hai-header__menu-toggle" type="button" data-drawer-close aria-label="<?php echo esc_attr($menu_close_aria); ?>">
       <?php echo hireai_svg("close", 24, "hai-header__icon"); ?>

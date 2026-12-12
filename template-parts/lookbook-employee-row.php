@@ -35,7 +35,14 @@ $num   = str_pad( (string) $index, 2, '0', STR_PAD_LEFT );
 <article class="lb-row <?php echo ( 0 === $index % 2 ) ? 'lb-row--reverse' : ''; ?>" data-lb-reveal>
 	<div class="lb-row__media">
 		<div class="lb-row__border" aria-hidden="true"></div>
-		<img class="lb-row__image" src="<?php echo esc_url( $img ); ?>" alt="<?php echo esc_attr( $title ); ?>" loading="lazy" />
+		<?php echo hireai_image_tag([
+			'src'      => $img,
+			'alt'      => $title,
+			'class'    => 'lb-row__image',
+			'sizes'    => '(max-width: 782px) 100vw, 50vw',
+			'loading'  => 'lazy',
+			'decoding' => 'async',
+		]); ?>
 	</div>
 	<div class="lb-row__text">
 		<p class="lb-row__kicker"><span><?php echo esc_html( $num ); ?></span><span aria-hidden="true"> / </span><span><?php echo esc_html( $kicker ); ?></span></p>

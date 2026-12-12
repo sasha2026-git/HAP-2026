@@ -5,9 +5,9 @@
 <?php
 $suffix    = function_exists('hireai_lang_suffix') ? hireai_lang_suffix() : '';
 $is_en     = ($suffix === '_en');
-$logo_url  = function_exists('hireai_image')
-    ? hireai_image('footer_logo', get_stylesheet_directory_uri() . '/assets/img/logo.png', 'option')
-    : get_stylesheet_directory_uri() . '/assets/img/logo.png';
+$logo_url  = function_exists('hireai_brand_logo_url')
+    ? hireai_brand_logo_url('option')
+    : get_stylesheet_directory_uri() . '/assets/img/logo.svg';
 $copyright = function_exists('hireai_field')
     ? hireai_field('footer_copyright',
         $is_en ? '© 2026 Hire AI People. All rights reserved.' : '© 2026 聘AI（Hire AI People）。保留所有权利。',
@@ -129,7 +129,7 @@ function hireai_footer_resolve_link($slug, $fallback_url) {
   <div class="hai-footer__inner">
     <!-- Centered logo -->
     <div class="hai-footer__logo-wrap">
-      <img class="hai-footer__logo" src="<?php echo esc_url($logo_url); ?>" alt="Hire AI People">
+      <img class="hai-footer__logo" src="<?php echo esc_url($logo_url); ?>" alt="Hire AI People" width="480" height="133" loading="lazy" decoding="async">
     </div>
 
     <!-- Policy links: WP menu fallback to 4 hardcoded links (多语言字段驱动) -->
