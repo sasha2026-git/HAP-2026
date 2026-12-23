@@ -51,9 +51,45 @@ $hero_cta_2_url   = hireai_field('fp_hero_cta_2_url',   home_url('/contact/'), $
 $hero_cta_2_title = hireai_field_lang('fp_hero_cta_2_title', $lang, $is_en ? 'Custom Consultation' : '定制咨询', $front_page_id);
 
 /* Products section header */
-$prod_section_kicker = hireai_field_lang('fp_products_kicker', $lang, $is_en ? 'Limited Neural Series' : '限量神经元系列', $front_page_id);
-$prod_section_title  = hireai_field_lang('fp_products_title',  $lang, $is_en ? 'AI Digital Employees' : 'AI 数字员工', $front_page_id);
-$prod_section_sub    = hireai_field_lang('fp_products_subtitle', $lang, $is_en ? 'Each digital employee brings a unique soul, refined skills, and unmatched capabilities.' : '每一位数字员工都拥有独特的灵魂、技能与能力，随时加入您的团队。', $front_page_id);
+$prod_section_kicker = hireai_field_lang('fp_products_kicker', $lang, $is_en ? 'Meet Your AI Specialist Team' : '认识你的智能团队', $front_page_id);
+$prod_section_title  = hireai_field_lang('fp_products_title',  $lang, $is_en ? 'AI Digital Employees' : 'AI数字员工', $front_page_id);
+$prod_section_sub    = hireai_field_lang('fp_products_subtitle', $lang, $is_en ? 'Human-Guided. AI-Executed. Expert-Reviewed. Understand the roles, capabilities, and specialties of our AI digital employees — and how they collaborate behind the scenes.' : '人工引导，AI 执行。了解 AI 数字员工的角色、能力与专业方向，以及他们如何分工协作。', $front_page_id);
+$cap_card_title      = hireai_field_lang('fp_cap_card_title', $lang, $is_en ? 'From General AI to Specialized Execution' : '从通用 AI，到专业执行', $front_page_id);
+$cap_card_sub        = hireai_field_lang('fp_cap_card_sub', $lang, $is_en ? 'Specialized AI digital employees are more than predefined roles — they are a capability system built for real-world work.' : '专业化 AI 数字员工不只是角色设定，更是一套面向实际工作的能力体系。', $front_page_id);
+$cap_card_items      = [
+    [
+        'icon'  => 'role',
+        'title' => hireai_field_lang('fp_cap_1_title', $lang, $is_en ? 'Professional Role' : '专业角色', $front_page_id),
+        'desc'  => hireai_field_lang('fp_cap_1_desc', $lang, $is_en ? 'Clear responsibilities, professional positioning, and task objectives.' : '明确职责边界、专业定位与任务目标。', $front_page_id),
+    ],
+    [
+        'icon'  => 'workflow',
+        'title' => hireai_field_lang('fp_cap_2_title', $lang, $is_en ? 'Workflows & Skills' : '工作流与技能', $front_page_id),
+        'desc'  => hireai_field_lang('fp_cap_2_desc', $lang, $is_en ? 'Proven processes, case experience, and reusable skill sets.' : '沉淀专业流程、案例经验与可复用技能。', $front_page_id),
+    ],
+    [
+        'icon'  => 'model',
+        'title' => hireai_field_lang('fp_cap_3_title', $lang, $is_en ? 'Models & Tooling' : '模型与工具配置', $front_page_id),
+        'desc'  => hireai_field_lang('fp_cap_3_desc', $lang, $is_en ? 'The right models and tools configured to execute each task.' : '匹配合适的模型与工具，执行具体任务。', $front_page_id),
+    ],
+    [
+        'icon'  => 'expert',
+        'title' => hireai_field_lang('fp_cap_4_title', $lang, $is_en ? 'Human Expert Guidance' : '人工专家引导', $front_page_id),
+        'desc'  => hireai_field_lang('fp_cap_4_desc', $lang, $is_en ? 'Understanding needs, coordinating execution, and reviewing final results.' : '理解需求、协调执行，并审核最终成果。', $front_page_id),
+    ],
+];
+$cap_directions_raw  = trim((string) hireai_field_lang('fp_cap_directions', $lang, $is_en ? 'Specialties｜Content Creation · Visual Design · Brand Marketing · Public Relations · Digital Operations' : '专业方向｜内容创作 · 视觉设计 · 品牌营销 · 公共关系 · 数字运营', $front_page_id));
+$cap_directions_parts = preg_split('/[｜|]/u', $cap_directions_raw, 2);
+$cap_directions_label = '';
+$cap_directions_items = $cap_directions_raw;
+if (is_array($cap_directions_parts) && 2 === count($cap_directions_parts)) {
+    $parsed_label = trim($cap_directions_parts[0]);
+    $parsed_items = trim($cap_directions_parts[1]);
+    if ('' !== $parsed_label && '' !== $parsed_items) {
+        $cap_directions_label = $parsed_label;
+        $cap_directions_items = $parsed_items;
+    }
+}
 $prod_explore_label  = hireai_field_lang('fp_products_explore_label', $lang, $is_en ? 'Explore More' : '探索更多', $front_page_id);
 $prod_explore_link  = function_exists('hireai_link_lang')
     ? hireai_link_lang('fp_products_explore_url', $lang, home_url('/ai-employees/'), $prod_explore_label, $front_page_id)
@@ -720,6 +756,21 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
 .hireai-fp-products__title{font-family:var(--f-headline);font-size:var(--sz-h1);font-weight:600;line-height:1.2;color:#000;margin:0 0 12px;}
 .hireai-fp-products__title .hireai-fp__gold{font-style:italic;font-weight:400;}
 .hireai-fp-products__sub{font-family:var(--f-body);font-size:var(--sz-bm);line-height:1.6;color:var(--ink-muted);margin:0;max-width:560px;}
+.hireai-fp-cap-card{margin-bottom:clamp(40px,5vw,64px);padding:clamp(24px,4.5vw,56px);border:1px solid var(--line);border-radius:20px;background:var(--surface-white,#fff);color:var(--ink);}
+.hireai-fp-cap-card__head{max-inline-size:840px;margin-bottom:clamp(28px,4vw,44px);}
+.hireai-fp-cap-card__title{margin:0;color:var(--ink);font-family:var(--f-headline);font-size:clamp(26px,2.8vw,36px);font-weight:600;line-height:1.25;}
+.hireai-fp-cap-card__sub{margin:12px 0 0;color:var(--ink-muted);font-family:var(--f-body);font-size:var(--sz-bm);line-height:1.65;}
+.hireai-fp-cap-card__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,3.5vw,40px) clamp(28px,4vw,56px);margin:0;padding:0;list-style:none;}
+.hireai-fp-cap-card__item{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:16px;min-inline-size:0;}
+.hireai-fp-cap-card__icon{display:grid;place-items:center;inline-size:44px;block-size:44px;border:1px solid var(--gold-light);border-radius:14px;background:rgba(233,193,118,.16);color:var(--gold);}
+.hireai-fp-cap-card__icon svg{display:block;inline-size:24px;block-size:24px;}
+.hireai-fp-cap-card__copy{min-inline-size:0;}
+.hireai-fp-cap-card__item-title{margin:2px 0 7px;color:var(--ink);font-family:var(--f-body);font-size:var(--sz-bm);font-weight:700;line-height:1.45;}
+.hireai-fp-cap-card__item-desc{margin:0;color:var(--ink-muted);font-family:var(--f-body);font-size:var(--sz-bm);line-height:1.65;overflow-wrap:break-word;}
+.hireai-fp-cap-card__footer{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:clamp(28px,4vw,44px);padding-top:clamp(18px,2vw,24px);border-top:1px solid var(--line);color:var(--ink-muted);font-family:var(--f-body);font-size:var(--sz-lm);line-height:1.6;}
+.hireai-fp-cap-card__directions-label{display:inline-flex;align-items:center;min-block-size:28px;padding:4px 10px;border:1px solid var(--gold-light);border-radius:9999px;background:var(--surface-low);color:var(--gold);font-size:var(--sz-ls);font-weight:600;line-height:1.2;letter-spacing:.04em;white-space:nowrap;}
+.hireai-fp-cap-card__directions{min-inline-size:0;color:var(--ink-muted);overflow-wrap:break-word;}
+@media(max-width:782px){.hireai-fp-cap-card{margin-bottom:clamp(32px,8vw,48px);padding:clamp(20px,5vw,28px);border-radius:18px;}.hireai-fp-cap-card__head{margin-bottom:24px;}.hireai-fp-cap-card__title{font-size:clamp(24px,7vw,30px);}.hireai-fp-cap-card__grid{grid-template-columns:1fr;gap:22px;}.hireai-fp-cap-card__item{gap:14px;}.hireai-fp-cap-card__icon{inline-size:40px;block-size:40px;border-radius:12px;}.hireai-fp-cap-card__icon svg{inline-size:22px;block-size:22px;}.hireai-fp-cap-card__footer{margin-top:26px;padding-top:18px;gap:10px 12px;}}
 .hireai-fp-products__grid{display:grid;grid-template-columns:1fr;gap:var(--gutter);margin-bottom:clamp(40px,5vw,72px);}
 @media(min-width:768px){.hireai-fp-products__grid{grid-template-columns:repeat(2,1fr);}}
 @media(min-width:1024px){.hireai-fp-products__grid{grid-template-columns:repeat(3,1fr);}}
@@ -926,6 +977,70 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
                 <?php endif; ?>
             </div>
         </div>
+        <article class="hireai-fp-cap-card"<?php echo '' !== trim((string) $cap_card_title) ? ' aria-labelledby="hireai-fp-cap-card-title"' : ''; ?>>
+            <header class="hireai-fp-cap-card__head">
+                <?php if ('' !== trim((string) $cap_card_title)) : ?>
+                <h3 class="hireai-fp-cap-card__title" id="hireai-fp-cap-card-title"><?php echo esc_html($cap_card_title); ?></h3>
+                <?php endif; ?>
+                <?php if ('' !== trim((string) $cap_card_sub)) : ?>
+                <p class="hireai-fp-cap-card__sub"><?php echo esc_html($cap_card_sub); ?></p>
+                <?php endif; ?>
+            </header>
+            <ul class="hireai-fp-cap-card__grid" role="list">
+                <?php foreach ($cap_card_items as $cap_item) : ?>
+                <li class="hireai-fp-cap-card__item">
+                    <span class="hireai-fp-cap-card__icon" aria-hidden="true">
+                        <?php if ('role' === $cap_item['icon']) : ?>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <circle cx="9" cy="8" r="3"/>
+                            <path d="M3.5 19v-1.2A4.8 4.8 0 0 1 8.3 13h1.4a4.8 4.8 0 0 1 4.8 4.8V19"/>
+                            <circle cx="17" cy="9" r="2.5"/>
+                            <path d="M15.8 13.2h.9a3.8 3.8 0 0 1 3.8 3.8v2"/>
+                        </svg>
+                        <?php elseif ('workflow' === $cap_item['icon']) : ?>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <circle cx="12" cy="5" r="2.2"/>
+                            <circle cx="6" cy="18" r="2.2"/>
+                            <circle cx="18" cy="18" r="2.2"/>
+                            <path d="M10.4 6.8 6.9 15.8M13.6 6.8l3.5 9M8.2 18h7.6"/>
+                        </svg>
+                        <?php elseif ('model' === $cap_item['icon']) : ?>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <rect x="7" y="7" width="10" height="10" rx="2"/>
+                            <rect x="10" y="10" width="4" height="4" rx="1"/>
+                            <path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/>
+                        </svg>
+                        <?php else : ?>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <circle cx="7" cy="8" r="2.7"/>
+                            <path d="M2.5 19v-1.3A4.2 4.2 0 0 1 6.7 13.5h.6a4.2 4.2 0 0 1 4.2 4.2V19"/>
+                            <path d="M17 5.5 20.5 7v4.2c0 3-1.6 5-3.5 6.3-1.9-1.3-3.5-3.3-3.5-6.3V7L17 5.5Z"/>
+                            <path d="m15.3 10.8 1.3 1.3 2.3-2.5"/>
+                        </svg>
+                        <?php endif; ?>
+                    </span>
+                    <div class="hireai-fp-cap-card__copy">
+                        <?php if ('' !== trim((string) $cap_item['title'])) : ?>
+                        <h4 class="hireai-fp-cap-card__item-title"><?php echo esc_html($cap_item['title']); ?></h4>
+                        <?php endif; ?>
+                        <?php if ('' !== trim((string) $cap_item['desc'])) : ?>
+                        <p class="hireai-fp-cap-card__item-desc"><?php echo esc_html($cap_item['desc']); ?></p>
+                        <?php endif; ?>
+                    </div>
+                </li>
+                <?php endforeach; ?>
+            </ul>
+            <?php if ('' !== trim((string) $cap_directions_label) || '' !== trim((string) $cap_directions_items)) : ?>
+            <footer class="hireai-fp-cap-card__footer">
+                <?php if ('' !== trim((string) $cap_directions_label)) : ?>
+                <span class="hireai-fp-cap-card__directions-label"><?php echo esc_html($cap_directions_label . '｜'); ?></span>
+                <?php endif; ?>
+                <?php if ('' !== trim((string) $cap_directions_items)) : ?>
+                <span class="hireai-fp-cap-card__directions"><?php echo esc_html($cap_directions_items); ?></span>
+                <?php endif; ?>
+            </footer>
+            <?php endif; ?>
+        </article>
         <div class="hireai-fp-products__grid">
             <?php foreach ($products as $p) : if ('' === $p['title']) continue; ?>
             <a class="hireai-fp-product" href="<?php echo esc_url($p['url']); ?>">

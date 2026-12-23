@@ -6159,9 +6159,20 @@ add_action('acf/init', function () {
         ['name' => 'fp_hero_cta_2_title', 'label' => '① Hero · 次按钮 · 文字', 'type' => 'text', 'zh' => '定制咨询', 'en' => 'CONSULTATION'],
 
         /* ── ③ 数字员工区块 ── */
-        ['name' => 'fp_products_kicker', 'label' => '③ 数字员工 · 眉题', 'type' => 'text', 'zh' => '限量神经元系列', 'en' => 'Limited Neural Series'],
-        ['name' => 'fp_products_title', 'label' => '③ 数字员工 · 标题', 'type' => 'textarea', 'zh' => 'AI 数字员工', 'en' => 'AI Digital Employees', 'extra' => ['rows' => 1]],
-        ['name' => 'fp_products_subtitle', 'label' => '③ 数字员工 · 副标题', 'type' => 'textarea', 'zh' => '每一位数字员工都拥有独特的灵魂、技能与能力，随时加入您的团队。', 'en' => 'Each digital employee brings a unique soul, refined skills, and unmatched capabilities.', 'extra' => ['rows' => 2]],
+        ['name' => 'fp_products_kicker', 'label' => '③ 数字员工 · 眉题', 'type' => 'text', 'zh' => '认识你的智能团队', 'en' => 'Meet Your AI Specialist Team'],
+        ['name' => 'fp_products_title', 'label' => '③ 数字员工 · 标题', 'type' => 'textarea', 'zh' => 'AI数字员工', 'en' => 'AI Digital Employees', 'extra' => ['rows' => 1]],
+        ['name' => 'fp_products_subtitle', 'label' => '③ 数字员工 · 副标题', 'type' => 'textarea', 'zh' => '人工引导，AI 执行。了解 AI 数字员工的角色、能力与专业方向，以及他们如何分工协作。', 'en' => 'Human-Guided. AI-Executed. Expert-Reviewed. Understand the roles, capabilities, and specialties of our AI digital employees — and how they collaborate behind the scenes.', 'extra' => ['rows' => 2]],
+        ['name' => 'fp_cap_card_title', 'label' => '③ 能力卡 · 标题', 'type' => 'text', 'zh' => '从通用 AI，到专业执行', 'en' => 'From General AI to Specialized Execution'],
+        ['name' => 'fp_cap_card_sub', 'label' => '③ 能力卡 · 副标题', 'type' => 'textarea', 'zh' => '专业化 AI 数字员工不只是角色设定，更是一套面向实际工作的能力体系。', 'en' => 'Specialized AI digital employees are more than predefined roles — they are a capability system built for real-world work.', 'extra' => ['rows' => 2]],
+        ['name' => 'fp_cap_1_title', 'label' => '③ 能力卡 · 第 1 格标题', 'type' => 'text', 'zh' => '专业角色', 'en' => 'Professional Role'],
+        ['name' => 'fp_cap_1_desc', 'label' => '③ 能力卡 · 第 1 格说明', 'type' => 'textarea', 'zh' => '明确职责边界、专业定位与任务目标。', 'en' => 'Clear responsibilities, professional positioning, and task objectives.', 'extra' => ['rows' => 2]],
+        ['name' => 'fp_cap_2_title', 'label' => '③ 能力卡 · 第 2 格标题', 'type' => 'text', 'zh' => '工作流与技能', 'en' => 'Workflows & Skills'],
+        ['name' => 'fp_cap_2_desc', 'label' => '③ 能力卡 · 第 2 格说明', 'type' => 'textarea', 'zh' => '沉淀专业流程、案例经验与可复用技能。', 'en' => 'Proven processes, case experience, and reusable skill sets.', 'extra' => ['rows' => 2]],
+        ['name' => 'fp_cap_3_title', 'label' => '③ 能力卡 · 第 3 格标题', 'type' => 'text', 'zh' => '模型与工具配置', 'en' => 'Models & Tooling'],
+        ['name' => 'fp_cap_3_desc', 'label' => '③ 能力卡 · 第 3 格说明', 'type' => 'textarea', 'zh' => '匹配合适的模型与工具，执行具体任务。', 'en' => 'The right models and tools configured to execute each task.', 'extra' => ['rows' => 2]],
+        ['name' => 'fp_cap_4_title', 'label' => '③ 能力卡 · 第 4 格标题', 'type' => 'text', 'zh' => '人工专家引导', 'en' => 'Human Expert Guidance'],
+        ['name' => 'fp_cap_4_desc', 'label' => '③ 能力卡 · 第 4 格说明', 'type' => 'textarea', 'zh' => '理解需求、协调执行，并审核最终成果。', 'en' => 'Understanding needs, coordinating execution, and reviewing final results.', 'extra' => ['rows' => 2]],
+        ['name' => 'fp_cap_directions', 'label' => '③ 能力卡 · 专业方向', 'type' => 'textarea', 'zh' => '专业方向｜内容创作 · 视觉设计 · 品牌营销 · 公共关系 · 数字运营', 'en' => 'Specialties｜Content Creation · Visual Design · Brand Marketing · Public Relations · Digital Operations', 'extra' => ['rows' => 2]],
         ['name' => 'fp_products_explore_label', 'label' => '③ 数字员工 · 按钮文字', 'type' => 'text', 'zh' => '探索更多', 'en' => 'Explore More'],
         ['name' => 'fp_products_explore_url', 'label' => '③ 数字员工 · 按钮链接', 'type' => 'text', 'zh' => '/ai-employees/', 'en' => '/ai-employees/'],
 
@@ -16369,6 +16380,224 @@ function hireai_perf_meta_migration_v1() {
 }
 add_action('init', 'hireai_perf_meta_migration_v1', 34);
 /* === v3.14.30 home perf meta migration end === */
+
+/* === v3.14.31 home cap card migration start === */
+function hireai_home_cap_card_migration_v1() {
+    $done_option   = 'hireai_home_cap_card_v1_done';
+    $backup_option = 'hireai_home_cap_card_v1_backup';
+    $lock_key      = 'hireai_home_cap_card_v1_lock';
+
+    if (get_option($done_option)) {
+        return;
+    }
+    if (get_transient($lock_key)) {
+        return;
+    }
+    set_transient($lock_key, 1, 10 * MINUTE_IN_SECONDS);
+
+    if (!function_exists('get_field') || !function_exists('pll_get_post')) {
+        error_log('[hireai home cap card] skipped: ACF or Polylang unavailable');
+        return;
+    }
+
+    $front_option_id = absint(get_option('page_on_front'));
+    $zh_page_id      = 0;
+    $en_page_id      = 0;
+
+    if ($front_option_id) {
+        $front_language = function_exists('pll_get_post_language')
+            ? (string) pll_get_post_language($front_option_id)
+            : '';
+        if ('en' === $front_language) {
+            $en_page_id = $front_option_id;
+            $zh_page_id = absint(pll_get_post($front_option_id, 'zh'));
+        } else {
+            $zh_page_id = $front_option_id;
+            $en_page_id = absint(pll_get_post($front_option_id, 'en'));
+        }
+    }
+
+    if (!$zh_page_id || !get_post($zh_page_id)) {
+        $zh_page_id = 678;
+    }
+    if (!$en_page_id || !get_post($en_page_id)) {
+        $en_page_id = 2506;
+    }
+
+    $errors = [];
+    foreach (['zh' => $zh_page_id, 'en' => $en_page_id] as $language => $page_id) {
+        if (!get_post($page_id)) {
+            $errors[] = 'missing page ' . $language . '=' . $page_id;
+        }
+    }
+    if ($errors) {
+        error_log('[hireai home cap card] failed: ' . implode('; ', $errors));
+        return;
+    }
+
+    $cap_fields = [
+        'zh' => [
+            'fp_cap_card_title_zh' => '从通用 AI，到专业执行',
+            'fp_cap_card_sub_zh'   => '专业化 AI 数字员工不只是角色设定，更是一套面向实际工作的能力体系。',
+            'fp_cap_1_title_zh'    => '专业角色',
+            'fp_cap_1_desc_zh'     => '明确职责边界、专业定位与任务目标。',
+            'fp_cap_2_title_zh'    => '工作流与技能',
+            'fp_cap_2_desc_zh'     => '沉淀专业流程、案例经验与可复用技能。',
+            'fp_cap_3_title_zh'    => '模型与工具配置',
+            'fp_cap_3_desc_zh'     => '匹配合适的模型与工具，执行具体任务。',
+            'fp_cap_4_title_zh'    => '人工专家引导',
+            'fp_cap_4_desc_zh'     => '理解需求、协调执行，并审核最终成果。',
+            'fp_cap_directions_zh' => '专业方向｜内容创作 · 视觉设计 · 品牌营销 · 公共关系 · 数字运营',
+        ],
+        'en' => [
+            'fp_cap_card_title_en' => 'From General AI to Specialized Execution',
+            'fp_cap_card_sub_en'   => 'Specialized AI digital employees are more than predefined roles — they are a capability system built for real-world work.',
+            'fp_cap_1_title_en'    => 'Professional Role',
+            'fp_cap_1_desc_en'     => 'Clear responsibilities, professional positioning, and task objectives.',
+            'fp_cap_2_title_en'    => 'Workflows & Skills',
+            'fp_cap_2_desc_en'     => 'Proven processes, case experience, and reusable skill sets.',
+            'fp_cap_3_title_en'    => 'Models & Tooling',
+            'fp_cap_3_desc_en'     => 'The right models and tools configured to execute each task.',
+            'fp_cap_4_title_en'    => 'Human Expert Guidance',
+            'fp_cap_4_desc_en'     => 'Understanding needs, coordinating execution, and reviewing final results.',
+            'fp_cap_directions_en' => 'Specialties｜Content Creation · Visual Design · Brand Marketing · Public Relations · Digital Operations',
+        ],
+    ];
+
+    $section_header_updates = [
+        $zh_page_id => [
+            'fp_products_kicker_zh'   => ['old' => '限量神经元系列', 'new' => '认识你的智能团队'],
+            'fp_products_title_zh'    => ['old' => 'AI 数字员工', 'new' => 'AI数字员工'],
+            'fp_products_subtitle_zh' => ['old' => '每一位数字员工都拥有独特的灵魂、技能与能力，随时加入您的团队。', 'new' => '人工引导，AI 执行。了解 AI 数字员工的角色、能力与专业方向，以及他们如何分工协作。'],
+        ],
+        $en_page_id => [
+            'fp_products_kicker_en'   => ['old' => 'Limited Neural Series', 'new' => 'Meet Your AI Specialist Team'],
+            'fp_products_title_en'    => ['old' => 'AI Digital Employees', 'new' => 'AI Digital Employees'],
+            'fp_products_subtitle_en' => ['old' => 'Each digital employee brings a unique soul, refined skills, and unmatched capabilities.', 'new' => 'Human-Guided. AI-Executed. Expert-Reviewed. Understand the roles, capabilities, and specialties of our AI digital employees — and how they collaborate behind the scenes.'],
+        ],
+    ];
+
+    $pages_by_language = ['zh' => $zh_page_id, 'en' => $en_page_id];
+    $backup_meta       = [];
+    foreach ($cap_fields as $language => $fields) {
+        $page_id = $pages_by_language[$language];
+        foreach (array_keys($fields) as $key) {
+            $backup_meta[$page_id][$key] = get_post_meta($page_id, $key, false);
+        }
+    }
+    foreach ($section_header_updates as $page_id => $fields) {
+        foreach (array_keys($fields) as $key) {
+            if (!isset($backup_meta[$page_id][$key])) {
+                $backup_meta[$page_id][$key] = get_post_meta($page_id, $key, false);
+            }
+        }
+    }
+
+    if ('' === (string) get_option($backup_option, '')) {
+        $json_flags = JSON_UNESCAPED_UNICODE;
+        if (defined('JSON_PRETTY_PRINT')) {
+            $json_flags |= JSON_PRETTY_PRINT;
+        }
+        if (defined('JSON_INVALID_UTF8_SUBSTITUTE')) {
+            $json_flags |= JSON_INVALID_UTF8_SUBSTITUTE;
+        }
+        $backup_json = wp_json_encode([
+            'created_at'  => gmdate('c'),
+            'zh_page_id'  => $zh_page_id,
+            'en_page_id'  => $en_page_id,
+            'meta_before' => $backup_meta,
+        ], $json_flags);
+        if (false === $backup_json) {
+            error_log('[hireai home cap card] failed: backup encode failed');
+            return;
+        }
+        update_option($backup_option, $backup_json, false);
+        if ((string) get_option($backup_option, '') !== (string) $backup_json) {
+            error_log('[hireai home cap card] failed: backup write failed');
+            return;
+        }
+    }
+
+    foreach ($cap_fields as $language => $fields) {
+        $page_id = $pages_by_language[$language];
+        foreach ($fields as $key => $target_value) {
+            update_post_meta($page_id, $key, $target_value);
+            wp_cache_delete($page_id, 'post_meta');
+            $after_rows = get_post_meta($page_id, $key, false);
+            if (empty($after_rows)) {
+                $errors[] = 'missing after update page=' . $page_id . ' key=' . $key;
+                continue;
+            }
+            foreach ($after_rows as $after_value) {
+                if ((string) $after_value !== (string) $target_value) {
+                    $errors[] = 'value mismatch page=' . $page_id . ' key=' . $key;
+                    break;
+                }
+            }
+        }
+    }
+
+    foreach ($section_header_updates as $page_id => $fields) {
+        foreach ($fields as $key => $change) {
+            $before_rows = get_post_meta($page_id, $key, false);
+            if (empty($before_rows)) {
+                continue;
+            }
+            $normalized = array_values(array_unique(array_map(static function ($value) {
+                return trim((string) $value);
+            }, $before_rows)));
+            if (1 !== count($normalized) || $normalized[0] !== trim((string) $change['old'])) {
+                continue;
+            }
+
+            update_post_meta($page_id, $key, $change['new']);
+            wp_cache_delete($page_id, 'post_meta');
+            $after_rows = get_post_meta($page_id, $key, false);
+            if (empty($after_rows)) {
+                $errors[] = 'missing after header update page=' . $page_id . ' key=' . $key;
+                continue;
+            }
+            foreach ($after_rows as $after_value) {
+                if ((string) $after_value !== (string) $change['new']) {
+                    $errors[] = 'header mismatch page=' . $page_id . ' key=' . $key;
+                    break;
+                }
+            }
+        }
+    }
+
+    if ($errors) {
+        error_log('[hireai home cap card] failed: ' . implode('; ', array_slice($errors, 0, 20)));
+        return;
+    }
+
+    foreach (array_unique([$zh_page_id, $en_page_id]) as $page_id) {
+        clean_post_cache($page_id);
+        wp_cache_delete($page_id, 'post_meta');
+        wp_cache_delete($page_id, 'posts');
+        if (function_exists('acf_flush_value_cache')) {
+            acf_flush_value_cache($page_id);
+        }
+    }
+    if (function_exists('wp_cache_delete_group')) {
+        wp_cache_delete_group('acf_field_values');
+    }
+    if (function_exists('acf_get_store')) {
+        $acf_values_store = acf_get_store('values');
+        if ($acf_values_store && method_exists($acf_values_store, 'reset')) {
+            $acf_values_store->reset();
+        }
+    }
+    if (function_exists('hireai_purge_front_cache')) {
+        hireai_purge_front_cache('home cap card migration v1');
+    }
+
+    update_option($done_option, time(), false);
+    delete_transient($lock_key);
+    error_log('[hireai home cap card] done');
+}
+add_action('init', 'hireai_home_cap_card_migration_v1', 35);
+/* === v3.14.31 home cap card migration end === */
 
 /* === v3.14.16 admin list readability start === */
 /**
