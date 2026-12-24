@@ -33,7 +33,7 @@ $front_page_id = function_exists('hireai_front_page_data_id') ? hireai_front_pag
 $hero_kicker   = hireai_field_lang('fp_hero_kicker',   $lang, $is_en ? 'AETHER LUXE AI' : '工匠精神与算法', $front_page_id);
 $hero_static   = hireai_field_lang('fp_hero_static',   $lang, $is_en ? 'Redefining' : '重新定义', $front_page_id);
 $hero_accent_primary   = hireai_field_lang('fp_hero_accent_primary', $lang, $is_en ? 'Digital' : '', $front_page_id);
-$hero_accent_secondary = hireai_field_lang('fp_hero_accent_secondary', $lang, $is_en ? 'Productivity' : '', $front_page_id);
+$hero_accent_secondary = hireai_field_lang('fp_hero_accent_secondary', $lang, '', $front_page_id);
 if ('' === $hero_accent_primary && '' === $hero_accent_secondary) {
     $hero_accent = hireai_field_lang('fp_hero_accent', $lang, $is_en ? 'Digital Productivity' : '数字生产力', $front_page_id);
     if (preg_match('/^(\p{Han}{2})(\p{Han}+)$/u', $hero_accent, $hero_accent_parts)) {
@@ -96,61 +96,33 @@ $prod_explore_link  = function_exists('hireai_link_lang')
     : ['url' => home_url('/ai-employees/'), 'title' => $prod_explore_label, 'target' => ''];
 $prod_explore_url    = $prod_explore_link['url'];
 
-/* v3.11.7: 数字员工区固定 3 张，避免后台精选数量撑破首屏卡片布局。 */
-$products_limit = function_exists('get_field') ? (int) get_field('fp_products_count', $front_page_id) : 0;
-$products = hireai_get_featured_employee_products([
-    'language' => $lang,
-    'per_page' => $products_limit > 0 ? $products_limit : 8,
-]);
-
-/* v3.11.7: 数字员工区固定 3 张；精选商品未配置时使用中英文本地兜底卡。 */
-if (empty($products)) {
-    $products = [];
-    $employee_defaults = [
-        1 => [
-            'title' => $is_en ? 'Aurelian Prime' : 'Aurelian Prime',
-            'desc'  => $is_en ? 'Elite female digital avatar' : '精英女性数字分身',
-            'badge' => $is_en ? 'Edition 01/50' : '限量 01/50',
-            'image' => 'home/product-prime.png',
-        ],
-        2 => [
-            'title' => $is_en ? 'Aurelian Executive' : 'Aurelian Executive',
-            'desc'  => $is_en ? 'Authority & diplomacy protocol' : '权威与外交协议',
-            'badge' => $is_en ? 'Executive Series' : 'Executive Series',
-            'image' => 'home/product-exec.png',
-        ],
-        3 => [
-            'title' => $is_en ? 'Neural Sales Core' : 'Neural Sales Core',
-            'desc'  => $is_en ? 'Enterprise-grade AI optimization' : '企业级AI优化',
-            'badge' => $is_en ? 'Neural Series' : 'Neural Series',
-            'image' => 'home/product-neural.png',
-        ],
-    ];
-
-    foreach ($employee_defaults as $index => $default) {
-        $products[] = [
-            'title' => hireai_field_lang("fp_prod{$index}_title", $lang, $default['title'], $front_page_id),
-            'desc'  => hireai_field_lang("fp_prod{$index}_desc", $lang, $default['desc'], $front_page_id),
-            'badge' => hireai_field_lang("fp_prod{$index}_badge", $lang, $default['badge'], $front_page_id),
-            'img'   => hireai_image("fp_prod{$index}_image", $home . '/assets/img/' . $default['image'], $front_page_id),
-            'url'   => function_exists('hireai_resolve_employee_url')
-                ? hireai_resolve_employee_url($index - 1, $prod_explore_url)
-                : $prod_explore_url,
-        ];
-    }
-
+/* v3.14.33: 数字员工区改为单张 5 人团队合影（整图可点）；旧 fp_prod1/2/3_* 字段与数据保留兼容。 */
+$prod_group_image_raw = (function_exists('get_field') && $front_page_id)
+    ? get_field('fp_products_group_image_' . ($is_en ? 'en' : 'zh'), $front_page_id)
+    : '';
+$prod_group_image_url = '';
+if (!empty($prod_group_image_raw) && function_exists('site_image_url_resolve')) {
+    $prod_group_image_url = (string) site_image_url_resolve($prod_group_image_raw, '');
 }
-
-$products = array_map(function ($product) {
-    return [
-        'title' => (string) ($product['title'] ?? ''),
-        'desc'  => (string) ($product['desc'] ?? ''),
-        'badge' => (string) ($product['badge'] ?? ''),
-        'img'   => (string) ($product['img'] ?? ''),
-        'url'   => (string) ($product['url'] ?? $prod_explore_url),
-    ];
-}, $products);
-$products = array_slice(array_values($products), 0, 3);
+$prod_group_image_id = function_exists('hireai_image_attachment_id')
+    ? (int) hireai_image_attachment_id($prod_group_image_raw)
+    : 0;
+if ($prod_group_image_url === '') {
+    foreach ([755, 1030] as $fallback_group_image_id) {
+        $fallback_group_image_url = function_exists('wp_get_attachment_image_url')
+            ? (string) wp_get_attachment_image_url($fallback_group_image_id, 'full')
+            : '';
+        if ($fallback_group_image_url !== '') {
+            $prod_group_image_url = $fallback_group_image_url;
+            $prod_group_image_id = $fallback_group_image_id;
+            break;
+        }
+    }
+}
+$prod_group_image_alt = $is_en
+    ? 'Five HireAIPeople AI digital specialists posing together as a team'
+    : '聘AI 五位数字员工团队成员合影';
+$prod_explore_target = !empty($prod_explore_link['target']) ? (string) $prod_explore_link['target'] : '';
 
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -396,7 +368,10 @@ if (count($side_cases) < 2) {
 
 /* v3.14.22: 文章「首页展示 + 排序」优先于上面的默认案例。
    有标记文章时：第 1 篇主卡，第 2/3 篇侧卡；不足 3 篇用现有默认按顺序补位。
-   没有任何标记文章时，完全保留上面的现有默认。 */
+   没有任何标记文章时，完全保留上面的现有默认。
+   v3.14.33: 按当前语言分类路由；上方案例位只取案例分类并显式排除洞察分类。 */
+$home_case_category_ids    = $is_en ? [165] : [156];
+$home_insight_category_ids = $is_en ? [171] : [45];
 $home_case_query_args = [
     'post_type'           => 'post',
     'post_status'         => 'publish',
@@ -412,6 +387,21 @@ $home_case_query_args = [
             'value'   => '1',
             'compare' => '=',
             'type'    => 'NUMERIC',
+        ],
+    ],
+    'tax_query'           => [
+        'relation' => 'AND',
+        [
+            'taxonomy' => 'category',
+            'field'    => 'term_id',
+            'terms'    => $home_case_category_ids,
+            'operator' => 'IN',
+        ],
+        [
+            'taxonomy' => 'category',
+            'field'    => 'term_id',
+            'terms'    => $home_insight_category_ids,
+            'operator' => 'NOT IN',
         ],
     ],
 ];
@@ -539,6 +529,165 @@ if (!empty($home_case_query->posts)) {
             }
         }
     }
+}
+
+/* v3.14.33: 首页新增「洞察」一排（3 张 4:5 卡片），按当前语言洞察分类取文章。
+   勾选 case_on_home=1 时按 case_home_order 升序；未勾选或不足 3 篇时，剩余位置
+   使用洞察页同一套静态补位卡。 */
+$home_insight_query_args = [
+    'post_type'           => 'post',
+    'post_status'         => 'publish',
+    'posts_per_page'      => 3,
+    'meta_key'            => 'case_home_order',
+    'orderby'             => 'meta_value_num',
+    'order'               => 'ASC',
+    'ignore_sticky_posts' => true,
+    'no_found_rows'       => true,
+    'meta_query'          => [
+        [
+            'key'     => 'case_on_home',
+            'value'   => '1',
+            'compare' => '=',
+            'type'    => 'NUMERIC',
+        ],
+    ],
+    'tax_query'           => [
+        [
+            'taxonomy' => 'category',
+            'field'    => 'term_id',
+            'terms'    => $home_insight_category_ids,
+            'operator' => 'IN',
+        ],
+    ],
+];
+if (function_exists('pll_current_language')) {
+    $home_insight_query_args['lang'] = $lang;
+}
+$home_insight_query = new WP_Query($home_insight_query_args);
+$home_insight_posts = !empty($home_insight_query->posts) ? array_values($home_insight_query->posts) : [];
+
+if (empty($home_insight_posts)) {
+    $home_insight_latest_args = [
+        'post_type'           => 'post',
+        'post_status'         => 'publish',
+        'posts_per_page'      => 3,
+        'orderby'             => 'date',
+        'order'               => 'DESC',
+        'ignore_sticky_posts' => true,
+        'no_found_rows'       => true,
+        'tax_query'           => [
+            [
+                'taxonomy' => 'category',
+                'field'    => 'term_id',
+                'terms'    => $home_insight_category_ids,
+                'operator' => 'IN',
+            ],
+        ],
+    ];
+    if (function_exists('pll_current_language')) {
+        $home_insight_latest_args['lang'] = $lang;
+    }
+    $home_insight_latest_query = new WP_Query($home_insight_latest_args);
+    $home_insight_posts = !empty($home_insight_latest_query->posts) ? array_values($home_insight_latest_query->posts) : [];
+}
+
+$home_insight_cards = [];
+foreach (array_slice($home_insight_posts, 0, 3) as $insight_post) {
+    if (!($insight_post instanceof WP_Post)) {
+        continue;
+    }
+
+    $insight_post_id = (int) $insight_post->ID;
+    $insight_title = function_exists('get_the_title') ? (string) get_the_title($insight_post_id) : (string) $insight_post->post_title;
+
+    $insight_excerpt = '';
+    if (function_exists('has_excerpt') && has_excerpt($insight_post_id) && function_exists('get_the_excerpt')) {
+        $insight_excerpt = trim((string) get_the_excerpt($insight_post_id));
+    }
+    if ($insight_excerpt === '') {
+        $insight_raw_text = trim((string) $insight_post->post_excerpt) !== ''
+            ? (string) $insight_post->post_excerpt
+            : (string) $insight_post->post_content;
+        $insight_raw_text = function_exists('wp_strip_all_tags') ? wp_strip_all_tags($insight_raw_text) : strip_tags($insight_raw_text);
+        $insight_excerpt = function_exists('wp_trim_words')
+            ? wp_trim_words($insight_raw_text, 28, '…')
+            : trim($insight_raw_text);
+    }
+
+    $insight_subtitle = trim((string) hireai_field_lang('insight_subtitle', $lang, '', $insight_post_id));
+    $insight_desc = $insight_subtitle !== '' ? $insight_subtitle : $insight_excerpt;
+
+    $insight_cats = function_exists('get_the_category') ? get_the_category($insight_post_id) : [];
+    $insight_cat_name = !empty($insight_cats) && isset($insight_cats[0]->name) ? (string) $insight_cats[0]->name : '';
+    $insight_cat = trim((string) hireai_field_lang('insight_cat', $lang, $insight_cat_name, $insight_post_id));
+    if ($insight_cat === '') {
+        $insight_cat = $insight_cat_name;
+    }
+
+    $insight_date = function_exists('get_the_date') ? (string) get_the_date('Y.m.d', $insight_post_id) : '';
+    $insight_read_time = trim((string) hireai_field_lang('insight_read_time', $lang, $insight_date, $insight_post_id));
+    if ($insight_read_time === '') {
+        $insight_read_time = $insight_date;
+    }
+
+    $insight_img = '';
+    if (function_exists('get_field')) {
+        $insight_cover = get_field('insight_cover_image', $insight_post_id);
+        if (!empty($insight_cover) && function_exists('site_image_url_resolve')) {
+            $insight_img = (string) site_image_url_resolve($insight_cover, '');
+        }
+    }
+    if ($insight_img === '' && function_exists('get_the_post_thumbnail_url')) {
+        $insight_img = (string) get_the_post_thumbnail_url($insight_post_id, 'large');
+    }
+
+    $insight_url = function_exists('get_permalink') ? (string) get_permalink($insight_post_id) : '';
+    if ($insight_url !== '' && function_exists('hireai_localized_url')) {
+        $insight_url = hireai_localized_url($insight_url, $lang);
+    }
+
+    $home_insight_cards[] = [
+        'source'     => 'post',
+        'img'        => $insight_img,
+        'alt'        => $insight_title,
+        'cat'        => $insight_cat,
+        'title_pre'  => $insight_title,
+        'title_em'   => '',
+        'title_post' => '',
+        'desc'       => $insight_desc,
+        'rt'         => $insight_read_time,
+        'url'        => $insight_url,
+    ];
+}
+
+/* 与 page-cases-insights.php 旧版静态兜底保持同文案、同 4:5 占位图。 */
+$home_insight_placeholders = $is_en ? [
+    1 => ['cat' => 'Aesthetics', 'title_pre' => 'The Ghost in the Machine: ', 'title_em' => 'Defining', 'title_post' => ' AI Beauty', 'desc' => 'Moving beyond uncanny valley into hyper-stylized digital.', 'rt' => '8 MIN READ'],
+    2 => ['cat' => 'Technology', 'title_pre' => 'Neural Networks & Silk: ', 'title_em' => 'Future', 'title_post' => ' Service', 'desc' => 'Scaling personalized attention without losing human touch.', 'rt' => '12 MIN READ'],
+    3 => ['cat' => 'Strategy', 'title_pre' => 'The New White Glove: ', 'title_em' => 'AI', 'title_post' => ' as Ultimate Concierge', 'desc' => 'Loyalty evolution in automated high-end experiences.', 'rt' => '6 MIN READ'],
+] : [
+    1 => ['cat' => 'Aesthetics', 'title_pre' => '机器中的幽灵：', 'title_em' => '定义', 'title_post' => ' AI 之美', 'desc' => '为何传统品牌正走向超风格化的数字表达。', 'rt' => '8 分钟阅读'],
+    2 => ['cat' => 'Technology', 'title_pre' => '神经网络与丝绸：', 'title_em' => '未来', 'title_post' => ' 服务的织物', 'desc' => '在不失去专属触感的前提下扩展个性化关怀。', 'rt' => '12 分钟阅读'],
+    3 => ['cat' => 'Strategy', 'title_pre' => '新白手套：', 'title_em' => 'AI', 'title_post' => ' 作为终极礼宾', 'desc' => '审视自动化高端体验时代中忠诚度的演变。', 'rt' => '6 分钟阅读'],
+];
+$home_insight_fallback_url = function_exists('hireai_localized_url')
+    ? hireai_localized_url(home_url('/category/insights/'), $lang)
+    : home_url('/category/insights/');
+while (count($home_insight_cards) < 3) {
+    $placeholder_index = count($home_insight_cards) + 1;
+    $placeholder = $home_insight_placeholders[$placeholder_index] ?? $home_insight_placeholders[3];
+    $home_insight_cards[] = [
+        'source'     => 'static',
+        'img'        => '',
+        'alt'        => '',
+        'cat'        => $placeholder['cat'],
+        'title_pre'  => $placeholder['title_pre'],
+        'title_em'   => $placeholder['title_em'],
+        'title_post' => $placeholder['title_post'],
+        'desc'       => $placeholder['desc'],
+        'rt'         => $placeholder['rt'],
+        'url'        => $home_insight_fallback_url,
+    ];
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -745,17 +894,18 @@ html body .hireai-fp .hireai-fp-hero .hireai-fp-hero__title-line{display:block;w
 /* v3.3.0: spec §4 Hero 副标题 = body-lg italic (en only); zh keeps upright */
 html[lang="en"] .hireai-fp-hero__subtitle{font-style:italic;}
 html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
+html[lang^="en"] .hireai-fp-hero__title{font-size:clamp(34px,4.55vw,49px);line-height:1.15;letter-spacing:-.03em;text-wrap:balance;}
 .hireai-fp-hero__actions{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;}
 /* ═══════════════════════════════════════════════════════════════════════
-   2) PRODUCTS  ── 设计基准 AI 数字员工 (3-col 卡片 / aspect 3:4)
+   2) PRODUCTS  ── 设计基准 AI 数字员工 (单张 5 人团队合影 / aspect 16:9)
    ═══════════════════════════════════════════════════════════════════════ */
 .hireai-fp-products{background:var(--surface-low,#f4f3f3);padding-block:var(--gap);padding-inline:var(--side);color:#1a1c1c;}
 .hireai-fp-products__inner{max-width:var(--max);margin:0 auto;}
 .hireai-fp-products__head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:clamp(40px,5vw,72px);padding-bottom:48px;border-bottom:1px solid var(--line);}
-.hireai-fp-products__head-text{flex:1;min-width:280px;}
+.hireai-fp-products__head-text{flex:1;min-width:280px;max-width:900px;}
 .hireai-fp-products__title{font-family:var(--f-headline);font-size:var(--sz-h1);font-weight:600;line-height:1.2;color:#000;margin:0 0 12px;}
 .hireai-fp-products__title .hireai-fp__gold{font-style:italic;font-weight:400;}
-.hireai-fp-products__sub{font-family:var(--f-body);font-size:var(--sz-bm);line-height:1.6;color:var(--ink-muted);margin:0;max-width:560px;}
+.hireai-fp-products__sub{font-family:var(--f-body);font-size:var(--sz-bm);line-height:1.6;color:var(--ink-muted);margin:0;max-width:900px;}
 .hireai-fp-cap-card{margin-bottom:clamp(40px,5vw,64px);padding:clamp(24px,4.5vw,56px);border:1px solid var(--line);border-radius:20px;background:var(--surface-white,#fff);color:var(--ink);}
 .hireai-fp-cap-card__head{max-inline-size:840px;margin-bottom:clamp(28px,4vw,44px);}
 .hireai-fp-cap-card__title{margin:0;color:var(--ink);font-family:var(--f-headline);font-size:clamp(26px,2.8vw,36px);font-weight:600;line-height:1.25;}
@@ -785,6 +935,12 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
 .hireai-fp-product__name{font-family:var(--f-headline);font-size:var(--sz-h3);font-weight:500;line-height:1.3;color:#000;margin:0 0 8px;}
 .hireai-fp-product__desc{font-family:var(--f-body);font-size:var(--sz-bm);line-height:1.6;color:var(--ink-muted);margin:0;}
 .hireai-fp-products__cta{text-align:center;}
+/* v3.14.33: 数字员工区单张 5 人团队合影（16:9，整图可点） */
+.hireai-fp-products__group{display:block;overflow:hidden;margin-bottom:clamp(40px,5vw,72px);border:1px solid var(--line);border-radius:20px;background:#eee;transition:border-color .5s,box-shadow .3s;}
+.hireai-fp-products__group:hover{border-color:var(--gold-light);box-shadow:0 12px 32px rgba(119,90,25,.08);}
+.hireai-fp-products__group:focus-visible{outline:2px solid var(--gold);outline-offset:4px;}
+.hireai-fp-products__group-img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;transition:transform .7s ease-out;}
+.hireai-fp-products__group:hover .hireai-fp-products__group-img{transform:scale(1.03);}
 
 /* ═══════════════════════════════════════════════════════════════════════
     3) SOLUTIONS  ── 设计基准 AI 解决方案 (媒体在上 / 内容在下)
@@ -792,10 +948,10 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
 .hireai-fp-solutions{background:var(--surface,#faf9f9);padding-block:var(--gap);padding-inline:var(--side);}
 .hireai-fp-solutions__inner{max-width:var(--max);margin:0 auto;}
 .hireai-fp-solutions__head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:clamp(40px,5vw,64px);}
-.hireai-fp-solutions__head-text{flex:1;min-width:280px;max-width:640px;}
+.hireai-fp-solutions__head-text{flex:1;min-width:280px;max-width:900px;}
 .hireai-fp-solutions__title{font-family:var(--f-headline);font-size:var(--sz-h1);font-weight:600;line-height:1.2;color:#000;margin:0;}
 .hireai-fp-solutions__title .hireai-fp__gold{font-style:italic;font-weight:400;}
-.hireai-fp-solutions__sub{font-family:var(--f-body);font-size:var(--sz-bm);line-height:1.6;color:var(--ink-muted);margin:12px 0 0;max-width:560px;}
+.hireai-fp-solutions__sub{font-family:var(--f-body);font-size:var(--sz-bm);line-height:1.6;color:var(--ink-muted);margin:12px 0 0;max-width:900px;}
 
 .hireai-fp-solutions__grid{display:grid;grid-template-columns:1fr;gap:24px;margin-bottom:48px;}
 @media(min-width:768px){.hireai-fp-solutions__grid{grid-template-columns:repeat(2,1fr);gap:clamp(24px,3vw,48px);}}
@@ -824,10 +980,10 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
 .hireai-fp-cases{background:var(--surface-white,#fff);padding-block:var(--gap);padding-inline:var(--side);border-top:1px solid var(--line);}
 .hireai-fp-cases__inner{max-width:var(--max);margin:0 auto;}
 .hireai-fp-cases__head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:clamp(40px,5vw,64px);padding-bottom:48px;border-bottom:1px solid var(--line);}
-.hireai-fp-cases__head-text{flex:1;min-width:280px;max-width:640px;}
+.hireai-fp-cases__head-text{flex:1;min-width:280px;max-width:900px;}
 .hireai-fp-cases__title{font-family:var(--f-headline);font-size:var(--sz-h1);font-weight:600;line-height:1.2;color:#000;margin:0;}
 .hireai-fp-cases__title .hireai-fp__gold{font-style:italic;font-weight:400;}
-.hireai-fp-cases__sub{font-family:var(--f-body);font-size:var(--sz-bm);line-height:1.6;color:var(--ink-muted);margin:12px 0 0;}
+.hireai-fp-cases__sub{font-family:var(--f-body);font-size:var(--sz-bm);line-height:1.6;color:var(--ink-muted);margin:12px 0 0;max-width:900px;}
 .hireai-fp-cases__grid{display:grid;grid-template-columns:1fr;gap:clamp(28px,3vw,40px);}
 @media(min-width:1024px){.hireai-fp-cases__grid{grid-template-columns:repeat(12,1fr);}}
 
@@ -855,6 +1011,24 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
 .hireai-fp-case-side__title{font-family:var(--f-headline);font-size:clamp(17px,1.6vw,21px);font-weight:500;line-height:1.3;color:#000;margin:0 0 8px;transition:color .3s;}
 .hireai-fp-case-side:hover .hireai-fp-case-side__title{color:var(--gold);}
 .hireai-fp-case-side__desc{font-family:var(--f-body);font-size:14px;line-height:1.6;color:var(--ink-muted);margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+
+.hireai-fp-insights{margin-top:clamp(40px,5vw,64px);}
+.hireai-fp-insights__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;max-width:1200px;margin:0 auto;}
+.hireai-fp-insight{display:flex;flex-direction:column;min-width:0;cursor:pointer;color:inherit;}
+.hireai-fp-insight:focus-visible{outline:2px solid var(--gold);outline-offset:6px;border-radius:8px;}
+.hireai-fp-insight__media{width:80%;margin:0 auto 16px;aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:linear-gradient(135deg,var(--surface),#e8e5df);}
+.hireai-fp-insight__img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .7s ease-out;}
+.hireai-fp-insight:hover .hireai-fp-insight__img{transform:scale(1.05);}
+.hireai-fp-insight__ph{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:48px;line-height:1;color:#747878;background:linear-gradient(135deg,var(--surface),#e8e5df);transition:transform .7s ease-out;}
+.hireai-fp-insight:hover .hireai-fp-insight__ph{transform:scale(1.05);}
+.hireai-fp-insight__content{width:80%;margin-inline:auto;min-width:0;}
+.hireai-fp-insight__cat{display:block;margin-bottom:8px;font-family:var(--f-label);font-size:11px;font-weight:500;line-height:1.2;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);}
+.hireai-fp-insight__title{margin:0 0 8px;font-family:var(--f-headline);font-size:18px;font-weight:500;line-height:1.3;color:#000;transition:color .3s;}
+.hireai-fp-insight__title em{font-style:italic;}
+.hireai-fp-insight:hover .hireai-fp-insight__title{color:var(--gold);}
+.hireai-fp-insight__desc{margin:0 0 12px;font-family:var(--f-body);font-size:13px;line-height:1.55;color:var(--ink-muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+.hireai-fp-insight__rt{display:block;font-family:var(--f-label);font-size:11px;font-weight:500;line-height:1.2;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-muted);}
+.hireai-fp-insight__cta{display:inline-block;margin-top:10px;font-family:var(--f-label);font-size:12px;font-weight:600;line-height:1.2;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);}
 
 .hireai-fp-cases__cta{text-align:center;margin-top:clamp(40px,5vw,72px);}
 
@@ -902,10 +1076,14 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
     html body .hireai-fp .hireai-fp-hero .hireai-fp-hero__inner{position:relative;inset:auto;width:100%;min-width:0;padding:52px 20px 68px;}
     .hireai-fp-hero__kicker{margin-bottom:16px;}
     .hireai-fp-hero__title{font-size:clamp(32px,8vw,48px);}
+    html[lang^="en"] .hireai-fp-hero__title{font-size:clamp(32px,8vw,40px);letter-spacing:-.02em;}
     .hireai-fp-hero__subtitle{max-width:100%;margin-bottom:24px;color:rgba(26,28,28,.80);}
     .hireai-fp-hero__actions{gap:12px;}
     .hireai-fp-hero__actions .hireai-fp__btn{min-height:48px;padding:14px 22px;font-size:13px;}
     .hireai-fp-products__head,.hireai-fp-solutions__head,.hireai-fp-cases__head{flex-direction:column;align-items:flex-start;}
+    .hireai-fp-products__head-text,.hireai-fp-solutions__head-text,.hireai-fp-cases__head-text{width:100%;min-width:0;max-width:100%;}
+    .hireai-fp-products__sub,.hireai-fp-solutions__sub,.hireai-fp-cases__sub{width:100%;max-width:100%;}
+    .hireai-fp-insights__grid{grid-template-columns:minmax(0,1fr);max-width:420px;gap:32px;}
     .hireai-fp-faq__list{padding-inline:0;}
     .hireai-fp-cta__actions{flex-direction:column;align-items:stretch;}
     .hireai-fp-cta__actions .hireai-fp__btn{width:100%;}
@@ -961,9 +1139,8 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════════════
-     2) PRODUCTS  ── 设计基准 AI 数字员工 (3-col / aspect 3:4 / 徽章 / outline 按钮)
+     2) PRODUCTS  ── 设计基准 AI 数字员工 (单张 5 人团队合影 16:9 / 整图可点)
      ═══════════════════════════════════════════════════════════════════════ -->
-<?php if ($products) : ?>
 <section class="hireai-fp hireai-fp-products" aria-labelledby="hireai-fp-products-title">
     <div class="hireai-fp-products__inner">
         <div class="hireai-fp-products__head">
@@ -1041,39 +1218,30 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
             </footer>
             <?php endif; ?>
         </article>
-        <div class="hireai-fp-products__grid">
-            <?php foreach ($products as $p) : if ('' === $p['title']) continue; ?>
-            <a class="hireai-fp-product" href="<?php echo esc_url($p['url']); ?>">
-                <div class="hireai-fp-product__media">
-                    <?php if (!empty($p['img'])) : ?>
-                    <?php
-                    echo hireai_image_tag([
-                        'src'      => $p['img'],
-                        'alt'      => $p['title'],
-                        'class'    => 'hireai-fp-product__img',
-                        'sizes'    => '(max-width: 782px) 100vw, 33vw',
-                        'loading'  => 'lazy',
-                        'decoding' => 'async',
-                    ]);
-                    ?>
-                    <?php endif; ?>
-                    <?php if (!empty($p['badge'])) : ?>
-                    <span class="hireai-fp-product__badge"><?php echo esc_html($p['badge']); ?></span>
-                    <?php endif; ?>
-                </div>
-                <h3 class="hireai-fp-product__name"><?php echo esc_html($p['title']); ?></h3>
-                <p class="hireai-fp-product__desc"><?php echo esc_html($p['desc']); ?></p>
-            </a>
-            <?php endforeach; ?>
-        </div>
+        <?php if ($prod_group_image_url !== '') : ?>
+        <a class="hireai-fp-products__group" href="<?php echo esc_url($prod_explore_url); ?>"<?php echo $prod_explore_target !== '' ? ' target="' . esc_attr($prod_explore_target) . '" rel="noopener"' : ''; ?>>
+            <?php
+            echo hireai_image_tag([
+                'src'           => $prod_group_image_url,
+                'attachment_id' => $prod_group_image_id,
+                'alt'           => $prod_group_image_alt,
+                'class'         => 'hireai-fp-products__group-img',
+                'sizes'         => '(max-width: 1440px) 100vw, 1440px',
+                'loading'       => 'lazy',
+                'decoding'      => 'async',
+                'width'         => 1672,
+                'height'        => 941,
+            ]);
+            ?>
+        </a>
+        <?php endif; ?>
         <div class="hireai-fp-products__cta">
-            <a class="hireai-fp__btn hireai-fp__btn--primary" href="<?php echo esc_url($prod_explore_url); ?>"<?php echo !empty($prod_explore_link['target']) ? ' target="' . esc_attr($prod_explore_link['target']) . '" rel="noopener"' : ''; ?>>
+            <a class="hireai-fp__btn hireai-fp__btn--primary" href="<?php echo esc_url($prod_explore_url); ?>"<?php echo $prod_explore_target !== '' ? ' target="' . esc_attr($prod_explore_target) . '" rel="noopener"' : ''; ?>>
                 <?php echo esc_html($prod_explore_link['title']); ?>
             </a>
         </div>
     </div>
 </section>
-<?php endif; ?>
 
 <!-- ═══════════════════════════════════════════════════════════════════════
      3) SOLUTIONS  ── 设计基准 AI 解决方案 (2x2 aspect-video 卡片 + primary CTA)
@@ -1197,6 +1365,43 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
                     <span class="hireai-fp-case-side__tag"><?php echo esc_html($sc['tag']); ?></span>
                     <h4 class="hireai-fp-case-side__title"><?php echo esc_html($sc['title']); ?></h4>
                     <p class="hireai-fp-case-side__desc"><?php echo esc_html($sc['desc']); ?></p>
+                </a>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <div class="hireai-fp-insights">
+            <div class="hireai-fp-insights__grid">
+                <?php foreach ($home_insight_cards as $insight_card) : ?>
+                <a class="hireai-fp-insight" href="<?php echo esc_url($insight_card['url']); ?>">
+                    <div class="hireai-fp-insight__media">
+                        <?php if (!empty($insight_card['img'])) : ?>
+                        <?php
+                        echo hireai_image_tag([
+                            'src'      => $insight_card['img'],
+                            'alt'      => $insight_card['alt'],
+                            'class'    => 'hireai-fp-insight__img',
+                            'sizes'    => '(max-width: 767px) 80vw, 33vw',
+                            'loading'  => 'lazy',
+                            'decoding' => 'async',
+                        ]);
+                        ?>
+                        <?php else : ?>
+                        <div class="hireai-fp-insight__ph" aria-hidden="true">✦</div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="hireai-fp-insight__content">
+                        <span class="hireai-fp-insight__cat"><?php echo esc_html($insight_card['cat']); ?></span>
+                        <h4 class="hireai-fp-insight__title">
+                            <?php echo esc_html($insight_card['title_pre']); ?>
+                            <?php if ($insight_card['title_em'] !== '') : ?><em><?php echo esc_html($insight_card['title_em']); ?></em><?php endif; ?>
+                            <?php echo esc_html($insight_card['title_post']); ?>
+                        </h4>
+                        <?php if ($insight_card['desc'] !== '') : ?>
+                        <p class="hireai-fp-insight__desc"><?php echo esc_html($insight_card['desc']); ?></p>
+                        <?php endif; ?>
+                        <span class="hireai-fp-insight__rt"><?php echo esc_html($insight_card['rt']); ?></span>
+                        <span class="hireai-fp-insight__cta"><?php echo esc_html($is_en ? 'Read More →' : '阅读全文 →'); ?></span>
+                    </div>
                 </a>
                 <?php endforeach; ?>
             </div>

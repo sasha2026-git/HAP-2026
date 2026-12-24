@@ -5280,17 +5280,17 @@ add_action('acf/init', function () {
         ],
     ]);
 
-    /* ---- 4c. 文章 · 首页案例位（v3.14.22） ---- */
+    /* ---- 4c. 文章 · 首页展示（案例 / 洞察按分类自动路由，v3.14.33） ---- */
     acf_add_local_field_group([
         'key'      => 'group_case_home_fields',
-        'title'    => '案例 — 首页展示',
+        'title'    => '文章 — 首页展示（案例 / 洞察）',
         'fields'   => [
             [
                 'key'           => 'field_case_on_home',
-                'label'         => '首页展示',
+                'label'         => '首页展示（按分类自动分配）',
                 'name'          => 'case_on_home',
                 'type'          => 'true_false',
-                'instructions'  => '开启后，此文章会进入首页「案例 & 洞察」候选池。',
+                'instructions'  => '开启后按文章分类自动进入首页对应位置：案例类文章 → 上方 1 大 2 小案例位；洞察类文章 → 下方洞察一排（最多 3 条）。排序数字越小越靠前。',
                 'default_value' => 0,
                 'ui'            => 1,
                 'ui_on_text'    => '是',
@@ -5298,9 +5298,10 @@ add_action('acf/init', function () {
             ],
             [
                 'key'           => 'field_case_home_order',
-                'label'         => '首页排序（1 最先）',
+                'label'         => '首页排序（数字越小越靠前）',
                 'name'          => 'case_home_order',
                 'type'          => 'number',
+                'instructions'  => '同一分类内按此数字升序进入首页：案例最多取 3 篇（1 大 2 小）；洞察最多取 3 篇（下方一排）。未开启「首页展示」时不参与排序。',
                 'default_value' => 10,
                 'min'           => 1,
                 'step'          => 1,
@@ -6149,7 +6150,7 @@ add_action('acf/init', function () {
         ['name' => 'fp_hero_kicker', 'label' => '① Hero · 眉题', 'type' => 'text', 'zh' => '工匠精神与算法', 'en' => 'Prestige Digital Labor'],
         ['name' => 'fp_hero_static', 'label' => '① Hero · 主标题（常亮行）', 'type' => 'text', 'zh' => '重新定义', 'en' => 'Redefine'],
         ['name' => 'fp_hero_accent_primary', 'label' => '① Hero · 主标题第二行（金色）', 'type' => 'text', 'zh' => '数字', 'en' => 'Digital'],
-        ['name' => 'fp_hero_accent_secondary', 'label' => '① Hero · 主标题第三行（金色）', 'type' => 'text', 'zh' => '生产力', 'en' => 'Productivity'],
+        ['name' => 'fp_hero_accent_secondary', 'label' => '① Hero · 主标题第三行（金色）', 'type' => 'text', 'zh' => '生产力', 'en' => ''],
         ['name' => 'fp_hero_accent', 'label' => '① Hero · 旧版金色标题（兼容）', 'type' => 'text', 'zh' => '数字生产力', 'en' => 'Digital Productivity'],
         ['name' => 'fp_hero_subtitle', 'label' => '① Hero · 副标题', 'type' => 'textarea', 'zh' => '融合尖端科技与奢华质感，为您打造专属的数字员工矩阵。', 'en' => 'Fusing cutting-edge technology with a luxurious aesthetic to craft your bespoke digital workforce.', 'extra' => ['rows' => 3]],
         ['name' => 'fp_hero_image', 'label' => '① Hero · 背景图片', 'type' => 'image', 'zh' => '', 'en' => '', 'extra' => ['return_format' => 'array', 'preview_size' => 'medium']],
@@ -6162,6 +6163,7 @@ add_action('acf/init', function () {
         ['name' => 'fp_products_kicker', 'label' => '③ 数字员工 · 眉题', 'type' => 'text', 'zh' => '认识你的智能团队', 'en' => 'Meet Your AI Specialist Team'],
         ['name' => 'fp_products_title', 'label' => '③ 数字员工 · 标题', 'type' => 'textarea', 'zh' => 'AI数字员工', 'en' => 'AI Digital Employees', 'extra' => ['rows' => 1]],
         ['name' => 'fp_products_subtitle', 'label' => '③ 数字员工 · 副标题', 'type' => 'textarea', 'zh' => '人工引导，AI 执行。了解 AI 数字员工的角色、能力与专业方向，以及他们如何分工协作。', 'en' => 'Human-Guided. AI-Executed. Expert-Reviewed. Understand the roles, capabilities, and specialties of our AI digital employees — and how they collaborate behind the scenes.', 'extra' => ['rows' => 2]],
+        ['name' => 'fp_products_group_image', 'label' => '③ 数字员工 · 团队合影（16:9）', 'type' => 'image', 'zh' => 755, 'en' => 755, 'extra' => ['return_format' => 'array', 'preview_size' => 'medium', 'instructions' => '默认使用 5 人团队合影；整张图片链接到下方「探索更多」按钮的同一地址。']],
         ['name' => 'fp_cap_card_title', 'label' => '③ 能力卡 · 标题', 'type' => 'text', 'zh' => '从通用 AI，到专业执行', 'en' => 'From General AI to Specialized Execution'],
         ['name' => 'fp_cap_card_sub', 'label' => '③ 能力卡 · 副标题', 'type' => 'textarea', 'zh' => '专业化 AI 数字员工不只是角色设定，更是一套面向实际工作的能力体系。', 'en' => 'Specialized AI digital employees are more than predefined roles — they are a capability system built for real-world work.', 'extra' => ['rows' => 2]],
         ['name' => 'fp_cap_1_title', 'label' => '③ 能力卡 · 第 1 格标题', 'type' => 'text', 'zh' => '专业角色', 'en' => 'Professional Role'],
@@ -16598,6 +16600,131 @@ function hireai_home_cap_card_migration_v1() {
 }
 add_action('init', 'hireai_home_cap_card_migration_v1', 35);
 /* === v3.14.31 home cap card migration end === */
+
+/* === v3.14.33 home group image migration start === */
+/**
+ * 一次性写入首页「数字员工」团队合影字段（附件 755），只填空值，不覆盖后台已选图片。
+ * 可重入：成功写 option；失败保留 10 分钟 transient 锁，下一轮只补未完成语言。
+ */
+function hireai_home_group_image_migration_v1() {
+    $done_option = 'hireai_home_group_image_v1_done';
+    $lock_key    = 'hireai_home_group_image_v1_lock';
+    $target_id   = 755;
+
+    if (get_option($done_option)) {
+        return;
+    }
+    if (get_transient($lock_key)) {
+        return;
+    }
+    set_transient($lock_key, 1, 10 * MINUTE_IN_SECONDS);
+
+    $front_option_id = absint(get_option('page_on_front'));
+    $zh_page_id      = 0;
+    $en_page_id      = 0;
+
+    if ($front_option_id) {
+        $front_language = function_exists('pll_get_post_language')
+            ? (string) pll_get_post_language($front_option_id)
+            : '';
+        if ('en' === $front_language) {
+            $en_page_id = $front_option_id;
+            $zh_page_id = function_exists('pll_get_post') ? absint(pll_get_post($front_option_id, 'zh')) : 0;
+        } else {
+            $zh_page_id = $front_option_id;
+            $en_page_id = function_exists('pll_get_post') ? absint(pll_get_post($front_option_id, 'en')) : 0;
+        }
+    }
+
+    if (!$zh_page_id || !get_post($zh_page_id)) {
+        $zh_page_id = 678;
+    }
+    if (!$en_page_id || !get_post($en_page_id)) {
+        $en_page_id = 2506;
+    }
+    if (!get_post($zh_page_id) || !get_post($en_page_id)) {
+        error_log('[hireai home group image] failed: missing front pages zh=' . $zh_page_id . ' en=' . $en_page_id);
+        return;
+    }
+
+    $is_empty_image_value = static function ($value) {
+        if (is_array($value)) {
+            return empty($value);
+        }
+        $text = trim((string) $value);
+        return $text === '' || $text === '0';
+    };
+
+    $errors  = [];
+    $written = 0;
+    $skipped = 0;
+    foreach (['zh' => $zh_page_id, 'en' => $en_page_id] as $language => $page_id) {
+        $meta_key = 'fp_products_group_image_' . $language;
+        $existing_rows = get_post_meta($page_id, $meta_key, false);
+        $has_value = false;
+        foreach ((array) $existing_rows as $existing_value) {
+            if (!$is_empty_image_value($existing_value)) {
+                $has_value = true;
+                break;
+            }
+        }
+        if ($has_value) {
+            $skipped++;
+            continue;
+        }
+
+        update_post_meta($page_id, $meta_key, $target_id);
+        $verified = false;
+        foreach ((array) get_post_meta($page_id, $meta_key, false) as $after_value) {
+            if (is_array($after_value)) {
+                if (!empty($after_value['ID']) && (int) $after_value['ID'] === $target_id) {
+                    $verified = true;
+                    break;
+                }
+            } elseif ((string) $after_value === (string) $target_id) {
+                $verified = true;
+                break;
+            }
+        }
+        if (!$verified) {
+            $errors[] = 'write/unverified page=' . $page_id . ' key=' . $meta_key;
+            continue;
+        }
+        $written++;
+    }
+
+    if ($errors) {
+        error_log('[hireai home group image] failed: ' . implode('; ', array_slice($errors, 0, 10)));
+        return;
+    }
+
+    foreach (array_unique([$zh_page_id, $en_page_id]) as $page_id) {
+        clean_post_cache($page_id);
+        wp_cache_delete($page_id, 'post_meta');
+        wp_cache_delete($page_id, 'posts');
+        if (function_exists('acf_flush_value_cache')) {
+            acf_flush_value_cache($page_id);
+        }
+    }
+    if (function_exists('wp_cache_delete_group')) {
+        wp_cache_delete_group('acf_field_values');
+    }
+    if (function_exists('acf_get_store')) {
+        $acf_values_store = acf_get_store('values');
+        if ($acf_values_store && method_exists($acf_values_store, 'reset')) {
+            $acf_values_store->reset();
+        }
+    }
+    if (function_exists('hireai_purge_front_cache')) {
+        hireai_purge_front_cache('home group image migration v1');
+    }
+
+    update_option($done_option, time(), false);
+    delete_transient($lock_key);
+    error_log('[hireai home group image] done: zh_page=' . $zh_page_id . ' en_page=' . $en_page_id . ' written=' . $written . ' skipped=' . $skipped);
+}
+add_action('init', 'hireai_home_group_image_migration_v1', 36);
+/* === v3.14.33 home group image migration end === */
 
 /* === v3.14.16 admin list readability start === */
 /**
