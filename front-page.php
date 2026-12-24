@@ -897,7 +897,7 @@ html[lang^="zh"] .hireai-fp-hero__title{letter-spacing:0;}
 html[lang^="en"] .hireai-fp-hero__title{font-size:clamp(34px,4.55vw,49px);line-height:1.15;letter-spacing:-.03em;text-wrap:balance;}
 .hireai-fp-hero__actions{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;}
 /* ═══════════════════════════════════════════════════════════════════════
-   2) PRODUCTS  ── 设计基准 AI 数字员工 (单张 5 人团队合影 / aspect 16:9)
+   2) PRODUCTS  ── 设计基准 AI 数字员工 (5 人合影 16:9 → 能力卡 → CTA)
    ═══════════════════════════════════════════════════════════════════════ */
 .hireai-fp-products{background:var(--surface-low,#f4f3f3);padding-block:var(--gap);padding-inline:var(--side);color:#1a1c1c;}
 .hireai-fp-products__inner{max-width:var(--max);margin:0 auto;}
@@ -906,21 +906,37 @@ html[lang^="en"] .hireai-fp-hero__title{font-size:clamp(34px,4.55vw,49px);line-h
 .hireai-fp-products__title{font-family:var(--f-headline);font-size:var(--sz-h1);font-weight:600;line-height:1.2;color:#000;margin:0 0 12px;}
 .hireai-fp-products__title .hireai-fp__gold{font-style:italic;font-weight:400;}
 .hireai-fp-products__sub{font-family:var(--f-body);font-size:var(--sz-bm);line-height:1.6;color:var(--ink-muted);margin:0;max-width:900px;}
-.hireai-fp-cap-card{margin-bottom:clamp(40px,5vw,64px);padding:clamp(24px,4.5vw,56px);border:1px solid var(--line);border-radius:20px;background:var(--surface-white,#fff);color:var(--ink);}
-.hireai-fp-cap-card__head{max-inline-size:840px;margin-bottom:clamp(28px,4vw,44px);}
-.hireai-fp-cap-card__title{margin:0;color:var(--ink);font-family:var(--f-headline);font-size:clamp(26px,2.8vw,36px);font-weight:600;line-height:1.25;}
-.hireai-fp-cap-card__sub{margin:12px 0 0;color:var(--ink-muted);font-family:var(--f-body);font-size:var(--sz-bm);line-height:1.65;}
-.hireai-fp-cap-card__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,3.5vw,40px) clamp(28px,4vw,56px);margin:0;padding:0;list-style:none;}
-.hireai-fp-cap-card__item{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:16px;min-inline-size:0;}
-.hireai-fp-cap-card__icon{display:grid;place-items:center;inline-size:44px;block-size:44px;border:1px solid var(--gold-light);border-radius:14px;background:rgba(233,193,118,.16);color:var(--gold);}
-.hireai-fp-cap-card__icon svg{display:block;inline-size:24px;block-size:24px;}
+/* v3.14.35: 能力卡位于 5 人合影之后，桌面 4 列 / 平板与移动 2×2，压缩高度 */
+.hireai-fp-cap-card{margin-bottom:clamp(24px,3vw,40px);padding:clamp(24px,2.6vw,34px);border:1px solid var(--line);border-radius:20px;background:var(--surface-white,#fff);color:var(--ink);}
+.hireai-fp-cap-card__head{max-inline-size:840px;margin-bottom:clamp(14px,1.5vw,20px);}
+.hireai-fp-cap-card__title{margin:0;color:var(--ink);font-family:var(--f-headline);font-size:clamp(22px,1.9vw,28px);font-weight:600;line-height:1.22;}
+.hireai-fp-cap-card__sub{margin:8px 0 0;color:var(--ink-muted);font-family:var(--f-body);font-size:15.5px;line-height:1.5;}
+.hireai-fp-cap-card__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:0;padding:0;list-style:none;}
+.hireai-fp-cap-card__item{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:10px;min-inline-size:0;}
+.hireai-fp-cap-card__icon{display:grid;place-items:center;inline-size:38px;block-size:38px;border:1px solid var(--gold-light);border-radius:12px;background:rgba(233,193,118,.16);color:var(--gold);}
+.hireai-fp-cap-card__icon svg{display:block;inline-size:21px;block-size:21px;}
 .hireai-fp-cap-card__copy{min-inline-size:0;}
-.hireai-fp-cap-card__item-title{margin:2px 0 7px;color:var(--ink);font-family:var(--f-body);font-size:var(--sz-bm);font-weight:700;line-height:1.45;}
-.hireai-fp-cap-card__item-desc{margin:0;color:var(--ink-muted);font-family:var(--f-body);font-size:var(--sz-bm);line-height:1.65;overflow-wrap:break-word;}
-.hireai-fp-cap-card__footer{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:clamp(28px,4vw,44px);padding-top:clamp(18px,2vw,24px);border-top:1px solid var(--line);color:var(--ink-muted);font-family:var(--f-body);font-size:var(--sz-lm);line-height:1.6;}
-.hireai-fp-cap-card__directions-label{display:inline-flex;align-items:center;min-block-size:28px;padding:4px 10px;border:1px solid var(--gold-light);border-radius:9999px;background:var(--surface-low);color:var(--gold);font-size:var(--sz-ls);font-weight:600;line-height:1.2;letter-spacing:.04em;white-space:nowrap;}
-.hireai-fp-cap-card__directions{min-inline-size:0;color:var(--ink-muted);overflow-wrap:break-word;}
-@media(max-width:782px){.hireai-fp-cap-card{margin-bottom:clamp(32px,8vw,48px);padding:clamp(20px,5vw,28px);border-radius:18px;}.hireai-fp-cap-card__head{margin-bottom:24px;}.hireai-fp-cap-card__title{font-size:clamp(24px,7vw,30px);}.hireai-fp-cap-card__grid{grid-template-columns:1fr;gap:22px;}.hireai-fp-cap-card__item{gap:14px;}.hireai-fp-cap-card__icon{inline-size:40px;block-size:40px;border-radius:12px;}.hireai-fp-cap-card__icon svg{inline-size:22px;block-size:22px;}.hireai-fp-cap-card__footer{margin-top:26px;padding-top:18px;gap:10px 12px;}}
+.hireai-fp-cap-card__item-title{margin:0 0 5px;color:var(--ink);font-family:var(--f-body);font-size:15px;font-weight:700;line-height:1.4;overflow-wrap:break-word;}
+.hireai-fp-cap-card__item-desc{margin:0;color:var(--ink-muted);font-family:var(--f-body);font-size:14.5px;line-height:1.5;overflow-wrap:break-word;}
+.hireai-fp-cap-card__footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line);color:var(--ink-muted);font-family:var(--f-body);font-size:13px;line-height:1.45;}
+.hireai-fp-cap-card__directions-label{display:inline-flex;align-items:center;min-block-size:24px;padding:3px 9px;border:1px solid var(--gold-light);border-radius:9999px;background:var(--surface-low);color:var(--gold);font-size:12px;font-weight:600;line-height:1.2;letter-spacing:.04em;white-space:nowrap;}
+.hireai-fp-cap-card__directions{min-inline-size:0;flex:1 1 180px;color:var(--ink-muted);overflow-wrap:break-word;}
+@media(min-width:1024px){.hireai-fp-cap-card__grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+@media(max-width:782px){
+    .hireai-fp-cap-card{padding:clamp(16px,4vw,22px);border-radius:18px;}
+    .hireai-fp-cap-card__head{margin-bottom:12px;}
+    .hireai-fp-cap-card__title{font-size:clamp(21px,6vw,26px);line-height:1.2;}
+    .hireai-fp-cap-card__sub{margin-top:7px;font-size:15px;line-height:1.4;}
+    .hireai-fp-cap-card__grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+    .hireai-fp-cap-card__item{grid-template-columns:minmax(0,1fr);gap:6px;}
+    .hireai-fp-cap-card__icon{inline-size:32px;block-size:32px;border-radius:12px;}
+    .hireai-fp-cap-card__icon svg{inline-size:20px;block-size:20px;}
+    .hireai-fp-cap-card__item-title{margin-bottom:4px;font-size:14.5px;line-height:1.35;}
+    .hireai-fp-cap-card__item-desc{font-size:14px;line-height:1.45;}
+    .hireai-fp-cap-card__footer{display:block;margin-top:12px;padding-top:10px;line-height:1.4;}
+    .hireai-fp-cap-card__directions-label{min-block-size:22px;padding:2px 8px;margin-right:7px;vertical-align:middle;}
+    .hireai-fp-cap-card__directions{display:inline;flex:none;}
+}
 .hireai-fp-products__grid{display:grid;grid-template-columns:1fr;gap:var(--gutter);margin-bottom:clamp(40px,5vw,72px);}
 @media(min-width:768px){.hireai-fp-products__grid{grid-template-columns:repeat(2,1fr);}}
 @media(min-width:1024px){.hireai-fp-products__grid{grid-template-columns:repeat(3,1fr);}}
@@ -935,8 +951,8 @@ html[lang^="en"] .hireai-fp-hero__title{font-size:clamp(34px,4.55vw,49px);line-h
 .hireai-fp-product__name{font-family:var(--f-headline);font-size:var(--sz-h3);font-weight:500;line-height:1.3;color:#000;margin:0 0 8px;}
 .hireai-fp-product__desc{font-family:var(--f-body);font-size:var(--sz-bm);line-height:1.6;color:var(--ink-muted);margin:0;}
 .hireai-fp-products__cta{text-align:center;}
-/* v3.14.33: 数字员工区单张 5 人团队合影（16:9，整图可点） */
-.hireai-fp-products__group{display:block;overflow:hidden;margin-bottom:clamp(40px,5vw,72px);border:1px solid var(--line);border-radius:20px;background:#eee;transition:border-color .5s,box-shadow .3s;}
+/* v3.14.33 / v3.14.35: 数字员工区单张 5 人团队合影（16:9，整图可点），后接能力卡与 CTA */
+.hireai-fp-products__group{display:block;overflow:hidden;margin-bottom:clamp(20px,3vw,32px);border:1px solid var(--line);border-radius:20px;background:#eee;transition:border-color .5s,box-shadow .3s;}
 .hireai-fp-products__group:hover{border-color:var(--gold-light);box-shadow:0 12px 32px rgba(119,90,25,.08);}
 .hireai-fp-products__group:focus-visible{outline:2px solid var(--gold);outline-offset:4px;}
 .hireai-fp-products__group-img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;transition:transform .7s ease-out;}
@@ -1139,7 +1155,7 @@ html[lang^="en"] .hireai-fp-hero__title{font-size:clamp(34px,4.55vw,49px);line-h
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════════════
-     2) PRODUCTS  ── 设计基准 AI 数字员工 (单张 5 人团队合影 16:9 / 整图可点)
+     2) PRODUCTS  ── 设计基准 AI 数字员工 (5 人合影 16:9 → 能力卡 → CTA)
      ═══════════════════════════════════════════════════════════════════════ -->
 <section class="hireai-fp hireai-fp-products" aria-labelledby="hireai-fp-products-title">
     <div class="hireai-fp-products__inner">
@@ -1154,6 +1170,23 @@ html[lang^="en"] .hireai-fp-hero__title{font-size:clamp(34px,4.55vw,49px);line-h
                 <?php endif; ?>
             </div>
         </div>
+        <?php if ($prod_group_image_url !== '') : ?>
+        <a class="hireai-fp-products__group" href="<?php echo esc_url($prod_explore_url); ?>"<?php echo $prod_explore_target !== '' ? ' target="' . esc_attr($prod_explore_target) . '" rel="noopener"' : ''; ?>>
+            <?php
+            echo hireai_image_tag([
+                'src'           => $prod_group_image_url,
+                'attachment_id' => $prod_group_image_id,
+                'alt'           => $prod_group_image_alt,
+                'class'         => 'hireai-fp-products__group-img',
+                'sizes'         => '(max-width: 1440px) 100vw, 1440px',
+                'loading'       => 'lazy',
+                'decoding'      => 'async',
+                'width'         => 1672,
+                'height'        => 941,
+            ]);
+            ?>
+        </a>
+        <?php endif; ?>
         <article class="hireai-fp-cap-card"<?php echo '' !== trim((string) $cap_card_title) ? ' aria-labelledby="hireai-fp-cap-card-title"' : ''; ?>>
             <header class="hireai-fp-cap-card__head">
                 <?php if ('' !== trim((string) $cap_card_title)) : ?>
@@ -1218,23 +1251,6 @@ html[lang^="en"] .hireai-fp-hero__title{font-size:clamp(34px,4.55vw,49px);line-h
             </footer>
             <?php endif; ?>
         </article>
-        <?php if ($prod_group_image_url !== '') : ?>
-        <a class="hireai-fp-products__group" href="<?php echo esc_url($prod_explore_url); ?>"<?php echo $prod_explore_target !== '' ? ' target="' . esc_attr($prod_explore_target) . '" rel="noopener"' : ''; ?>>
-            <?php
-            echo hireai_image_tag([
-                'src'           => $prod_group_image_url,
-                'attachment_id' => $prod_group_image_id,
-                'alt'           => $prod_group_image_alt,
-                'class'         => 'hireai-fp-products__group-img',
-                'sizes'         => '(max-width: 1440px) 100vw, 1440px',
-                'loading'       => 'lazy',
-                'decoding'      => 'async',
-                'width'         => 1672,
-                'height'        => 941,
-            ]);
-            ?>
-        </a>
-        <?php endif; ?>
         <div class="hireai-fp-products__cta">
             <a class="hireai-fp__btn hireai-fp__btn--primary" href="<?php echo esc_url($prod_explore_url); ?>"<?php echo $prod_explore_target !== '' ? ' target="' . esc_attr($prod_explore_target) . '" rel="noopener"' : ''; ?>>
                 <?php echo esc_html($prod_explore_link['title']); ?>
