@@ -15923,9 +15923,16 @@ add_action('init', 'hireai_hero_meta_clean_v1', 31);
  * updates every existing row for the key, and adds one when none exists.
  */
 function hireai_employees_hero_meta_sync_v1() {
-    if (get_option('hireai_employees_hero_meta_sync_v1')) {
+    $done_option = 'hireai_employees_hero_meta_sync_v1';
+    $lock_key    = 'hireai_employees_hero_meta_sync_v1_lock';
+
+    if (get_option($done_option)) {
         return;
     }
+    if (get_transient($lock_key)) {
+        return;
+    }
+    set_transient($lock_key, 1, 10 * MINUTE_IN_SECONDS);
 
     $targets = [
         680 => [
@@ -15934,8 +15941,8 @@ function hireai_employees_hero_meta_sync_v1() {
             'lookbook_hero_note_zh'     => '复杂止于幕后',
         ],
         2513 => [
-            'lookbook_hero_title_en'    => 'Meet your AI teammates',
-            'lookbook_hero_subtitle_en' => 'AI Does the Work. We Deliver the craft.',
+            'lookbook_hero_title_en'    => 'AI Does the Work, We Deliver the craft',
+            'lookbook_hero_subtitle_en' => 'Complexity Stays Backstage',
             'lookbook_hero_note_en'     => 'Complexity Stays Backstage.',
         ],
     ];
@@ -15954,13 +15961,21 @@ function hireai_employees_hero_meta_sync_v1() {
             $before_rows  = get_post_meta($page_id, $key, false);
             $before_count = is_array($before_rows) ? count($before_rows) : 0;
 
-            $updated = update_post_meta((int) $page_id, $key, $target_value);
-            if (false === $updated) {
-                $errors[] = 'update failed page=' . $page_id . ' field=' . $key;
+            $needs_update = (0 === $before_count);
+            if (!$needs_update) {
+                foreach ($before_rows as $before_value) {
+                    if ((string) $before_value !== (string) $target_value) {
+                        $needs_update = true;
+                        break;
+                    }
+                }
             }
 
-            if (function_exists('wp_cache_delete')) {
-                wp_cache_delete((int) $page_id, 'post_meta');
+            if ($needs_update) {
+                update_post_meta((int) $page_id, $key, $target_value);
+                if (function_exists('wp_cache_delete')) {
+                    wp_cache_delete((int) $page_id, 'post_meta');
+                }
             }
 
             $after_rows  = get_post_meta($page_id, $key, false);
@@ -16003,6 +16018,9 @@ function hireai_employees_hero_meta_sync_v1() {
             wp_cache_delete($page_id, 'post_meta');
             wp_cache_delete($page_id, 'posts');
         }
+        if (function_exists('acf_flush_value_cache')) {
+            acf_flush_value_cache($page_id);
+        }
     }
 
     if (function_exists('wp_cache_delete_group')) {
@@ -16018,7 +16036,8 @@ function hireai_employees_hero_meta_sync_v1() {
         hireai_purge_front_cache('employees hero meta sync v1');
     }
 
-    update_option('hireai_employees_hero_meta_sync_v1', time(), false);
+    update_option($done_option, time(), false);
+    delete_transient($lock_key);
     error_log('[hireai employees hero sync] done');
 }
 add_action('init', 'hireai_employees_hero_meta_sync_v1', 32);
@@ -16034,9 +16053,16 @@ add_action('init', 'hireai_employees_hero_meta_sync_v1', 32);
  * prefixes end up with the same final value regardless of read order.
  */
 function hireai_employees_hero_meta_final_v1() {
-    if (get_option('hireai_employees_hero_meta_final_v1')) {
+    $done_option = 'hireai_employees_hero_meta_final_v1';
+    $lock_key    = 'hireai_employees_hero_meta_final_v1_lock';
+
+    if (get_option($done_option)) {
         return;
     }
+    if (get_transient($lock_key)) {
+        return;
+    }
+    set_transient($lock_key, 1, 10 * MINUTE_IN_SECONDS);
 
     $targets = [
         680 => [
@@ -16049,11 +16075,11 @@ function hireai_employees_hero_meta_final_v1() {
         ],
         2513 => [
             'employees_hero_kicker_en'   => 'Meet your AI teammates',
-            'employees_hero_title_en'    => 'AI Does the Work. We Deliver the craft',
-            'employees_hero_subtitle_en' => 'Complexity Stays Backstage.',
+            'employees_hero_title_en'    => 'AI Does the Work, We Deliver the craft',
+            'employees_hero_subtitle_en' => 'Complexity Stays Backstage',
             'lookbook_hero_kicker_en'    => 'Meet your AI teammates',
-            'lookbook_hero_title_en'     => 'AI Does the Work. We Deliver the craft',
-            'lookbook_hero_subtitle_en'  => 'Complexity Stays Backstage.',
+            'lookbook_hero_title_en'     => 'AI Does the Work, We Deliver the craft',
+            'lookbook_hero_subtitle_en'  => 'Complexity Stays Backstage',
         ],
     ];
 
@@ -16071,13 +16097,21 @@ function hireai_employees_hero_meta_final_v1() {
             $before_rows  = get_post_meta($page_id, $key, false);
             $before_count = is_array($before_rows) ? count($before_rows) : 0;
 
-            $updated = update_post_meta((int) $page_id, $key, $target_value);
-            if (false === $updated) {
-                $errors[] = 'update failed page=' . $page_id . ' field=' . $key;
+            $needs_update = (0 === $before_count);
+            if (!$needs_update) {
+                foreach ($before_rows as $before_value) {
+                    if ((string) $before_value !== (string) $target_value) {
+                        $needs_update = true;
+                        break;
+                    }
+                }
             }
 
-            if (function_exists('wp_cache_delete')) {
-                wp_cache_delete((int) $page_id, 'post_meta');
+            if ($needs_update) {
+                update_post_meta((int) $page_id, $key, $target_value);
+                if (function_exists('wp_cache_delete')) {
+                    wp_cache_delete((int) $page_id, 'post_meta');
+                }
             }
 
             $after_rows  = get_post_meta($page_id, $key, false);
@@ -16120,6 +16154,9 @@ function hireai_employees_hero_meta_final_v1() {
             wp_cache_delete($page_id, 'post_meta');
             wp_cache_delete($page_id, 'posts');
         }
+        if (function_exists('acf_flush_value_cache')) {
+            acf_flush_value_cache($page_id);
+        }
     }
 
     if (function_exists('wp_cache_delete_group')) {
@@ -16135,7 +16172,8 @@ function hireai_employees_hero_meta_final_v1() {
         hireai_purge_front_cache('employees hero meta final v1');
     }
 
-    update_option('hireai_employees_hero_meta_final_v1', time(), false);
+    update_option($done_option, time(), false);
+    delete_transient($lock_key);
     error_log('[hireai employees hero final] done');
 }
 add_action('init', 'hireai_employees_hero_meta_final_v1', 33);
@@ -16725,6 +16763,184 @@ function hireai_home_group_image_migration_v1() {
 }
 add_action('init', 'hireai_home_group_image_migration_v1', 36);
 /* === v3.14.33 home group image migration end === */
+
+/* === v3.14.36 employees hero meta dedupe start === */
+function hireai_employees_hero_meta_dedupe_v31436() {
+    $done_option   = 'hireai_employees_hero_meta_dedupe_v31436_done';
+    $backup_option = 'hireai_employees_hero_meta_dedupe_v31436_backup';
+    $lock_key      = 'hireai_employees_hero_meta_dedupe_v31436_lock';
+
+    if (get_option($done_option)) {
+        return;
+    }
+    if (get_transient($lock_key)) {
+        return;
+    }
+    set_transient($lock_key, 1, 10 * MINUTE_IN_SECONDS);
+
+    global $wpdb;
+
+    $post_ids = [680, 2513];
+    $summary  = [
+        'posts'        => [],
+        'dedupe_keys'  => 0,
+        'deleted_rows' => 0,
+    ];
+    $backup_rows = [];
+
+    foreach ($post_ids as $post_id) {
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT meta_id, meta_key, meta_value FROM {$wpdb->postmeta} WHERE post_id = %d ORDER BY meta_id ASC",
+                $post_id
+            )
+        );
+        if (!is_array($rows)) {
+            error_log('[hireai employees hero dedupe] failed: cannot read postmeta post=' . $post_id);
+            return;
+        }
+
+        $by_key = [];
+        foreach ($rows as $row) {
+            $key = (string) $row->meta_key;
+            $by_key[$key][] = [
+                'meta_id' => (int) $row->meta_id,
+                'value'   => (string) $row->meta_value,
+            ];
+        }
+
+        $dedupe_keys = [];
+        $kept_multi  = [];
+        $delete_rows = [];
+
+        foreach ($by_key as $key => $entries) {
+            $count = count($entries);
+            if ($count < 2) {
+                continue;
+            }
+
+            $values = [];
+            foreach ($entries as $entry) {
+                $values[] = $entry['value'];
+            }
+            if (1 !== count(array_unique($values))) {
+                $kept_multi[$key] = $count;
+                continue;
+            }
+
+            $dedupe_keys[$key] = [
+                'before'     => $count,
+                'kept_value' => $entries[0]['value'],
+            ];
+            foreach (array_slice($entries, 1) as $entry) {
+                $delete_rows[] = [
+                    'post_id' => $post_id,
+                    'meta_id' => $entry['meta_id'],
+                    'key'     => $key,
+                    'value'   => $entry['value'],
+                ];
+            }
+        }
+
+        $summary['posts'][$post_id] = [
+            'before_total' => count($rows),
+            'dedupe_keys'  => $dedupe_keys,
+            'kept_multi'   => $kept_multi,
+            'delete_rows'  => count($delete_rows),
+        ];
+        if ($delete_rows) {
+            $backup_rows = array_merge($backup_rows, $delete_rows);
+        }
+    }
+
+    if ($backup_rows && '' === (string) get_option($backup_option, '')) {
+        $json_flags = JSON_UNESCAPED_UNICODE;
+        if (defined('JSON_PRETTY_PRINT')) {
+            $json_flags |= JSON_PRETTY_PRINT;
+        }
+        if (defined('JSON_UNESCAPED_SLASHES')) {
+            $json_flags |= JSON_UNESCAPED_SLASHES;
+        }
+        if (defined('JSON_INVALID_UTF8_SUBSTITUTE')) {
+            $json_flags |= JSON_INVALID_UTF8_SUBSTITUTE;
+        }
+        $backup_json = wp_json_encode([
+            'created_at' => gmdate('c'),
+            'rows'       => $backup_rows,
+        ], $json_flags);
+        if (false === $backup_json) {
+            error_log('[hireai employees hero dedupe] failed: backup encode failed');
+            return;
+        }
+        update_option($backup_option, $backup_json, false);
+        if ((string) get_option($backup_option, '') !== (string) $backup_json) {
+            error_log('[hireai employees hero dedupe] failed: backup write failed');
+            return;
+        }
+    }
+
+    $deleted_rows = 0;
+    foreach ($backup_rows as $row) {
+        $deleted = delete_metadata_by_mid('post', (int) $row['meta_id']);
+        if (false === $deleted) {
+            error_log('[hireai employees hero dedupe] failed: delete meta_id=' . $row['meta_id'] . ' key=' . $row['key']);
+            return;
+        }
+        $deleted_rows++;
+    }
+
+    $verify_errors    = [];
+    $dedupe_key_count = 0;
+    foreach ($post_ids as $post_id) {
+        if (function_exists('wp_cache_delete')) {
+            wp_cache_delete($post_id, 'post_meta');
+        }
+        foreach ($summary['posts'][$post_id]['dedupe_keys'] as $key => $meta) {
+            $dedupe_key_count++;
+            $after_rows = get_post_meta($post_id, $key, false);
+            if (!is_array($after_rows) || 1 !== count($after_rows) || (string) $after_rows[0] !== (string) $meta['kept_value']) {
+                $verify_errors[] = 'post=' . $post_id . ' key=' . $key;
+            }
+        }
+    }
+    if ($verify_errors) {
+        error_log('[hireai employees hero dedupe] failed: verify ' . implode('; ', array_slice($verify_errors, 0, 20)));
+        return;
+    }
+
+    foreach ($post_ids as $post_id) {
+        if (function_exists('clean_post_cache')) {
+            clean_post_cache($post_id);
+        }
+        if (function_exists('wp_cache_delete')) {
+            wp_cache_delete($post_id, 'post_meta');
+            wp_cache_delete($post_id, 'posts');
+        }
+        if (function_exists('acf_flush_value_cache')) {
+            acf_flush_value_cache($post_id);
+        }
+    }
+    if (function_exists('wp_cache_delete_group')) {
+        wp_cache_delete_group('acf_field_values');
+    }
+    if (function_exists('acf_get_store')) {
+        $acf_values_store = acf_get_store('values');
+        if ($acf_values_store && method_exists($acf_values_store, 'reset')) {
+            $acf_values_store->reset();
+        }
+    }
+    if (function_exists('hireai_purge_front_cache')) {
+        hireai_purge_front_cache('employees hero meta dedupe v3.14.36');
+    }
+
+    $summary['dedupe_keys']  = $dedupe_key_count;
+    $summary['deleted_rows'] = $deleted_rows;
+    update_option($done_option, time(), false);
+    delete_transient($lock_key);
+    error_log('[hireai employees hero dedupe] done: ' . wp_json_encode($summary));
+}
+add_action('init', 'hireai_employees_hero_meta_dedupe_v31436', 37);
+/* === v3.14.36 employees hero meta dedupe end === */
 
 /* === v3.14.16 admin list readability start === */
 /**
