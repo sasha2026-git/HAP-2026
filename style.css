@@ -6687,3 +6687,430 @@ body.woocommerce-account .hireai-account .hireai-invite-card__placeholder strong
     width: 100%;
   }
 }
+
+/* ==========================================================================
+   CTA consistency normalization (zh + en) — 2026-12-31
+   Scope: bottom CTA blocks only:
+   .hireai-fp-cta / .sols-cta / .lb-cta / .hireai-about-cta / .hireai-c-cta /
+   .consult / .emp-prime__cta / .sr-cta / .cta-band
+   ========================================================================== */
+:root {
+  --cta-gold: #775a19;
+  --cta-gold-bright: #e9c176;
+  --cta-ink: #1a1c1c;
+  --cta-ink-muted: #4d4635;
+  --cta-on-dark-muted: rgba(255, 255, 255, 0.72);
+  --cta-title-size: clamp(32px, 3.6vw, 48px);
+  --cta-title-size-zh: clamp(28px, 3vw, 40px);
+  --cta-sub-size: 18px;
+  --cta-btn-size: 14px;
+  --cta-btn-radius: 999px;
+}
+
+/* Kicker */
+html body :is(
+  .hireai-fp-cta__kicker,
+  .consult__kicker,
+  .sols-cta__kicker,
+  .lb-cta__kicker,
+  .hireai-faq-cta__kicker,
+  .hireai-about-cta__kicker,
+  .hireai-c-cta__kicker,
+  .sr-cta .sr-kicker,
+  .cta-band__kicker
+) {
+  display: block;
+  margin: 0 0 18px;
+  font-family: var(--font-label);
+  font-size: 12px;
+  font-weight: 600;
+  font-style: normal;
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+html body :is(
+  .hireai-fp-cta__kicker,
+  .consult__kicker
+) {
+  color: var(--cta-gold-bright);
+}
+
+html body :is(
+  .sols-cta__kicker,
+  .lb-cta__kicker,
+  .hireai-faq-cta__kicker,
+  .hireai-about-cta__kicker,
+  .hireai-c-cta__kicker,
+  .sr-cta .sr-kicker,
+  .cta-band__kicker
+) {
+  color: var(--cta-gold);
+}
+
+/* Title */
+html body :is(
+  .hireai-fp-cta__title,
+  .consult h2,
+  .emp-prime__cta-title,
+  .sols-cta__title,
+  .lb-cta__heading,
+  .hireai-about-cta__title,
+  .hireai-c-cta__title,
+  .sr-cta .sr-section__title,
+  .cta-band__title
+) {
+  margin: 0 0 20px;
+  font-family: var(--font-serif);
+  font-size: var(--cta-title-size);
+  font-weight: 600;
+  font-style: normal;
+  line-height: 1.18;
+  letter-spacing: 0;
+  text-transform: none;
+  text-wrap: balance;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+html:lang(zh) body :is(
+  .hireai-fp-cta__title,
+  .consult h2,
+  .emp-prime__cta-title,
+  .sols-cta__title,
+  .lb-cta__heading,
+  .hireai-about-cta__title,
+  .hireai-c-cta__title,
+  .sr-cta .sr-section__title,
+  .cta-band__title
+) {
+  font-size: var(--cta-title-size-zh);
+}
+
+html body :is(
+  .hireai-fp-cta__title,
+  .consult h2,
+  .emp-prime__cta-title
+) {
+  color: #fff;
+}
+
+html body :is(
+  .sols-cta__title,
+  .lb-cta__heading,
+  .hireai-about-cta__title,
+  .hireai-c-cta__title,
+  .sr-cta .sr-section__title,
+  .cta-band__title
+) {
+  color: var(--cta-ink);
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: currentColor;
+}
+
+html body .lb-cta__heading span {
+  color: inherit;
+  background: none;
+  font-style: normal;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: currentColor;
+}
+
+/* Subtitle */
+html body :is(
+  .hireai-fp-cta__desc,
+  .consult p,
+  .emp-prime__cta-sub,
+  .sols-cta .sols-cta__sub,
+  .lb-cta .lb-cta__sub,
+  .hireai-about-cta__subtitle,
+  .hireai-c-cta__subtitle,
+  .sr-cta .sr-cta__text,
+  .cta-band .cta-band__subtitle
+) {
+  margin: 0 auto 36px;
+  max-width: 640px;
+  font-family: var(--font-body);
+  font-size: var(--cta-sub-size);
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.7;
+  letter-spacing: 0;
+  opacity: 1;
+}
+
+html body :is(
+  .hireai-fp-cta__desc,
+  .consult p,
+  .emp-prime__cta-sub
+) {
+  color: var(--cta-on-dark-muted);
+}
+
+html body :is(
+  .sols-cta .sols-cta__sub,
+  .lb-cta .lb-cta__sub,
+  .hireai-about-cta__subtitle,
+  .hireai-c-cta__subtitle,
+  .sr-cta .sr-cta__text,
+  .cta-band .cta-band__subtitle
+) {
+  color: var(--cta-ink-muted);
+}
+
+/* Action row */
+html body :is(
+  .hireai-fp-cta .hireai-fp-cta__actions,
+  .consult .consult__actions,
+  .emp-prime__cta .emp-prime__cta-actions,
+  .sols-cta .sols-cta__actions,
+  .lb-cta .lb-cta__actions,
+  .hireai-about-cta .hireai-about-cta__actions,
+  .hireai-c-cta .hireai-c-cta__actions,
+  .sr-cta .sr-cta__actions,
+  .cta-band .cta-band__actions
+) {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+/* Button base */
+html body :is(
+  .hireai-fp-cta .hireai-fp-cta__actions,
+  .consult .consult__actions,
+  .emp-prime__cta .emp-prime__cta-actions,
+  .sols-cta .sols-cta__actions,
+  .lb-cta .lb-cta__actions,
+  .hireai-about-cta .hireai-about-cta__actions,
+  .hireai-c-cta .hireai-c-cta__actions,
+  .sr-cta .sr-cta__actions,
+  .cta-band .cta-band__actions
+) > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 15px 32px;
+  border-radius: var(--cta-btn-radius);
+  font-family: var(--font-label);
+  font-size: var(--cta-btn-size);
+  font-weight: 600;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: none;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* Dark CTA primary: deep brand gold + bright gold border */
+html body :is(
+  .hireai-fp-cta .hireai-fp-cta__actions .hireai-fp__btn--gold,
+  .consult .consult__actions .consult__btn:not(.consult__btn--ghost),
+  .emp-prime__cta-actions .emp-prime__btn--primary
+) {
+  background: var(--cta-gold);
+  background-image: none;
+  color: #fff;
+  border: 1px solid var(--cta-gold-bright);
+  box-shadow: none;
+}
+
+html body :is(
+  .hireai-fp-cta .hireai-fp-cta__actions .hireai-fp__btn--gold:hover,
+  .hireai-fp-cta .hireai-fp-cta__actions .hireai-fp__btn--gold:focus-visible,
+  .consult .consult__actions .consult__btn:not(.consult__btn--ghost):hover,
+  .consult .consult__actions .consult__btn:not(.consult__btn--ghost):focus-visible,
+  .emp-prime__cta .emp-prime__cta-actions .emp-prime__btn--primary:hover,
+  .emp-prime__cta-actions .emp-prime__btn--primary:focus-visible
+) {
+  background: var(--cta-gold);
+  background-image: none;
+  color: #fff;
+  border-color: var(--cta-gold-bright);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(119, 90, 25, 0.28);
+}
+
+/* Dark CTA secondary: bright gold outline */
+html body :is(
+  .hireai-fp-cta .hireai-fp-cta__actions .hireai-fp__btn--outline,
+  .consult .consult__actions .consult__btn--ghost,
+  .emp-prime__cta-actions .emp-prime__btn--ghost
+) {
+  background: rgba(233, 193, 118, 0.06);
+  background-image: none;
+  color: #fff;
+  border: 1px solid var(--cta-gold-bright);
+  box-shadow: none;
+}
+
+html body .hireai-fp-cta .hireai-fp-cta__actions .hireai-fp__btn--outline {
+  color: #fff !important;
+}
+
+html body :is(
+  .hireai-fp-cta .hireai-fp-cta__actions .hireai-fp__btn--outline:hover,
+  .hireai-fp-cta .hireai-fp-cta__actions .hireai-fp__btn--outline:focus-visible,
+  .consult .consult__actions .consult__btn--ghost:hover,
+  .consult .consult__actions .consult__btn--ghost:focus-visible,
+  .emp-prime__cta .emp-prime__cta-actions .emp-prime__btn--ghost:hover,
+  .emp-prime__cta-actions .emp-prime__btn--ghost:focus-visible
+) {
+  background: rgba(233, 193, 118, 0.16);
+  color: #fff;
+  border-color: var(--cta-gold-bright);
+  transform: translateY(-2px);
+  box-shadow: none;
+}
+
+/* Light CTA primary: ink button (per light CTA reference design) */
+html body :is(
+  .sols-cta .sols-cta__actions .btn-solid,
+  .lb-cta .lb-cta__actions .lb-btn--primary,
+  .hireai-about-cta .hireai-about-cta__actions .hireai-about-cta__button--primary,
+  .hireai-c-cta .hireai-c-cta__actions .hireai-c-cta__btn--primary,
+  .sr-cta .sr-cta__actions .btn-primary,
+  .cta-band__actions .btn-primary
+) {
+  background: var(--cta-ink);
+  background-image: none;
+  color: #fff;
+  border: 1px solid var(--cta-ink);
+  box-shadow: none;
+}
+
+html body :is(
+  .sols-cta .sols-cta__actions .btn-solid:hover,
+  .sols-cta .sols-cta__actions .btn-solid:focus-visible,
+  .lb-cta .lb-cta__actions .lb-btn--primary:hover,
+  .lb-cta .lb-cta__actions .lb-btn--primary:focus-visible,
+  .hireai-about-cta .hireai-about-cta__actions .hireai-about-cta__button--primary:hover,
+  .hireai-about-cta .hireai-about-cta__actions .hireai-about-cta__button--primary:focus-visible,
+  .hireai-c-cta .hireai-c-cta__actions .hireai-c-cta__btn--primary:hover,
+  .hireai-c-cta .hireai-c-cta__actions .hireai-c-cta__btn--primary:focus-visible,
+  .sr-cta .sr-cta__actions .btn-primary:hover,
+  .sr-cta .sr-cta__actions .btn-primary:focus-visible,
+  .cta-band .cta-band__actions .btn-primary:hover,
+  .cta-band__actions .btn-primary:focus-visible
+) {
+  background: var(--cta-gold);
+  background-image: none;
+  color: #fff;
+  border-color: var(--cta-gold);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(119, 90, 25, 0.22);
+}
+
+/* Light CTA secondary: deep brand gold outline */
+html body :is(
+  .sols-cta .sols-cta__actions .btn-outline,
+  .lb-cta .lb-cta__actions .lb-btn--outline,
+  .hireai-about-cta .hireai-about-cta__actions .hireai-about-cta__button--secondary,
+  .hireai-c-cta .hireai-c-cta__actions .hireai-c-cta__btn--ghost,
+  .sr-cta .sr-cta__actions .btn-secondary,
+  .cta-band__actions .btn-secondary
+) {
+  background: transparent;
+  background-image: none;
+  color: var(--cta-gold);
+  border: 1px solid var(--cta-gold);
+  box-shadow: none;
+}
+
+html body :is(
+  .sols-cta .sols-cta__actions .btn-outline:hover,
+  .sols-cta .sols-cta__actions .btn-outline:focus-visible,
+  .lb-cta .lb-cta__actions .lb-btn--outline:hover,
+  .lb-cta .lb-cta__actions .lb-btn--outline:focus-visible,
+  .hireai-about-cta .hireai-about-cta__actions .hireai-about-cta__button--secondary:hover,
+  .hireai-about-cta .hireai-about-cta__actions .hireai-about-cta__button--secondary:focus-visible,
+  .hireai-c-cta .hireai-c-cta__actions .hireai-c-cta__btn--ghost:hover,
+  .hireai-c-cta .hireai-c-cta__actions .hireai-c-cta__btn--ghost:focus-visible,
+  .sr-cta .sr-cta__actions .btn-secondary:hover,
+  .sr-cta .sr-cta__actions .btn-secondary:focus-visible,
+  .cta-band .cta-band__actions .btn-secondary:hover,
+  .cta-band__actions .btn-secondary:focus-visible
+) {
+  background: rgba(119, 90, 25, 0.06);
+  color: var(--cta-gold);
+  border-color: var(--cta-gold);
+  transform: translateY(-2px);
+  box-shadow: none;
+}
+
+/* Decorative gold: light CTA uses deep brand gold; dark CTA uses bright + deep system */
+html body .hireai-about-cta__card::before {
+  background: radial-gradient(circle at 50% 100%, rgba(119, 90, 25, 0.08), transparent 62%);
+}
+
+html body .hireai-c-cta {
+  background: linear-gradient(180deg, #fff 0%, rgba(119, 90, 25, 0.05) 100%);
+  border-color: rgba(119, 90, 25, 0.2);
+}
+
+html body :is(.hireai-fp-cta__glow, .consult__glow) {
+  background: radial-gradient(circle, rgba(233, 193, 118, 0.16) 0%, rgba(119, 90, 25, 0.18) 38%, transparent 68%);
+}
+
+@media (max-width: 767px) {
+  html body :is(
+    .hireai-fp-cta__desc,
+    .consult p,
+    .emp-prime__cta-sub,
+    .sols-cta .sols-cta__sub,
+    .lb-cta .lb-cta__sub,
+    .hireai-about-cta__subtitle,
+    .hireai-c-cta__subtitle,
+    .sr-cta .sr-cta__text,
+    .cta-band .cta-band__subtitle
+  ) {
+    font-size: 16px;
+  }
+
+  html body :is(
+    .hireai-fp-cta .hireai-fp-cta__actions,
+    .consult .consult__actions,
+    .emp-prime__cta .emp-prime__cta-actions,
+    .sols-cta .sols-cta__actions,
+    .lb-cta .lb-cta__actions,
+    .hireai-about-cta .hireai-about-cta__actions,
+    .hireai-c-cta .hireai-c-cta__actions,
+    .sr-cta .sr-cta__actions,
+    .cta-band .cta-band__actions
+  ) {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    max-width: 420px;
+    margin-inline: auto;
+  }
+
+  html body :is(
+    .hireai-fp-cta .hireai-fp-cta__actions,
+    .consult .consult__actions,
+    .emp-prime__cta .emp-prime__cta-actions,
+    .sols-cta .sols-cta__actions,
+    .lb-cta .lb-cta__actions,
+    .hireai-about-cta .hireai-about-cta__actions,
+    .hireai-c-cta .hireai-c-cta__actions,
+    .sr-cta .sr-cta__actions,
+    .cta-band .cta-band__actions
+  ) > a {
+    width: 100%;
+    flex: 0 0 auto;
+    padding: 15px 20px;
+    font-size: 13px;
+  }
+}
