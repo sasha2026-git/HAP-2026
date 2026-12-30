@@ -4925,6 +4925,12 @@ html[lang^="en"] {
   --hp-font-serif: 'Playfair Display', Georgia, serif;
   --hp-font-body: var(--font-body-en);
 }
+/* English article content copied from Chinese templates carries inline
+   Noto Serif SC heading styles; keep English pages on the Latin display stack
+   so the 345 KB Chinese variable font is not downloaded. */
+html[lang^="en"] .hireai-prose :is(h1, h2, h3, h4, h5, h6)[style*="Noto Serif SC"] {
+  font-family: var(--font-serif) !important;
+}
 /* v3.0.7: 英文 body 字体 + 行高显式控制（避免中英切换"字体奇怪"） */
 html[lang="en"] body {
   font-family: var(--font-body-en);

@@ -1697,17 +1697,41 @@ function hireai_attachment_id_from_url($url) {
     if (isset($cache[$url])) {
         return $cache[$url];
     }
-    $candidates = [$url];
-    $clean = preg_replace('/[?#].*$/', '', $url);
-    if ($clean !== '' && $clean !== $url) {
-        $candidates[] = $clean;
+    $decoded = html_entity_decode($url, ENT_QUOTES, 'UTF-8');
+    $base = [$url];
+    if ($decoded !== $url) {
+        $base[] = $decoded;
     }
-    $size_stripped = $clean !== '' ? preg_replace('/-\d+x\d+(?=\.[A-Za-z0-9]+$)/', '', $clean) : '';
-    if ($size_stripped !== '' && $size_stripped !== $clean) {
-        $candidates[] = $size_stripped;
+    // WebP Express pass-through URLs wrap the real upload URL in ?src=.
+    if (strpos($decoded, 'webpc-passthru.php') !== false) {
+        $parts = function_exists('wp_parse_url') ? wp_parse_url($decoded) : parse_url($decoded);
+        if (!empty($parts['query'])) {
+            $query = [];
+            parse_str($parts['query'], $query);
+            if (!empty($query['src']) && is_string($query['src'])) {
+                $inner = html_entity_decode(trim($query['src']), ENT_QUOTES, 'UTF-8');
+                if ($inner !== '') {
+                    $base[] = $inner;
+                }
+            }
+        }
+    }
+    $candidates = [];
+    foreach ($base as $candidate) {
+        $candidates[] = $candidate;
+        $clean = preg_replace('/[?#].*$/', '', $candidate);
+        if ($clean !== '' && $clean !== $candidate) {
+            $candidates[] = $clean;
+        }
+        if ($clean !== '') {
+            $size_stripped = preg_replace('/-\d+x\d+(?=\.[A-Za-z0-9]+$)/', '', $clean);
+            if ($size_stripped !== '' && $size_stripped !== $clean) {
+                $candidates[] = $size_stripped;
+            }
+        }
     }
     $id = 0;
-    foreach (array_unique($candidates) as $candidate) {
+    foreach (array_values(array_unique(array_filter($candidates, 'is_string'))) as $candidate) {
         $id = (int) attachment_url_to_postid($candidate);
         if ($id > 0) {
             break;
@@ -1823,6 +1847,72 @@ function hireai_image_tag($args = []) {
     $html .= '>';
     return $html;
 }
+
+/**
+ * Speed pass 2026-12-30 — 补齐文章正文图片缺失的 srcset / sizes / width / height。
+ *
+ * 部分历史文章图片未带 wp-image-* class，WordPress 无法自动关联附件；
+ * 这里按 src（含 webpc-passthru.php?src=...）反查附件 ID，仅补缺失属性，
+ * 不覆盖已有属性、不改动图片内容或版式。
+ */
+function hireai_enhance_content_image_tag($filtered_image, $context = '', $attachment_id = 0) {
+    if (is_admin() || is_feed() || !is_string($filtered_image) || $filtered_image === '') {
+        return $filtered_image;
+    }
+    if (function_exists('is_singular') && !is_singular('post')) {
+        return $filtered_image;
+    }
+    if (!class_exists('WP_HTML_Tag_Processor')) {
+        return $filtered_image;
+    }
+
+    $processor = new WP_HTML_Tag_Processor($filtered_image);
+    if (!$processor->next_tag('IMG')) {
+        return $filtered_image;
+    }
+
+    $src = (string) $processor->get_attribute('src');
+    $attachment_id = (int) $attachment_id;
+    if ($attachment_id <= 0 && $src !== '') {
+        $attachment_id = hireai_attachment_id_from_url($src);
+    }
+    if ($attachment_id <= 0) {
+        return $filtered_image;
+    }
+
+    $src_data = wp_get_attachment_image_src($attachment_id, 'full');
+    if (is_array($src_data) && !empty($src_data[1]) && !empty($src_data[2])) {
+        $width_attr = $processor->get_attribute('width');
+        $height_attr = $processor->get_attribute('height');
+        if ($width_attr === null || $width_attr === '') {
+            $processor->set_attribute('width', (string) (int) $src_data[1]);
+        }
+        if ($height_attr === null || $height_attr === '') {
+            $processor->set_attribute('height', (string) (int) $src_data[2]);
+        }
+    }
+
+    $srcset = (string) $processor->get_attribute('srcset');
+    if ($srcset === '') {
+        $generated = wp_get_attachment_image_srcset($attachment_id, 'full');
+        if (is_string($generated) && $generated !== '') {
+            $srcset = $generated;
+            $processor->set_attribute('srcset', $generated);
+        }
+    }
+
+    if ($srcset !== '') {
+        $sizes = $processor->get_attribute('sizes');
+        if ($sizes === null || $sizes === '') {
+            $natural_width = (is_array($src_data) && !empty($src_data[1])) ? (int) $src_data[1] : 0;
+            $max_width = $natural_width > 0 ? min($natural_width, 720) : 720;
+            $processor->set_attribute('sizes', sprintf('(max-width: 780px) calc(100vw - 40px), %dpx', $max_width));
+        }
+    }
+
+    return $processor->get_updated_html();
+}
+add_filter('wp_content_img_tag', 'hireai_enhance_content_image_tag', 10, 3);
 
 /**
  * v3.14.29 — 按字段名读取 ACF 图片并输出统一 <img>（自动加当前语言后缀）。
@@ -2091,7 +2181,16 @@ if (!function_exists('hireai_consult_modal_markup')) {
                                     <?php echo esc_html($wechat_link_label); ?>
                                 </a>
                             <?php else : ?>
-                                <img class="consult-channel__qr" src="<?php echo esc_url($config['wechat_qr']); ?>" alt="<?php echo esc_attr($is_en ? 'WeChat QR code' : '微信二维码'); ?>" width="220" height="220" loading="lazy">
+                                <?php echo hireai_image_tag([
+                                    'src'      => (string) $config['wechat_qr'],
+                                    'alt'      => $is_en ? 'WeChat QR code' : '微信二维码',
+                                    'class'    => 'consult-channel__qr',
+                                    'sizes'    => '220px',
+                                    'loading'  => 'lazy',
+                                    'decoding' => 'async',
+                                    'width'    => 220,
+                                    'height'   => 220,
+                                ]); ?>
                                 <p class="consult-channel__note" data-consult-wechat-note-text><?php echo esc_html(str_replace('{product}', $is_en ? 'this product' : '该商品', $wechat_note)); ?></p>
                             <?php endif; ?>
                         </section>
@@ -4676,6 +4775,7 @@ add_action('wp_enqueue_scripts', function () use ($ver) {
             $ver('/assets/js/consult-modal.js'),
             true
         );
+        wp_script_add_data('hireaipeople-consult', 'strategy', 'defer');
     }
 
     /* v3.13.0 网站改造落地页 + 免费体检短码（落地页 / 商品页 / 任意页面） */
@@ -4711,6 +4811,7 @@ add_action('wp_enqueue_scripts', function () use ($ver) {
             $ver('/assets/js/site-rescue.js'),
             true
         );
+        wp_script_add_data('hireaipeople-site-rescue', 'strategy', 'defer');
     }
 });
 
@@ -4746,6 +4847,8 @@ add_action('wp_enqueue_scripts', function () {
         'woocommerce-layout',
         'woocommerce-smallscreen',
         'woocommerce-general',
+        'woocommerce-inline',
+        'partial-payment-blocks-integration-css',
     ];
     foreach ($styles as $handle) {
         wp_dequeue_style($handle);
@@ -4763,6 +4866,17 @@ add_action('wp_enqueue_scripts', function () {
         wp_dequeue_script($handle);
     }
 }, 99);
+
+// Speed pass 2026-12-30: 站点正文无 emoji，停止加载 wp-emoji 探测脚本与样式。
+add_action('init', function () {
+    if (is_admin()) {
+        return;
+    }
+    remove_action('wp_head', 'print_emoji_detection_script', 7);
+    remove_action('wp_print_styles', 'print_emoji_styles');
+    remove_action('wp_enqueue_scripts', 'wp_enqueue_emoji_styles');
+    add_filter('emoji_svg_url', '__return_false');
+});
 
 /* -------------------------------------------------------------------------
  * 2. 主题支持 + 导航菜单

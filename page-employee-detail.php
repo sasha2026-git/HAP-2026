@@ -138,7 +138,16 @@ $logo_url = get_theme_mod('header_logo', get_stylesheet_directory_uri() . '/asse
       </div>
       <div class="emp-prime__hero-media">
         <?php if (!empty($emp['image'])): ?>
-          <img class="emp-prime__hero-image" src="<?php echo esc_url($emp['image']); ?>" alt="<?php echo esc_attr($emp['name']); ?>" loading="eager" />
+          <?php echo hireai_image_tag([
+              'src'      => $emp['image'],
+              'alt'      => $emp['name'],
+              'class'    => 'emp-prime__hero-image',
+              'sizes'    => '(max-width: 782px) 100vw, 50vw',
+              'loading'  => 'eager',
+              'decoding' => 'async',
+              'width'    => 768,
+              'height'   => 1376,
+          ]); ?>
         <?php else: ?>
           <div class="emp-prime__hero-placeholder" aria-hidden="true"></div>
         <?php endif; ?>

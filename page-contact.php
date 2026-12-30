@@ -311,7 +311,15 @@ html body .hireai-c-form__actions .hireai-c-form__submit:hover,html body .hireai
   <?php if ($hero_image !== '') : ?>
   <section class="hireai-c-banner" aria-hidden="true">
     <div class="hireai-c-banner__inner">
-      <img src="<?php echo esc_url($hero_image); ?>" alt="" loading="lazy" decoding="async">
+      <?php echo hireai_image_tag([
+          'src'      => $hero_image,
+          'alt'      => '',
+          'sizes'    => '(max-width: 1240px) calc(100vw - 40px), 1200px',
+          'loading'  => 'lazy',
+          'decoding' => 'async',
+          'width'    => 1600,
+          'height'   => 900,
+      ]); ?>
     </div>
   </section>
   <?php endif; ?>
@@ -438,10 +446,15 @@ html body .hireai-c-form__actions .hireai-c-form__submit:hover,html body .hireai
           <div class="hireai-c-qr-item">
             <div class="hireai-c-qr-box">
               <?php if ($qr_item['image'] !== '') : ?>
-                <img src="<?php echo esc_url($qr_item['image']); ?>"
-                     alt="<?php echo esc_attr($qr_item['alt']); ?>"
-                     loading="lazy"
-                     decoding="async">
+                <?php echo hireai_image_tag([
+                    'src'      => $qr_item['image'],
+                    'alt'      => $qr_item['alt'],
+                    'sizes'    => '128px',
+                    'loading'  => 'lazy',
+                    'decoding' => 'async',
+                    'width'    => 128,
+                    'height'   => 128,
+                ]); ?>
               <?php else : ?>
                 <span class="hireai-c-qr-placeholder">[QR]</span>
               <?php endif; ?>

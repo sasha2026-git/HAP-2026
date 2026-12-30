@@ -57,7 +57,16 @@ while (have_posts()) :
             <div class="hireai-single-employee__grid">
                 <div class="hireai-single-employee__media">
                     <?php if ($image) : ?>
-                        <img class="hireai-single-employee__img" src="<?php echo esc_url($image); ?>" alt="<?php echo esc_attr(get_the_title()); ?>" loading="lazy">
+                        <?php echo hireai_image_tag([
+                            'src'      => $image,
+                            'alt'      => get_the_title(),
+                            'class'    => 'hireai-single-employee__img',
+                            'sizes'    => '(max-width: 782px) 100vw, 50vw',
+                            'loading'  => 'lazy',
+                            'decoding' => 'async',
+                            'width'    => 768,
+                            'height'   => 1376,
+                        ]); ?>
                     <?php endif; ?>
                     <?php if ($kicker !== '') : ?>
                         <span class="hireai-single-employee__kicker"><?php echo esc_html($kicker); ?></span>

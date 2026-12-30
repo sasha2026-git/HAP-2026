@@ -913,7 +913,15 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
   <!-- ═══════════ 2. HERO BANNER IMAGE ═══════════ -->
   <section class="hireai-faq-banner" aria-hidden="true">
     <div class="hireai-faq-banner__inner">
-      <img src="<?php echo esc_url($hero_image); ?>" alt="<?php echo esc_attr($hero_caption); ?>" loading="lazy">
+      <?php echo hireai_image_tag([
+          'src'      => $hero_image,
+          'alt'      => $hero_caption,
+          'sizes'    => '(max-width: 1240px) calc(100vw - 40px), 1200px',
+          'loading'  => 'lazy',
+          'decoding' => 'async',
+          'width'    => 1600,
+          'height'   => 900,
+      ]); ?>
     </div>
   </section>
 
