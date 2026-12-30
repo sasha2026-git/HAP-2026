@@ -16,7 +16,7 @@
 | 仓库 | `git@github.com:sasha2026-git/HAP-2026.git` |
 | 工作分支 | **main**（WordPress 跟踪 main，不是 dev） |
 | 本地工作副本 | `/tmp/codex-projects/hireaipeople-theme`（**仓库根 = 主题根**） |
-| 当前版本 | v3.14.36（工作区，待发布；**v3.14.36 = 修复 AI 数字员工页 680/2513 Hero 字段保存回弹，清理同值重复 postmeta，并把 EN H1 改为 `AI Does the Work, We Deliver the craft`、副标题改为 `Complexity Stays Backstage`**；含 v3.14.35 首页数字员工能力卡重排、v3.14.34 英文首页 Hero 字号收敛、v3.14.33 数字员工合影与 3 张洞察卡；上一版本为 v3.14.35；以 `style.css` 的 `Version:` 为唯一来源。**2026-12-30 工作区另含首页 A+C 速度优化，未 bump 版本，建议下一版 v3.14.37，由 Echo 发布时定版**） |
+| 当前版本 | **v3.14.37**（2026-12-30 发布：首页速度优化 A+C；含 v3.14.36 AI 数字员工页 Hero 保存回弹修复 + EN 文案、v3.14.35 首页能力卡重排、v3.14.34 英文 Hero 字号收敛；以 `style.css` 的 `Version:` 为唯一来源） |
 | 线上实际生效版本 | **v3.14.35**（2026-12-29 实测：`/en/ai-employees-2/` 加载 `style.css?ver=3.14.35`，Hero 仍为旧文案）。**工作区已到 v3.14.36，待发布并由 Sasha 在 WP 后台更新主题、reload `php-fpm-84.service` 后回填线上状态**（Echo 修改 2026-11-13，Codex 回填 2026-12-06 / 2026-12-07 / 2026-12-24 / 2026-12-25 / 2026-12-29 更新说明） |
 | 部署环境 | 阿里云香港 ECS + 宝塔面板（IP / SSH / 面板凭据**只找 Sasha**，禁止写进仓库） |
 | 负责人 | Sasha（决策/发布）；Echo（内容/运营）；Codex CLI（代码） |
@@ -451,7 +451,7 @@ Codex 调试产生的临时文件（`*-SUMMARY.md`、`specs-review/`、`*.bak`�
 | --- | --- | --- |
 | 2026-12-29 | **v3.14.36 AI 数字员工页 Hero 保存失效修复 + EN 文案（待发布）**：①根因确认：v3.14.27 `hireai_employees_hero_meta_sync_v1()` 与 v3.14.28 `hireai_employees_hero_meta_final_v1()` 将 `update_post_meta()` 返回 `false` 当失败；当字段已是目标值（单行同值短路或多行同值 0 行变更），`$errors` 非空、done option 不写，导致每次 `init` 覆盖 Hero，后台保存后立即回弹 ②两个迁移均加 10 分钟 transient 锁，改为先比较所有现有行，仅在值有差异时更新，再回读逐行验证；验证通过才写 option/清锁，失败保留锁冷却重试 ③EN 最终文案写入 `employees_hero_title_en` / `lookbook_hero_title_en` = `AI Does the Work, We Deliver the craft`，`employees_hero_subtitle_en` / `lookbook_hero_subtitle_en` = `Complexity Stays Backstage`；kicker、中文 680 与其它字段不改 ④新增一次性去重 `hireai_employees_hero_meta_dedupe_v31436()`（`init` 37，option + 10 分钟锁）：只处理 680/2513 的同值重复行，保留最小 `meta_id`，删除前写 option 备份，不同值行不动；处理后清 post/ACF/前台缓存 ⑤`php -l functions.php`、`git diff --check`、线上 Meta 快照本地 stub 全部通过：2513 395→387 行、680 284→277 行，二次请求 0 更新/0 删除，模拟 ACF 保存后不再回弹，失败路径不写 option 并保留锁，异值重复行保留 ⑥`style.css` 3.14.35→3.14.36；待发布 v3.14.36 并由 Sasha 在 WP 后台更新主题后完成线上复测 | Codex |
 
-## 33. 2026-12-30 首页速度优化 A+C 变更记录（建议版本 v3.14.37，待 Echo 定版/发布）
+## 33. v3.14.37（2026-12-30）首页速度优化 A+C 变更记录
 
 | 日期 | 变更 | 执行者 |
 | --- | --- | --- |
