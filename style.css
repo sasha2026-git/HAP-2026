@@ -48,22 +48,6 @@ Text Domain:  hireaipeople
 }
 
 @font-face {
-  font-family: 'Noto Serif SC';
-  src: url('assets/fonts/NotoSerifSC-Regular.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Noto Serif SC';
-  src: url('assets/fonts/NotoSerifSC-Bold.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-}
-
-@font-face {
   font-family: 'Noto Sans SC';
   src: url('assets/fonts/NotoSansSC-Regular.woff2') format('woff2');
   font-style: normal;
@@ -141,11 +125,11 @@ Text Domain:  hireaipeople
   /* v3.0.6: switch English body/label to Montserrat per hireaipeople.txt */
   /* v3.3.0: spec §1 — English uses Playfair Display + Inter only; Montserrat废弃
      (was: Montserrat fallback @font-face removed; --font-body-en = Inter directly) */
-  --font-body-en: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-body-en: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   /* v3.0.7: 完整中文 fallback 链（避免中文回退到系统字体错位） */
   --font-body-zh: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif;
   /* v3.3.0: spec §1 — label 也用 Inter only (Montserrat废弃) */
-  --font-label-en: 'Inter', -apple-system, sans-serif;
+  --font-label-en: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   --font-label-zh: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --fs-display-en: clamp(40px, 5.5vw, 72px);
   --fs-display-zh: clamp(36px, 5vw, 60px);
@@ -4931,6 +4915,15 @@ html[lang^="zh"] body {
   font-family: var(--font-body-zh);
   /* v3.0.7: 中文行高更舒展（DESIGN.md 中文 body lh 1.7） */
   line-height: var(--lh-body-zh);
+}
+/* English pages use Latin-first stacks only; system CJK fallbacks keep the
+   language-switcher "中" legible without downloading Noto Sans SC. */
+html[lang^="en"] {
+  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-body: var(--font-body-en);
+  --font-label: var(--font-label-en);
+  --hp-font-serif: 'Playfair Display', Georgia, serif;
+  --hp-font-body: var(--font-body-en);
 }
 /* v3.0.7: 英文 body 字体 + 行高显式控制（避免中英切换"字体奇怪"） */
 html[lang="en"] body {

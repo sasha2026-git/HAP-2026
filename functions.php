@@ -1697,11 +1697,20 @@ function hireai_attachment_id_from_url($url) {
     if (isset($cache[$url])) {
         return $cache[$url];
     }
-    $id = (int) attachment_url_to_postid($url);
-    if ($id <= 0) {
-        $clean = preg_replace('/[?#].*$/', '', $url);
-        if ($clean !== $url) {
-            $id = (int) attachment_url_to_postid($clean);
+    $candidates = [$url];
+    $clean = preg_replace('/[?#].*$/', '', $url);
+    if ($clean !== '' && $clean !== $url) {
+        $candidates[] = $clean;
+    }
+    $size_stripped = $clean !== '' ? preg_replace('/-\d+x\d+(?=\.[A-Za-z0-9]+$)/', '', $clean) : '';
+    if ($size_stripped !== '' && $size_stripped !== $clean) {
+        $candidates[] = $size_stripped;
+    }
+    $id = 0;
+    foreach (array_unique($candidates) as $candidate) {
+        $id = (int) attachment_url_to_postid($candidate);
+        if ($id > 0) {
+            break;
         }
     }
     $cache[$url] = $id;
@@ -3318,6 +3327,7 @@ function hireai_make_solution_product_dto($product_id, $language = '') {
             'price_html' => hireai_solution_product_price_html($product),
             'stock_status' => $stock_status,
             'image' => get_the_post_thumbnail_url($product_id, 'large'),
+            'image_id' => (int) get_post_thumbnail_id($product_id),
             'permalink' => get_permalink($product_id),
             'personas' => array_values(array_unique(array_map('strval', (array) $tag_terms))),
         ];
@@ -4634,16 +4644,6 @@ add_action('wp_enqueue_scripts', function () use ($ver) {
 
     // 移除 Material Symbols CDN（v3.0.2）：所有图标改用 inline SVG（hireai_svg()），避免外网依赖 + 隐私追踪风险。
 
-    // 首页专用样式
-    if (is_front_page()) {
-        wp_enqueue_style(
-            'hireaipeople-front-page',
-            get_stylesheet_directory_uri() . '/assets/css/front-page.css',
-            ['hireaipeople-style'],
-            $ver('/assets/css/front-page.css')
-        );
-    }
-
     // 字体已本地化：@font-face 在 style.css 顶部加载 assets/fonts/*.woff2，不再请求 Google Fonts。
     // 前端脚本
     wp_enqueue_script(
@@ -4653,6 +4653,7 @@ add_action('wp_enqueue_scripts', function () use ($ver) {
         $ver('/assets/js/main.js'),
         true
     );
+    wp_script_add_data('hireaipeople-main', 'strategy', 'defer');
 
     // 把语言后缀传给 JS（FAQ 空文案等按语言取用）
     wp_localize_script('hireaipeople-main', 'HireAI', [

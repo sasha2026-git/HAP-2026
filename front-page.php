@@ -253,6 +253,7 @@ $solutions = array_map(function ($solution_product) use ($sol_explore_url) {
         'desc' => (string) ($solution_product['desc'] ?? $solution_product['excerpt'] ?? ''),
         'tag' => (string) ($solution_product['tag'] ?? ''),
         'img' => (string) ($solution_product['image'] ?? ''),
+        'img_id' => (int) ($solution_product['image_id'] ?? 0),
         'url' => (string) ($solution_product['url'] ?? $solution_product['permalink'] ?? $sol_explore_url),
         'price_html' => (string) ($solution_product['price_html'] ?? ''),
     ];
@@ -631,14 +632,23 @@ foreach (array_slice($home_insight_posts, 0, 3) as $insight_post) {
     }
 
     $insight_img = '';
+    $insight_img_id = 0;
+    $used_insight_thumbnail = false;
     if (function_exists('get_field')) {
         $insight_cover = get_field('insight_cover_image', $insight_post_id);
         if (!empty($insight_cover) && function_exists('site_image_url_resolve')) {
             $insight_img = (string) site_image_url_resolve($insight_cover, '');
+            if ($insight_img !== '' && function_exists('hireai_image_attachment_id')) {
+                $insight_img_id = (int) hireai_image_attachment_id($insight_cover);
+            }
         }
     }
     if ($insight_img === '' && function_exists('get_the_post_thumbnail_url')) {
         $insight_img = (string) get_the_post_thumbnail_url($insight_post_id, 'large');
+        $used_insight_thumbnail = $insight_img !== '';
+    }
+    if ($insight_img_id <= 0 && $used_insight_thumbnail && function_exists('get_post_thumbnail_id')) {
+        $insight_img_id = (int) get_post_thumbnail_id($insight_post_id);
     }
 
     $insight_url = function_exists('get_permalink') ? (string) get_permalink($insight_post_id) : '';
@@ -649,6 +659,7 @@ foreach (array_slice($home_insight_posts, 0, 3) as $insight_post) {
     $home_insight_cards[] = [
         'source'     => 'post',
         'img'        => $insight_img,
+        'img_id'     => $insight_img_id,
         'alt'        => $insight_title,
         'cat'        => $insight_cat,
         'title_pre'  => $insight_title,
@@ -679,6 +690,7 @@ while (count($home_insight_cards) < 3) {
     $home_insight_cards[] = [
         'source'     => 'static',
         'img'        => '',
+        'img_id'     => 0,
         'alt'        => '',
         'cat'        => $placeholder['cat'],
         'title_pre'  => $placeholder['title_pre'],
@@ -795,7 +807,7 @@ $t = [
      ═══════════════════════════════════════════════════════════════════════ -->
 <style>
 /* ── Reset / Base ──────────────────────────────────────────────────── */
-.hireai-fp{box-sizing:border-box;margin:0;padding:0;background:var(--surface,#faf9f9);color:#1a1c1c;font-family:'Inter','Noto Sans SC',-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.6;overflow-x:hidden;}
+.hireai-fp{box-sizing:border-box;margin:0;padding:0;background:var(--surface,#faf9f9);color:#1a1c1c;font-family:var(--font-body);line-height:1.6;overflow-x:hidden;}
 .hireai-fp *,.hireai-fp *::before,.hireai-fp *::after{box-sizing:border-box;}
 .hireai-fp img{display:block;max-width:100%;height:auto;}
 .hireai-fp-hero__bg img{height:100%;}
@@ -811,10 +823,10 @@ $t = [
     --surface:#faf9f9; --surface-low:#f4f3f3; --surface-white:#fff;
     --side:clamp(20px,5vw,80px);
     --max:1440px;
-    --f-display:'Playfair Display','Noto Serif SC',Georgia,serif;
-    --f-headline:'Playfair Display','Noto Serif SC',Georgia,serif;
-    --f-body:'Inter','Noto Sans SC',-apple-system,sans-serif;
-    --f-label:'Inter','Noto Sans SC',-apple-system,sans-serif;
+    --f-display:var(--font-serif);
+    --f-headline:var(--font-serif);
+    --f-body:var(--font-body);
+    --f-label:var(--font-label);
     /* Typography tokens（严格对齐 DESIGN.md） */
     --sz-d:clamp(40px,6vw,72px);            /* display-lg  700 1.1 */
     --sz-h1:clamp(32px,4.5vw,48px);         /* headline-lg 600 1.2 */
@@ -842,14 +854,6 @@ $t = [
     font-size:var(--sz-ls);font-weight:500;line-height:1.2;
     letter-spacing:.05em;text-transform:uppercase;color:var(--gold);
     margin:0 0 16px;
-}
-
-/* ── 通用：section padding（120px） ─────────────────────────────── */
-.hireai-fp__section{
-    padding-block:var(--gap);
-    padding-inline:var(--side);
-    max-width:var(--max);
-    margin-inline:auto;
 }
 
 /* ── 通用：按钮 pill（label-md 严格对齐 DESIGN.md） ─────────────── */
@@ -937,19 +941,6 @@ html[lang^="en"] .hireai-fp-hero__title{font-size:clamp(34px,4.55vw,49px);line-h
     .hireai-fp-cap-card__directions-label{min-block-size:22px;padding:2px 8px;margin-right:7px;vertical-align:middle;}
     .hireai-fp-cap-card__directions{display:inline;flex:none;}
 }
-.hireai-fp-products__grid{display:grid;grid-template-columns:1fr;gap:var(--gutter);margin-bottom:clamp(40px,5vw,72px);}
-@media(min-width:768px){.hireai-fp-products__grid{grid-template-columns:repeat(2,1fr);}}
-@media(min-width:1024px){.hireai-fp-products__grid{grid-template-columns:repeat(3,1fr);}}
-
-.hireai-fp-product{display:flex;flex-direction:column;color:inherit;}
-.hireai-fp-product__media{position:relative;aspect-ratio:3/4;overflow:hidden;margin-bottom:24px;background:#eee;border:1px solid var(--line);transition:border-color .5s;}
-.hireai-fp-product__media:hover{border-color:var(--gold-light);}
-.hireai-fp-product__img{width:100%;height:100%;object-fit:cover;transition:transform .7s ease-out;}
-.hireai-fp-product:hover .hireai-fp-product__img{transform:scale(1.05);}
-/* v3.0.6: letter-spacing 0.1em (DESIGN.md label-md letterSpacing) — was 0.18em */
-.hireai-fp-product__badge{position:absolute;top:16px;right:16px;background:rgba(255,255,255,.80);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:6px 14px;border-radius:9999px;border:1px solid rgba(0,0,0,.06);font-family:var(--f-label);font-size:11px;font-weight:700;line-height:1.2;letter-spacing:.1em;text-transform:uppercase;color:#000;white-space:nowrap;}
-.hireai-fp-product__name{font-family:var(--f-headline);font-size:var(--sz-h3);font-weight:500;line-height:1.3;color:#000;margin:0 0 8px;}
-.hireai-fp-product__desc{font-family:var(--f-body);font-size:var(--sz-bm);line-height:1.6;color:var(--ink-muted);margin:0;}
 .hireai-fp-products__cta{text-align:center;}
 /* v3.14.33 / v3.14.35: 数字员工区单张 5 人团队合影（16:9，整图可点），后接能力卡与 CTA */
 .hireai-fp-products__group{display:block;overflow:hidden;margin-bottom:clamp(20px,3vw,32px);border:1px solid var(--line);border-radius:20px;background:#eee;transition:border-color .5s,box-shadow .3s;}
@@ -1283,13 +1274,15 @@ html[lang^="en"] .hireai-fp-hero__title{font-size:clamp(34px,4.55vw,49px);line-h
                     <?php if ('' !== $sol['img']) : ?>
                     <?php
                     echo hireai_image_tag([
-                        'src'      => $sol['img'],
-                        'alt'      => $sol['title'],
-                        'class'    => 'hireai-fp-sol__img',
-                        'sizes'    => '(max-width: 782px) 100vw, 50vw',
-                        'loading'  => 'lazy',
-                        'decoding' => 'async',
-                        'onerror'  => "this.src='" . esc_url($home . '/assets/img/defaults/solution-1.jpg') . "'; this.onerror=function(){ this.style.display='none'; };",
+                        'src'           => $sol['img'],
+                        'attachment_id' => (int) ($sol['img_id'] ?? 0),
+                        'alt'           => $sol['title'],
+                        'class'         => 'hireai-fp-sol__img',
+                        'sizes'         => '(max-width: 782px) 100vw, 50vw',
+                        'loading'       => 'lazy',
+                        'decoding'      => 'async',
+                        'size'          => 'large',
+                        'onerror'       => "this.src='" . esc_url($home . '/assets/img/defaults/solution-1.jpg') . "'; this.onerror=function(){ this.style.display='none'; };",
                     ]);
                     ?>
                     <?php else : ?>
@@ -1393,12 +1386,13 @@ html[lang^="en"] .hireai-fp-hero__title{font-size:clamp(34px,4.55vw,49px);line-h
                         <?php if (!empty($insight_card['img'])) : ?>
                         <?php
                         echo hireai_image_tag([
-                            'src'      => $insight_card['img'],
-                            'alt'      => $insight_card['alt'],
-                            'class'    => 'hireai-fp-insight__img',
-                            'sizes'    => '(max-width: 767px) 80vw, 33vw',
-                            'loading'  => 'lazy',
-                            'decoding' => 'async',
+                            'src'           => $insight_card['img'],
+                            'attachment_id' => (int) ($insight_card['img_id'] ?? 0),
+                            'alt'           => $insight_card['alt'],
+                            'class'         => 'hireai-fp-insight__img',
+                            'sizes'         => '(max-width: 767px) 80vw, 33vw',
+                            'loading'       => 'lazy',
+                            'decoding'      => 'async',
                         ]);
                         ?>
                         <?php else : ?>

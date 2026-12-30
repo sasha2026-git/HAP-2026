@@ -1,0 +1,242 @@
+[
+  {
+    "key": "en_hero",
+    "url": "https://hireaipeople.com/wp-content/uploads/2026/10/%E9%A6%96%E5%9B%BEHero1028_%E5%89%AF%E6%9C%AC.webp",
+    "orig_name": "首图Hero1028_副本.webp",
+    "downloaded_content_type": "image/webp",
+    "downloaded_file": "/tmp/pin-ai-图片优化-20261230/originals/en_hero.webp",
+    "orig_bytes": 308444,
+    "out_file": "/tmp/pin-ai-图片优化-20261230/optimized/en-hero-1028-1536x864-q80.webp",
+    "new_bytes": 109706,
+    "saved_bytes": 198738,
+    "saving_pct": 64.4,
+    "orig_dimensions": [
+      1536,
+      864
+    ],
+    "new_dimensions": [
+      1536,
+      864
+    ],
+    "psnr_db": 38.64,
+    "ssim": 0.9654,
+    "usage": "英文首页 Hero（LCP，`/en/home-2/`）",
+    "larger_than_original": false
+  },
+  {
+    "key": "insight_agri",
+    "url": "https://hireaipeople.com/wp-content/webpc-passthru.php?src=https://hireaipeople.com/wp-content/uploads/2026/12/ai2023_wi_A_professional_mood_board_cover_for_agricultural_prod_cd3c6edf-b4e6-44fa-bdc4-ec82dadb205a-771x1024.png&nocache=1",
+    "orig_name": "ai2023_wi_A_professional_mood_board_cover_for_agricultural_prod_cd3c6edf-b4e6-44fa-bdc4-ec82dadb205a-771x1024.png (passthru WebP)",
+    "downloaded_content_type": "image/webp",
+    "downloaded_file": "/tmp/pin-ai-图片优化-20261230/originals/insight_agri.webp",
+    "orig_bytes": 285006,
+    "out_file": "/tmp/pin-ai-图片优化-20261230/optimized/insight-agriculture-771x1024-q80.webp",
+    "new_bytes": 123788,
+    "saved_bytes": 161218,
+    "saving_pct": 56.6,
+    "orig_dimensions": [
+      771,
+      1024
+    ],
+    "new_dimensions": [
+      771,
+      1024
+    ],
+    "psnr_db": 36.29,
+    "ssim": 0.9608,
+    "usage": "中/英首页「洞察」第 2 张（农业品牌）",
+    "larger_than_original": false
+  },
+  {
+    "key": "insight_ai_readable",
+    "url": "https://hireaipeople.com/wp-content/webpc-passthru.php?src=https://hireaipeople.com/wp-content/uploads/2026/12/ai-readable-cover-4x5-20261227-600x750.png&nocache=1",
+    "orig_name": "ai-readable-cover-4x5-20261227-600x750.png (passthru WebP)",
+    "downloaded_content_type": "image/webp",
+    "downloaded_file": "/tmp/pin-ai-图片优化-20261230/originals/insight_ai_readable.webp",
+    "orig_bytes": 86738,
+    "out_file": "/tmp/pin-ai-图片优化-20261230/optimized/insight-ai-readable-600x750-q80.webp",
+    "new_bytes": 29856,
+    "saved_bytes": 56882,
+    "saving_pct": 65.6,
+    "orig_dimensions": [
+      600,
+      750
+    ],
+    "new_dimensions": [
+      600,
+      750
+    ],
+    "psnr_db": 39.38,
+    "ssim": 0.9646,
+    "usage": "中/英首页「洞察」第 1 张（AI 可读网站）的 600w 响应图",
+    "larger_than_original": false
+  },
+  {
+    "key": "case_cosmetics",
+    "url": "https://hireaipeople.com/wp-content/webpc-passthru.php?src=https://hireaipeople.com/wp-content/uploads/2026/11/ai2023_wi_an_empty_cosmetics_filling_line_at_dawn_stainless_ste_0455a5f3-f7f3-48fd-a884-5ddca998ad51-600x336.png&nocache=1",
+    "orig_name": "ai2023_wi_an_empty_cosmetics_filling_line_at_dawn_stainless_ste_0455a5f3-f7f3-48fd-a884-5ddca998ad51-600x336.png (passthru WebP)",
+    "downloaded_content_type": "image/webp",
+    "downloaded_file": "/tmp/pin-ai-图片优化-20261230/originals/case_cosmetics.webp",
+    "orig_bytes": 66674,
+    "out_file": "/tmp/pin-ai-图片优化-20261230/optimized/case-cosmetics-line-600x336-q80.webp",
+    "new_bytes": 29242,
+    "saved_bytes": 37432,
+    "saving_pct": 56.1,
+    "orig_dimensions": [
+      600,
+      336
+    ],
+    "new_dimensions": [
+      600,
+      336
+    ],
+    "psnr_db": 36.71,
+    "ssim": 0.9701,
+    "usage": "中文首页「案例」侧卡 2（制造业 OEM/ODM）的 600w 响应图",
+    "larger_than_original": false
+  },
+  {
+    "key": "team_group",
+    "url": "https://hireaipeople.com/wp-content/uploads/2026/08/5_%E5%89%AF%E6%9C%AC-1536x864.webp",
+    "orig_name": "5_副本-1536x864.webp",
+    "downloaded_content_type": "image/webp",
+    "downloaded_file": "/tmp/pin-ai-图片优化-20261230/originals/team_group.webp",
+    "orig_bytes": 140250,
+    "out_file": "/tmp/pin-ai-图片优化-20261230/optimized/home-team-group-1536x864-q80.webp",
+    "new_bytes": 100938,
+    "saved_bytes": 39312,
+    "saving_pct": 28.0,
+    "orig_dimensions": [
+      1536,
+      864
+    ],
+    "new_dimensions": [
+      1536,
+      864
+    ],
+    "psnr_db": 40.04,
+    "ssim": 0.977,
+    "usage": "中/英首页「AI 数字员工」区 5 人合影",
+    "larger_than_original": false
+  },
+  {
+    "key": "insight_unilever",
+    "url": "https://hireaipeople.com/wp-content/uploads/2026/11/%E8%81%94%E5%90%88%E5%88%A9%E5%8D%8E%E5%B0%81%E9%9D%A23%E5%89%AF%E6%9C%AC-771x1024.webp",
+    "orig_name": "联合利华封面3副本-771x1024.webp",
+    "downloaded_content_type": "image/webp",
+    "downloaded_file": "/tmp/pin-ai-图片优化-20261230/originals/insight_unilever.webp",
+    "orig_bytes": 113588,
+    "out_file": "/tmp/pin-ai-图片优化-20261230/optimized/insight-unilever-771x1024-q80.webp",
+    "new_bytes": 86464,
+    "saved_bytes": 27124,
+    "saving_pct": 23.9,
+    "orig_dimensions": [
+      771,
+      1024
+    ],
+    "new_dimensions": [
+      771,
+      1024
+    ],
+    "psnr_db": 38.85,
+    "ssim": 0.9739,
+    "usage": "中/英首页「洞察」第 3 张（联合利华 AI 营销）",
+    "larger_than_original": false
+  },
+  {
+    "key": "solution_b2b",
+    "url": "https://hireaipeople.com/wp-content/uploads/2026/12/b2b-website-cover-2026-1024x574.webp",
+    "orig_name": "b2b-website-cover-2026-1024x574.webp",
+    "downloaded_content_type": "image/webp",
+    "downloaded_file": "/tmp/pin-ai-图片优化-20261230/originals/solution_b2b.webp",
+    "orig_bytes": 70684,
+    "out_file": "/tmp/pin-ai-图片优化-20261230/optimized/solution-b2b-1024x574-q80.webp",
+    "new_bytes": 56014,
+    "saved_bytes": 14670,
+    "saving_pct": 20.8,
+    "orig_dimensions": [
+      1024,
+      574
+    ],
+    "new_dimensions": [
+      1024,
+      574
+    ],
+    "psnr_db": 39.97,
+    "ssim": 0.9863,
+    "usage": "中/英首页「AI 解决方案」第 1 张（企业官网定制）",
+    "larger_than_original": false
+  },
+  {
+    "key": "solution_copywriting",
+    "url": "https://hireaipeople.com/wp-content/uploads/2026/12/copywriting-cover-2026-1024x574.webp",
+    "orig_name": "copywriting-cover-2026-1024x574.webp",
+    "downloaded_content_type": "image/webp",
+    "downloaded_file": "/tmp/pin-ai-图片优化-20261230/originals/solution_copywriting.webp",
+    "orig_bytes": 47102,
+    "out_file": "/tmp/pin-ai-图片优化-20261230/optimized/solution-copywriting-1024x574-q80.webp",
+    "new_bytes": 37204,
+    "saved_bytes": 9898,
+    "saving_pct": 21.0,
+    "orig_dimensions": [
+      1024,
+      574
+    ],
+    "new_dimensions": [
+      1024,
+      574
+    ],
+    "psnr_db": 41.87,
+    "ssim": 0.9839,
+    "usage": "中/英首页「AI 解决方案」第 4 张（文案创作）",
+    "larger_than_original": false
+  },
+  {
+    "key": "solution_marketing",
+    "url": "https://hireaipeople.com/wp-content/uploads/2026/12/marketing-cover-2026-1024x574.webp",
+    "orig_name": "marketing-cover-2026-1024x574.webp",
+    "downloaded_content_type": "image/webp",
+    "downloaded_file": "/tmp/pin-ai-图片优化-20261230/originals/solution_marketing.webp",
+    "orig_bytes": 37926,
+    "out_file": "/tmp/pin-ai-图片优化-20261230/optimized/solution-marketing-1024x574-q80.webp",
+    "new_bytes": 28958,
+    "saved_bytes": 8968,
+    "saving_pct": 23.6,
+    "orig_dimensions": [
+      1024,
+      574
+    ],
+    "new_dimensions": [
+      1024,
+      574
+    ],
+    "psnr_db": 42.04,
+    "ssim": 0.9845,
+    "usage": "中/英首页「AI 解决方案」第 3 张（品牌营销整合）",
+    "larger_than_original": false
+  },
+  {
+    "key": "case_manufacturing",
+    "url": "https://hireaipeople.com/wp-content/uploads/2026/12/manufacturing-oem-cover-2026-600x336.webp",
+    "orig_name": "manufacturing-oem-cover-2026-600x336.webp",
+    "downloaded_content_type": "image/webp",
+    "downloaded_file": "/tmp/pin-ai-图片优化-20261230/originals/case_manufacturing.webp",
+    "orig_bytes": 35990,
+    "out_file": "/tmp/pin-ai-图片优化-20261230/optimized/case-manufacturing-600x336-q80.webp",
+    "new_bytes": 27510,
+    "saved_bytes": 8480,
+    "saving_pct": 23.6,
+    "orig_dimensions": [
+      600,
+      336
+    ],
+    "new_dimensions": [
+      600,
+      336
+    ],
+    "psnr_db": 37.85,
+    "ssim": 0.9788,
+    "usage": "英文首页「案例」侧卡 2（制造业 OEM/ODM）的 600w 响应图",
+    "larger_than_original": false
+  }
+]
