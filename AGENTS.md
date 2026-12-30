@@ -16,7 +16,7 @@
 | 仓库 | `git@github.com:sasha2026-git/HAP-2026.git` |
 | 工作分支 | **main**（WordPress 跟踪 main，不是 dev） |
 | 本地工作副本 | `/tmp/codex-projects/hireaipeople-theme`（**仓库根 = 主题根**） |
-| 当前版本 | **v3.14.37**（2026-12-30 发布：首页速度优化 A+C；含 v3.14.36 AI 数字员工页 Hero 保存回弹修复 + EN 文案、v3.14.35 首页能力卡重排、v3.14.34 英文 Hero 字号收敛；以 `style.css` 的 `Version:` 为唯一来源） |
+| 当前版本 | **v3.14.38**（2026-12-31 发布：全站关键页面速度优化 + 商城分类筛选条 A 方案；上一版 v3.14.37 为首页速度优化 A+C；以 `style.css` 的 `Version:` 为唯一来源） |
 | 线上实际生效版本 | **v3.14.35**（2026-12-29 实测：`/en/ai-employees-2/` 加载 `style.css?ver=3.14.35`，Hero 仍为旧文案）。**工作区已到 v3.14.36，待发布并由 Sasha 在 WP 后台更新主题、reload `php-fpm-84.service` 后回填线上状态**（Echo 修改 2026-11-13，Codex 回填 2026-12-06 / 2026-12-07 / 2026-12-24 / 2026-12-25 / 2026-12-29 更新说明） |
 | 部署环境 | 阿里云香港 ECS + 宝塔面板（IP / SSH / 面板凭据**只找 Sasha**，禁止写进仓库） |
 | 负责人 | Sasha（决策/发布）；Echo（内容/运营）；Codex CLI（代码） |
