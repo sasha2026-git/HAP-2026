@@ -35,7 +35,13 @@ $filter_state = function_exists('hireai_get_solution_filter_state')
     ? hireai_get_solution_filter_state($page_id)
     : ['filters' => [], 'missing_tags' => []];
 $filters      = $filter_state['filters'];
-$filter_slugs = array_column($filters, 'slug');
+
+/* 2026-12-31: 商城筛选条改版（A 方案）— 4 个一级书签固定分组，保留 ?solution_tag 服务端筛选与分页。
+   专业服务 / 即用方案只作为下拉分组；新增分类 slug 由后台建好后自动生效，不在代码里建 term。 */
+$bookmark_professional_slugs = [ 'brand-marketing', 'web-ecommerce', 'visual-design', 'content-video', 'pr-compliance' ];
+$bookmark_ready_slugs        = [ 'reusable-industry-solutions', 'industry-research-reports' ];
+$bookmark_slugs              = array_values( array_unique( array_merge( $bookmark_professional_slugs, $bookmark_ready_slugs, [ 'custom' ] ) ) );
+
 $requested_tag = get_query_var('solution_tag', '');
 if ($requested_tag === '' && isset($_GET['solution_tag']) && is_string($_GET['solution_tag'])) {
     $requested_tag = wp_unslash($_GET['solution_tag']);
@@ -46,7 +52,7 @@ if (($requested_page === 1 || $requested_page === '') && isset($_GET['solution_p
     $requested_page = wp_unslash($_GET['solution_page']);
 }
 $current_page = max(1, (int) (is_scalar($requested_page) ? $requested_page : 1));
-if ($active_tag === '' || !in_array($active_tag, $filter_slugs, true)) {
+if ($active_tag === 'all' || !in_array($active_tag, $bookmark_slugs, true)) {
     $active_tag = '';
 }
 
@@ -55,17 +61,59 @@ $solution_filter_href = function ( $slug ) {
         ? remove_query_arg( [ 'solution_tag', 'solution_page' ] )
         : add_query_arg( [ 'solution_tag' => $slug, 'solution_page' => false ] );
 };
-$active_filter_slug  = $active_tag === '' ? 'all' : $active_tag;
-$active_filter_label = '';
+
+$active_group = '';
+if ( $active_tag === '' ) {
+    $active_group = 'all';
+} elseif ( in_array( $active_tag, $bookmark_professional_slugs, true ) ) {
+    $active_group = 'professional';
+} elseif ( in_array( $active_tag, $bookmark_ready_slugs, true ) ) {
+    $active_group = 'ready';
+} elseif ( $active_tag === 'custom' ) {
+    $active_group = 'custom';
+}
+
+$filter_label_lookup = [];
 foreach ( $filters as $filter ) {
-    if ( (string) $filter['slug'] === $active_filter_slug ) {
-        $active_filter_label = trim( (string) ( $is_en ? $filter['label_en'] : $filter['label_zh'] ) );
-        break;
+    $slug = (string) ( $filter['slug'] ?? '' );
+    if ( $slug === '' ) {
+        continue;
     }
+    $filter_label_lookup[ $slug ] = [
+        'zh' => trim( (string) ( $filter['label_zh'] ?? '' ) ),
+        'en' => trim( (string) ( $filter['label_en'] ?? '' ) ),
+    ];
 }
-if ( $active_filter_label === '' ) {
-    $active_filter_label = $is_en ? 'All' : '全部';
-}
+$bookmark_label = function ( $slug, $fallback_zh, $fallback_en ) use ( $filter_label_lookup, $is_en ) {
+    $language = $is_en ? 'en' : 'zh';
+    if ( isset( $filter_label_lookup[ $slug ][ $language ] ) && $filter_label_lookup[ $slug ][ $language ] !== '' ) {
+        return $filter_label_lookup[ $slug ][ $language ];
+    }
+    return $is_en ? $fallback_en : $fallback_zh;
+};
+$bookmark_groups = [
+    'professional' => [
+        'label'       => $is_en ? 'Professional Services' : '专业服务',
+        'label_short' => 'Services',
+        'menu_class'  => 'sols-bookmark-menu--professional',
+        'items'      => [
+            [ 'slug' => 'brand-marketing', 'label' => $bookmark_label( 'brand-marketing', '品牌与营销', 'Brand & Marketing' ) ],
+            [ 'slug' => 'web-ecommerce', 'label' => $bookmark_label( 'web-ecommerce', '网站与电商', 'Website & E-commerce' ) ],
+            [ 'slug' => 'visual-design', 'label' => $bookmark_label( 'visual-design', '视觉设计创意', 'Visual Design & Creative' ) ],
+            [ 'slug' => 'content-video', 'label' => $bookmark_label( 'content-video', '文案内容与视频', 'Copy, Content & Video' ) ],
+            [ 'slug' => 'pr-compliance', 'label' => $bookmark_label( 'pr-compliance', '公关与合规', 'PR & Compliance' ) ],
+        ],
+    ],
+    'ready' => [
+        'label'       => $is_en ? 'Ready-to-Use Solutions' : '即用方案',
+        'label_short' => 'Ready',
+        'menu_class'  => 'sols-bookmark-menu--ready',
+        'items'      => [
+            [ 'slug' => 'reusable-industry-solutions', 'label' => $bookmark_label( 'reusable-industry-solutions', '可复用行业方案', 'Reusable Industry Solutions' ) ],
+            [ 'slug' => 'industry-research-reports', 'label' => $bookmark_label( 'industry-research-reports', '行业调研报告', 'Industry Research Reports' ) ],
+        ],
+    ],
+];
 
 $solutions_result = function_exists('hireai_get_solution_products_result')
     ? hireai_get_solution_products_result([
@@ -147,108 +195,185 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
     justify-content: center;
 }
 
-/* v3.11.21: 场景筛选——≥768px 用 .sols-tabs 横排 chip，<768px 切到本下拉。
-   Hello Elementor 父主题 reset.css 的 [type="button"]:hover/:focus,
-   button:hover/:focus { background-color:#c36 } 权重 (0,2,0)，这里统一用
-   .sols-tabs-wrap 作用域把各状态提到 (0,3,0)，不使用 !important。 */
-.sols-filter {
-    display: none;
+/* 2026-12-31: 商城分类筛选条改版（A 方案）
+   4 个直角书签：全部 / 专业服务 / 即用方案 / 定制方案；专业服务、即用方案为下拉分组。
+   未选中浅金渐变 + 金描边，选中/展开深金渐变反白；字体沿用站内现有字体栈与字号字重。
+   Hello Elementor reset.css 的 button:hover/:focus (0,2,0) 仍在，这里全部用
+   .sols-tabs-wrap 作用域提高到 (0,3,0)+，不使用 !important。 */
+.sols-tabs-wrap .sols-tabs.sols-bookmark-tabs {
     position: relative;
-    width: 100%;
-    max-width: 100%;
-}
-.sols-tabs-wrap .sols-filter__trigger {
+    z-index: 5;
     display: flex;
+    align-items: flex-end;
+    flex-wrap: nowrap;
+    gap: 6px;
+    height: 66px;
+    margin: 0 0 28px;
+    padding: 0;
+    border-bottom: 1px solid #cdb98f;
+}
+.sols-tabs-wrap .sols-tabs.sols-bookmark-tabs::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -1px;
+    height: 1px;
+    background: linear-gradient(90deg, #b28a3b 0 34%, #d8ccb7 34% 100%);
+    pointer-events: none;
+}
+.sols-tabs-wrap .sols-bookmark-item {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    align-self: stretch;
+    flex: 0 0 auto;
+    height: 66px;
+}
+.sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab {
+    position: relative;
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-    max-width: 100%;
-    min-height: 48px;
-    padding: 10px 16px;
-    border: 1px solid rgba(119, 90, 25, .65);
-    border-radius: 4px;
-    background-color: #775a19;
-    background-image: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
-    color: #fff;
-    -webkit-text-fill-color: #fff;
+    justify-content: center;
+    min-width: 132px;
+    height: 59px;
+    padding: 4px 24px 0;
+    gap: 8px;
+    border: 1px solid #af8431;
+    border-bottom-color: transparent;
+    border-radius: 0;
+    background-color: #fffdf8;
+    background-image: linear-gradient(180deg, #fffdf8 0%, #f4e7ce 100%);
+    color: #725415;
+    -webkit-text-fill-color: #725415;
+    clip-path: polygon(0 9px, 9px 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .62);
+    filter: drop-shadow(0 4px 5px rgba(73, 52, 14, .07));
+    cursor: pointer;
     font-family: var(--font-label, 'Inter', sans-serif);
     font-size: 14px;
     font-weight: 600;
     letter-spacing: .04em;
-    line-height: 1.3;
-    text-align: left;
-    cursor: pointer;
-    transition: box-shadow .2s ease, border-color .2s ease;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: height 140ms ease, background 140ms ease, color 140ms ease;
 }
-.sols-tabs-wrap .sols-filter__trigger:hover,
-.sols-tabs-wrap .sols-filter__trigger:focus,
-.sols-tabs-wrap .sols-filter__trigger:active,
-.sols-tabs-wrap .sols-filter__trigger[aria-expanded="true"] {
-    border-color: rgba(119, 90, 25, .65);
-    background-color: #775a19;
-    background-image: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
-    color: #fff;
-    -webkit-text-fill-color: #fff;
-    outline: 0;
-    box-shadow: 0 6px 18px rgba(119, 90, 25, .22);
+.sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: 15px;
+    inset-block-start: 10px;
+    width: 26px;
+    height: 1px;
+    background: rgba(119, 90, 25, .38);
+}
+.sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab:hover,
+.sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab:focus {
+    background-color: #fff8e8;
+    background-image: linear-gradient(180deg, #fffefb 0%, #fff8e8 100%);
+    color: #5d4514;
+    -webkit-text-fill-color: #5d4514;
     text-decoration: none;
 }
-.sols-tabs-wrap .sols-filter__trigger:focus-visible {
-    outline: 2px solid #775a19;
-    outline-offset: 2px;
-    box-shadow: 0 0 0 3px rgba(233, 193, 118, .35);
+.sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab:focus-visible {
+    outline: 2px solid #8e681f;
+    outline-offset: 3px;
 }
-.sols-filter__value {
-    flex: 1 1 auto;
+.sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab.is-active,
+.sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab[aria-expanded="true"],
+.sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab.is-active:hover,
+.sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab.is-active:focus,
+.sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab[aria-expanded="true"]:hover,
+.sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab[aria-expanded="true"]:focus {
+    height: 66px;
+    padding-top: 8px;
+    border-color: #8f681d;
+    background-color: #765418;
+    background-image: linear-gradient(108deg, #765418 0%, #9b6f20 56%, #dfb55f 100%);
+    color: #fff;
+    -webkit-text-fill-color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -2px 0 rgba(68, 45, 6, .16);
+    filter: drop-shadow(0 7px 8px rgba(73, 48, 8, .17));
+    text-shadow: 0 1px 1px rgba(55, 37, 6, .35);
+}
+.sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab.is-active::after,
+.sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab[aria-expanded="true"]::after {
+    background: rgba(255, 255, 255, .3);
+}
+/* 展开任一下拉时，其他选中书签退回未选中态，展开中的书签保持金色激活态。 */
+.sols-tabs-wrap .sols-bookmark-tabs.is-menu-open .sols-bookmark-tab.is-active:not([aria-expanded="true"]) {
+    height: 59px;
+    padding-top: 4px;
+    border-color: #af8431;
+    background-color: #fffdf8;
+    background-image: linear-gradient(180deg, #fffdf8 0%, #f4e7ce 100%);
+    color: #725415;
+    -webkit-text-fill-color: #725415;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .62);
+    filter: drop-shadow(0 4px 5px rgba(73, 52, 14, .07));
+    text-shadow: none;
+}
+.sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab .sols-bookmark-label {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.sols-filter__icon {
-    flex: 0 0 auto;
-    width: 16px;
-    height: 16px;
-    color: currentColor;
-    transition: transform .2s ease;
-}
-.sols-filter__trigger[aria-expanded="true"] .sols-filter__icon {
-    transform: rotate(180deg);
-}
-.sols-tabs-wrap .sols-filter__menu {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
-    right: 0;
-    z-index: 60;
-    max-height: min(60vh, 360px);
-    margin: 0;
-    padding: 6px;
-    overflow-x: hidden;
-    overflow-y: auto;
-    border: 1px solid rgba(119, 90, 25, .35);
-    border-radius: 4px;
-    background-color: #fff;
-    background-image: none;
-    box-shadow: 0 16px 40px rgba(26, 28, 28, .14);
-    box-sizing: border-box;
-}
-.sols-filter__menu[hidden] {
+.sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab .sols-bookmark-label--short {
     display: none;
 }
-.sols-tabs-wrap .sols-filter__option {
+.sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+    color: currentColor;
+    transition: transform 140ms ease;
+}
+.sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+.sols-tabs-wrap .sols-bookmark-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 60;
+    width: 318px;
+    max-width: calc(100vw - 24px);
+    margin: 0;
+    padding: 0;
+    border: 1px solid #d9cdb7;
+    border-top: 2px solid #a97e2a;
+    border-radius: 0;
+    background: #fff;
+    box-shadow: 0 18px 46px rgba(57, 42, 12, .09);
+    color: var(--ink, #1a1c1c);
+    overflow: hidden;
+    box-sizing: border-box;
+}
+.sols-tabs-wrap .sols-bookmark-menu[hidden] {
+    display: none;
+}
+.sols-tabs-wrap .sols-bookmark-menu--ready {
+    width: 286px;
+}
+.sols-tabs-wrap .sols-bookmark-menu .sols-bookmark-option {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     width: 100%;
-    min-height: 48px;
-    padding: 12px 14px;
+    min-height: 53px;
+    padding: 0 18px;
+    gap: 16px;
     border: 0;
-    border-radius: 3px;
-    background-color: transparent;
+    border-bottom: 1px solid #ece6db;
+    border-radius: 0;
+    background-color: #fff;
     background-image: none;
-    color: #1a1c1c;
-    -webkit-text-fill-color: #1a1c1c;
+    color: #342e22;
+    -webkit-text-fill-color: #342e22;
+    cursor: pointer;
     font-family: var(--font-label, 'Inter', sans-serif);
     font-size: 14px;
     font-weight: 500;
@@ -258,33 +383,104 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
     text-decoration: none;
     white-space: normal;
     overflow-wrap: anywhere;
-    transition: background-color .2s ease, color .2s ease;
+    transition: background-color 120ms ease, color 120ms ease, padding 120ms ease;
 }
-.sols-tabs-wrap .sols-filter__option:hover,
-.sols-tabs-wrap .sols-filter__option:focus,
-.sols-tabs-wrap .sols-filter__option:focus-visible,
-.sols-tabs-wrap .sols-filter__option:active {
-    background-color: rgba(233, 193, 118, .18);
+.sols-tabs-wrap .sols-bookmark-menu .sols-bookmark-option:last-child {
+    border-bottom: 0;
+}
+.sols-tabs-wrap .sols-bookmark-menu .sols-bookmark-option:hover,
+.sols-tabs-wrap .sols-bookmark-menu .sols-bookmark-option:focus-visible {
+    padding-inline-start: 22px;
+    background-color: #faf2e2;
     background-image: none;
-    color: #1a1c1c;
-    -webkit-text-fill-color: #1a1c1c;
+    color: #5d4514;
+    -webkit-text-fill-color: #5d4514;
+    text-decoration: none;
+}
+.sols-tabs-wrap .sols-bookmark-menu .sols-bookmark-option:focus-visible {
     outline: 2px solid rgba(119, 90, 25, .55);
     outline-offset: -2px;
-    box-shadow: none;
 }
-.sols-tabs-wrap .sols-filter__option.is-active,
-.sols-tabs-wrap .sols-filter__option[aria-selected="true"] {
-    background-color: rgba(233, 193, 118, .22);
-    background-image: none;
-    box-shadow: inset 3px 0 0 #775a19;
-    color: #775a19;
-    -webkit-text-fill-color: #775a19;
+.sols-tabs-wrap .sols-bookmark-menu .sols-bookmark-option.is-active,
+.sols-tabs-wrap .sols-bookmark-menu .sols-bookmark-option[aria-current="page"] {
+    background-color: #fbf3e1;
+    color: #5d4514;
+    -webkit-text-fill-color: #5d4514;
     font-weight: 700;
 }
-@media (max-width: 767px) {
-    .sols-tabs { display: none; }
-    .sols-filter { display: block; }
-    .sols-tabs-wrap { margin-top: 24px; }
+@media (max-width: 720px) {
+    .sols-tabs-wrap {
+        margin-top: 24px;
+    }
+    .sols-tabs-wrap .sols-tabs.sols-bookmark-tabs {
+        display: grid;
+        grid-template-columns: .84fr 1.08fr 1.08fr 1.08fr;
+        height: 57px;
+        gap: 3px;
+        margin-bottom: 24px;
+        overflow: visible;
+    }
+    .sols-tabs-wrap .sols-bookmark-item {
+        min-width: 0;
+        height: 57px;
+    }
+    .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab {
+        width: 100%;
+        min-width: 0;
+        height: 52px;
+        padding: 3px 8px 0;
+        gap: 4px;
+        clip-path: polygon(0 7px, 7px 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+        font-size: 13px;
+        letter-spacing: 0;
+    }
+    .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab::after {
+        inset-inline-start: 10px;
+        inset-block-start: 8px;
+        width: 16px;
+    }
+    .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab.is-active,
+    .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab[aria-expanded="true"],
+    .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab.is-active:hover,
+    .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab.is-active:focus,
+    .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab[aria-expanded="true"]:hover,
+    .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab[aria-expanded="true"]:focus {
+        height: 57px;
+        padding-top: 6px;
+    }
+    .sols-tabs-wrap .sols-bookmark-tabs.is-menu-open .sols-bookmark-tab.is-active:not([aria-expanded="true"]) {
+        height: 52px;
+        padding-top: 3px;
+    }
+    .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab svg {
+        width: 11px;
+        height: 11px;
+    }
+    .sols-tabs-wrap .sols-bookmark-menu,
+    .sols-tabs-wrap .sols-bookmark-menu--ready {
+        position: fixed;
+        left: 18px;
+        right: 18px;
+        top: var(--sols-bookmark-menu-top, 220px);
+        width: auto;
+        max-width: none;
+    }
+    .sols-tabs-wrap .sols-bookmark-menu .sols-bookmark-option {
+        min-height: 50px;
+        padding: 0 16px;
+    }
+    .sols-tabs-wrap .sols-bookmark-menu .sols-bookmark-option:hover,
+    .sols-tabs-wrap .sols-bookmark-menu .sols-bookmark-option:focus-visible {
+        padding-inline-start: 20px;
+    }
+}
+@media (max-width: 899px) {
+    html[lang^="en"] .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab .sols-bookmark-label--full {
+        display: none;
+    }
+    html[lang^="en"] .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab .sols-bookmark-label--short {
+        display: inline;
+    }
 }
 
 /* 卡片网格 */
@@ -493,61 +689,72 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
         <div style="width:1px;height:40px;background:linear-gradient(180deg,#775a19,transparent);margin:20px auto 0"></div>
     </header>
 
-    <!-- ============== 场景筛选：≥768px 横排 chip / <768px 下拉 ============== -->
-    <section class="sols-tabs-wrap" aria-label="<?php echo esc_attr( $is_en ? 'Filter by solution category' : '按场景筛选方案' ); ?>">
-        <nav class="sols-tabs" aria-label="<?php echo esc_attr( $is_en ? 'Solution category filters' : '场景筛选' ); ?>" data-sols-tabs>
-            <?php foreach ( $filters as $filter ) :
-                $chip_slug = (string) $filter['slug'];
-                $chip_label = $is_en ? $filter['label_en'] : $filter['label_zh'];
-                $chip_href = $solution_filter_href( $chip_slug );
-                $chip_active = $chip_slug === $active_filter_slug;
-            ?>
-                <a class="sols-tab<?php echo $chip_active ? ' is-active' : ''; ?>"
-                   aria-current="<?php echo $chip_active ? 'true' : 'false'; ?>"
-                   href="<?php echo esc_url( $chip_href ); ?>">
-                    <?php echo esc_html( $chip_label ); ?>
+    <!-- ============== 分类筛选：4 个直角书签（全部 / 专业服务 / 即用方案 / 定制方案） ============== -->
+    <section class="sols-tabs-wrap sols-bookmark-filter" aria-label="<?php echo esc_attr( $is_en ? 'Filter by solution category' : '按场景筛选方案' ); ?>" data-sols-bookmark-filter>
+        <nav class="sols-tabs sols-bookmark-tabs" aria-label="<?php echo esc_attr( $is_en ? 'Solution category filters' : '场景筛选' ); ?>" data-sols-tabs data-sols-bookmark-tabs>
+            <div class="sols-bookmark-item">
+                <a class="sols-bookmark-tab<?php echo $active_group === 'all' ? ' is-active' : ''; ?>"
+                   href="<?php echo esc_url( $solution_filter_href( 'all' ) ); ?>"
+                   aria-label="<?php echo esc_attr( $is_en ? 'All' : '全部' ); ?>"
+                   <?php if ( $active_group === 'all' ) : ?>aria-current="page"<?php endif; ?>>
+                    <span class="sols-bookmark-label sols-bookmark-label--full"><?php echo esc_html( $is_en ? 'All' : '全部' ); ?></span>
+                    <?php if ( $is_en ) : ?>
+                        <span class="sols-bookmark-label sols-bookmark-label--short">All</span>
+                    <?php endif; ?>
                 </a>
-            <?php endforeach; ?>
-        </nav>
-
-        <div class="sols-filter" data-sols-filter>
-            <button type="button"
-                    class="sols-filter__trigger"
-                    id="sols-filter-trigger"
-                    aria-haspopup="listbox"
-                    aria-expanded="false"
-                    aria-controls="sols-filter-menu"
-                    aria-labelledby="sols-filter-label sols-filter-value"
-                    data-sols-filter-trigger>
-                <span class="screen-reader-text" id="sols-filter-label"><?php echo esc_html( $is_en ? 'Filter by solution category' : '按场景筛选方案' ); ?></span>
-                <span class="sols-filter__value" id="sols-filter-value" data-sols-filter-value><?php echo esc_html( $active_filter_label ); ?></span>
-                <svg class="sols-filter__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-                    <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </button>
-            <div class="sols-filter__menu"
-                 id="sols-filter-menu"
-                 role="listbox"
-                 aria-label="<?php echo esc_attr( $is_en ? 'Solution category filters' : '场景筛选' ); ?>"
-                 data-sols-filter-menu
-                 hidden>
-                <?php foreach ( $filters as $filter ) :
-                    $option_slug = (string) $filter['slug'];
-                    $option_label = $is_en ? $filter['label_en'] : $filter['label_zh'];
-                    $option_href = $solution_filter_href( $option_slug );
-                    $option_active = $option_slug === $active_filter_slug;
-                ?>
-                <a class="sols-filter__option<?php echo $option_active ? ' is-active' : ''; ?>"
-                   role="option"
-                   aria-selected="<?php echo $option_active ? 'true' : 'false'; ?>"
-                   tabindex="-1"
-                   href="<?php echo esc_url( $option_href ); ?>"
-                   data-sols-filter-option>
-                    <?php echo esc_html( $option_label ); ?>
-                </a>
-                <?php endforeach; ?>
             </div>
-        </div>
+            <?php foreach ( $bookmark_groups as $group_key => $group ) :
+                $trigger_id = 'sols-bookmark-trigger-' . $group_key;
+                $menu_id    = 'sols-bookmark-menu-' . $group_key;
+                $group_active = $active_group === $group_key;
+            ?>
+            <div class="sols-bookmark-item">
+                <button type="button"
+                        class="sols-bookmark-tab sols-bookmark-trigger<?php echo $group_active ? ' is-active' : ''; ?>"
+                        id="<?php echo esc_attr( $trigger_id ); ?>"
+                        aria-label="<?php echo esc_attr( $group['label'] ); ?>"
+                        aria-expanded="false"
+                        aria-haspopup="true"
+                        aria-controls="<?php echo esc_attr( $menu_id ); ?>"
+                        data-sols-menu-trigger>
+                    <span class="sols-bookmark-label sols-bookmark-label--full"><?php echo esc_html( $group['label'] ); ?></span>
+                    <?php if ( $is_en ) : ?>
+                        <span class="sols-bookmark-label sols-bookmark-label--short"><?php echo esc_html( $group['label_short'] ); ?></span>
+                    <?php endif; ?>
+                    <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                        <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+                <div class="sols-bookmark-menu <?php echo esc_attr( $group['menu_class'] ); ?>"
+                     id="<?php echo esc_attr( $menu_id ); ?>"
+                     aria-label="<?php echo esc_attr( $group['label'] ); ?>"
+                     data-sols-menu
+                     hidden>
+                    <?php foreach ( $group['items'] as $item ) :
+                        $item_active = $active_tag === $item['slug'];
+                    ?>
+                    <a class="sols-bookmark-option<?php echo $item_active ? ' is-active' : ''; ?>"
+                       href="<?php echo esc_url( $solution_filter_href( $item['slug'] ) ); ?>"
+                       <?php if ( $item_active ) : ?>aria-current="page"<?php endif; ?>
+                       data-sols-menu-option>
+                        <span><?php echo esc_html( $item['label'] ); ?></span>
+                    </a>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php endforeach; ?>
+            <div class="sols-bookmark-item">
+                <a class="sols-bookmark-tab<?php echo $active_group === 'custom' ? ' is-active' : ''; ?>"
+                   href="<?php echo esc_url( $solution_filter_href( 'custom' ) ); ?>"
+                   aria-label="<?php echo esc_attr( $is_en ? 'Custom Solutions' : '定制方案' ); ?>"
+                   <?php if ( $active_group === 'custom' ) : ?>aria-current="page"<?php endif; ?>>
+                    <span class="sols-bookmark-label sols-bookmark-label--full"><?php echo esc_html( $is_en ? 'Custom Solutions' : '定制方案' ); ?></span>
+                    <?php if ( $is_en ) : ?>
+                        <span class="sols-bookmark-label sols-bookmark-label--short">Custom</span>
+                    <?php endif; ?>
+                </a>
+            </div>
+        </nav>
     </section>
 
     <!-- ============== 商品列表：每页 9 个，顶部/底部翻页 ============== -->
@@ -641,101 +848,185 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
 (function () {
     'use strict';
 
-    var filter = document.querySelector('[data-sols-filter]');
-    var trigger = document.querySelector('[data-sols-filter-trigger]');
-    var menu = document.querySelector('[data-sols-filter-menu]');
-    var options = Array.prototype.slice.call(document.querySelectorAll('[data-sols-filter-option]'));
-
-    if (!filter || !trigger || !menu || !options.length) {
+    var root = document.querySelector('[data-sols-bookmark-filter]');
+    if (!root) {
         return;
     }
 
-    function isOpen() {
+    var tabs = root.querySelector('[data-sols-bookmark-tabs]');
+    var triggers = Array.prototype.slice.call(root.querySelectorAll('[data-sols-menu-trigger]'));
+    if (!tabs || !triggers.length) {
+        return;
+    }
+
+    function menuFor(trigger) {
+        var id = trigger.getAttribute('aria-controls');
+        return id ? document.getElementById(id) : null;
+    }
+
+    function optionsFor(menu) {
+        return Array.prototype.slice.call(menu.querySelectorAll('[data-sols-menu-option]'));
+    }
+
+    function isOpen(trigger) {
         return trigger.getAttribute('aria-expanded') === 'true';
     }
 
-    function activeOption() {
-        return options.filter(function (option) {
-            return option.getAttribute('aria-selected') === 'true';
-        })[0] || options[0];
+    function isMobile() {
+        return window.matchMedia('(max-width: 720px)').matches;
     }
 
-    function closeFilter(returnFocus) {
-        menu.setAttribute('hidden', '');
-        trigger.setAttribute('aria-expanded', 'false');
-        if (returnFocus) {
-            trigger.focus();
+    function positionMenu(trigger, menu) {
+        if (isMobile()) {
+            var rect = trigger.getBoundingClientRect();
+            menu.style.setProperty('--sols-bookmark-menu-top', Math.round(rect.bottom) + 'px');
+        } else {
+            menu.style.removeProperty('--sols-bookmark-menu-top');
         }
     }
 
-    function openFilter() {
+    function closeMenus(returnFocus) {
+        triggers.forEach(function (trigger) {
+            if (!isOpen(trigger)) {
+                return;
+            }
+            trigger.setAttribute('aria-expanded', 'false');
+            var menu = menuFor(trigger);
+            if (menu) {
+                menu.setAttribute('hidden', '');
+            }
+            if (returnFocus === true) {
+                trigger.focus();
+            }
+        });
+        tabs.classList.remove('is-menu-open');
+    }
+
+    function openMenu(trigger, focusTarget) {
+        triggers.forEach(function (other) {
+            if (other === trigger) {
+                return;
+            }
+            other.setAttribute('aria-expanded', 'false');
+            var otherMenu = menuFor(other);
+            if (otherMenu) {
+                otherMenu.setAttribute('hidden', '');
+            }
+        });
+
+        var menu = menuFor(trigger);
+        if (!menu) {
+            return;
+        }
+        positionMenu(trigger, menu);
         menu.removeAttribute('hidden');
         trigger.setAttribute('aria-expanded', 'true');
-        var selected = activeOption();
-        if (selected) {
-            selected.focus();
+        tabs.classList.add('is-menu-open');
+
+        if (focusTarget) {
+            var options = optionsFor(menu);
+            if (options.length) {
+                options[focusTarget === 'last' ? options.length - 1 : 0].focus();
+            }
         }
     }
 
-    trigger.addEventListener('click', function () {
-        if (isOpen()) {
-            closeFilter(false);
-        } else {
-            openFilter();
-        }
-    });
-
-    trigger.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape' && isOpen()) {
-            event.preventDefault();
-            closeFilter(true);
+    triggers.forEach(function (trigger) {
+        var menu = menuFor(trigger);
+        if (!menu) {
             return;
         }
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
+
+        trigger.addEventListener('click', function (event) {
             event.preventDefault();
-            openFilter();
-            if (event.key === 'Home') {
-                options[0].focus();
-            } else if (event.key === 'End') {
-                options[options.length - 1].focus();
+            event.stopPropagation();
+            if (isOpen(trigger)) {
+                closeMenus(false);
+            } else {
+                openMenu(trigger, '');
             }
-        }
-    });
+        });
 
-    menu.addEventListener('keydown', function (event) {
-        var currentIndex = options.indexOf(document.activeElement);
+        trigger.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && isOpen(trigger)) {
+                event.preventDefault();
+                closeMenus(true);
+                return;
+            }
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
+                event.preventDefault();
+                openMenu(trigger, (event.key === 'ArrowUp' || event.key === 'End') ? 'last' : 'first');
+            }
+        });
 
-        if (event.key === 'Escape') {
-            event.preventDefault();
-            closeFilter(true);
-            return;
-        }
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-            event.preventDefault();
-            var direction = event.key === 'ArrowDown' ? 1 : -1;
-            var nextIndex = currentIndex < 0 ? 0 : (currentIndex + direction + options.length) % options.length;
-            options[nextIndex].focus();
-            return;
-        }
-        if (event.key === 'Home' || event.key === 'End') {
-            event.preventDefault();
-            options[event.key === 'Home' ? 0 : options.length - 1].focus();
-        }
+        menu.addEventListener('keydown', function (event) {
+            var options = optionsFor(menu);
+            if (!options.length) {
+                return;
+            }
+            var currentIndex = options.indexOf(document.activeElement);
+
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeMenus(true);
+                return;
+            }
+            if (event.key === 'Tab') {
+                closeMenus(false);
+                return;
+            }
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                var direction = event.key === 'ArrowDown' ? 1 : -1;
+                var nextIndex = currentIndex < 0 ? 0 : (currentIndex + direction + options.length) % options.length;
+                options[nextIndex].focus();
+                return;
+            }
+            if (event.key === 'Home' || event.key === 'End') {
+                event.preventDefault();
+                options[event.key === 'Home' ? 0 : options.length - 1].focus();
+            }
+        });
     });
 
     document.addEventListener('click', function (event) {
-        if (isOpen() && !filter.contains(event.target)) {
-            closeFilter(false);
+        if (!root.contains(event.target)) {
+            closeMenus(false);
         }
     });
 
-    filter.addEventListener('focusout', function () {
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && tabs.classList.contains('is-menu-open')) {
+            closeMenus(true);
+        }
+    });
+
+    root.addEventListener('focusout', function () {
         window.setTimeout(function () {
-            if (isOpen() && !filter.contains(document.activeElement)) {
-                closeFilter(false);
+            if (!root.contains(document.activeElement)) {
+                closeMenus(false);
             }
         }, 0);
     });
+
+    function repositionOpenMenus() {
+        triggers.forEach(function (trigger) {
+            if (!isOpen(trigger)) {
+                return;
+            }
+            var menu = menuFor(trigger);
+            if (menu) {
+                positionMenu(trigger, menu);
+            }
+        });
+    }
+
+    window.addEventListener('resize', repositionOpenMenus);
+    window.addEventListener('scroll', function () {
+        if (isMobile()) {
+            repositionOpenMenus();
+        }
+    }, { passive: true });
 })();
 </script>
 
