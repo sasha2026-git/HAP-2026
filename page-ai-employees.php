@@ -225,10 +225,10 @@ $raw_rows = array_slice($raw_rows, ($current_page - 1) * $per_page, $per_page);
     margin: 0 auto clamp(28px, 4vw, 48px);
     max-width: 720px;
 }
-/* v3.0.6: letter-spacing 0.1em (DESIGN.md label-md letterSpacing) — was 0.3em (way too wide); font uses Montserrat */
+/* label-md: 0.1em tracking — was 0.3em; uses theme label token */
 .lb-att-head__kicker {
     display: block;
-    font-family: var(--font-label, 'Montserrat', 'Inter'), sans-serif;
+    font-family: var(--font-label);
     font-size: var(--fs-label, 12px);
     font-weight: 600;
     letter-spacing: 0.1em;
@@ -254,9 +254,9 @@ $raw_rows = array_slice($raw_rows, ($current_page - 1) * $per_page, $per_page);
     margin: 0 auto clamp(40px, 6vw, 64px);
     max-width: 980px;
 }
-/* v3.0.6: letter-spacing 0.1em (DESIGN.md label-md letterSpacing) — was 0.14em; font uses Montserrat */
+/* label-md: 0.1em tracking — was 0.14em; uses theme label token */
 .lb-att-tab {
-    font-family: var(--font-label, 'Montserrat', 'Inter'), sans-serif;
+    font-family: var(--font-label);
     font-size: var(--fs-label, 12px);
     font-weight: 500;
     letter-spacing: 0.1em;
@@ -382,11 +382,9 @@ $raw_rows = array_slice($raw_rows, ($current_page - 1) * $per_page, $per_page);
     border-bottom: 1px solid var(--lb-att-line);
 }
 
-/* CTA tweaks: keep on cream background, not surface-low
-   v3.0.8: .lb-cta__heading 保留 italic（Stitch 设计稿允许 display 用 italic） */
+/* CTA tweaks: keep on cream background, not surface-low */
 .lb-att .lb-cta__heading,
 .lb-att .lb-cta__heading span {
-    font-style: italic;
     color: #775a19;
 }
 

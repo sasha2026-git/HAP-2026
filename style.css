@@ -35,8 +35,7 @@ Text Domain:  hireaipeople
   font-weight: 100 900;
   font-display: swap;
 }
-/* v3.3.0: Removed dead @font-face for Montserrat/Manrope/Hanken Grotesk
-   (spec §1 only uses Playfair Display + Inter for English).
+/* v3.3.0: English font stack uses Playfair Display + Inter only.
    --font-body-en / --font-label-en fallback to Inter cleanly. */
 
 @font-face {
@@ -98,8 +97,7 @@ Text Domain:  hireaipeople
   --font-serif: 'Playfair Display', 'Noto Serif SC', 'Noto Serif CJK SC', 'Songti SC', 'SimSun', serif;
   --fd: 'Playfair Display', serif;
   --txt-v: #444748;
-  /* v3.0.6: per hireaipeople.txt — English body prefers Montserrat; Chinese falls back to Noto Sans SC */
-  /* v3.0.7: 主 --font-body/--font-label 移除 Montserrat (woff2 未下载) — 避免系统字体错位 */
+  /* English body uses Inter; Chinese falls back to Noto Sans SC. */
   --font-body: 'Inter', 'Noto Sans SC', 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --font-label: 'Inter', 'Noto Sans SC', 'PingFang SC', sans-serif;
 
@@ -109,8 +107,8 @@ Text Domain:  hireaipeople
   --fs-h3: clamp(20px, 1.8vw, 24px);
   --fs-h4: clamp(17px, 1.6vw, 20px);
   /* v3.0.6: align body sizes to DESIGN.md typography tokens */
-  --fs-body-lg: 18px;             /* body-lg: Inter/Montserrat 18 / 400 / 1.6 */
-  --fs-body: 16px;                /* body-md: Inter/Montserrat 16 / 400 / 1.6 */
+  --fs-body-lg: 18px;             /* body-lg: Inter/Noto Sans SC 18 / 400 / 1.6 */
+  --fs-body: 16px;                /* body-md: Inter/Noto Sans SC 16 / 400 / 1.6 */
   --fs-label: 12px;
   /* v3.3.0: spec §2 label-md = 14px Inter 600 (DESIGN.md label-md token) */
   --fs-label-md: 14px;
@@ -122,13 +120,11 @@ Text Domain:  hireaipeople
   /* v3.0.5-fontsize: Design_System 对齐（font + fs 语言专属 + ls） */
   --font-display-en: 'Playfair Display', Georgia, serif;
   --font-display-zh: 'Noto Serif SC', 'Songti SC', serif;
-  /* v3.0.6: switch English body/label to Montserrat per hireaipeople.txt */
-  /* v3.3.0: spec §1 — English uses Playfair Display + Inter only; Montserrat废弃
-     (was: Montserrat fallback @font-face removed; --font-body-en = Inter directly) */
+  /* v3.3.0: English body uses Inter only. */
   --font-body-en: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   /* v3.0.7: 完整中文 fallback 链（避免中文回退到系统字体错位） */
   --font-body-zh: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif;
-  /* v3.3.0: spec §1 — label 也用 Inter only (Montserrat废弃) */
+  /* v3.3.0: English label uses Inter only. */
   --font-label-en: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   --font-label-zh: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --fs-display-en: clamp(40px, 5.5vw, 72px);
@@ -698,7 +694,7 @@ body.woocommerce-page .hai-header__logo {
 /* v3.0.6: letter-spacing 0.1em (DESIGN.md label-md letterSpacing) — was 0.08em */
 /* v3.1.0 (Bug 4): 浅金色背景 + 金色细描边，与「我的账户」黑字协调但带品牌色 */
 .hai-header__lang {
-  font-family: var(--font-label, 'Montserrat', 'Inter'), sans-serif;
+  font-family: var(--font-label);
   /* v3.5.7-p12 (header layout fix): shrink lang pill so it fits at 1280px. */
   font-size: 11px;
   font-weight: 600;
@@ -1197,7 +1193,6 @@ body .mobile-drawer .mobile-drawer__menu .current-menu-item > a {
 
 .hero__title-line--accent {
   color: var(--primary);
-  font-style: italic;
   font-weight: 300;
 }
 
@@ -3445,7 +3440,7 @@ body .hai-header__menu-toggle svg {
   margin-bottom: clamp(64px, 8vw, 120px);
 }
 .lb-hero__kicker {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-label);
   font-size: var(--fs-label);
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -3454,7 +3449,7 @@ body .hai-header__menu-toggle svg {
   margin-bottom: 24px;
 }
 .lb-hero__title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-serif);
   font-size: var(--fs-display);
   font-weight: 700;
   line-height: 1.1;
@@ -3568,10 +3563,10 @@ body .hai-header__menu-toggle svg {
 }
 
 /* 文字内容 */
-/* v3.0.6: letter-spacing 0.1em (DESIGN.md label-md letterSpacing); font uses Montserrat (English body spec) */
+/* label-md: 0.1em tracking; uses theme label token */
 .lb-row__kicker {
   display: block;
-  font-family: var(--font-label, 'Montserrat', 'Inter'), sans-serif;
+  font-family: var(--font-label);
   font-size: var(--fs-label);
   font-weight: 500;
   letter-spacing: 0.1em;
@@ -3580,16 +3575,16 @@ body .hai-header__menu-toggle svg {
   margin-bottom: 16px;
 }
 .lb-row__title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-serif);
   font-size: var(--fs-h1);
   font-weight: 600;
   line-height: 1.2;
   color: var(--lb-on-surface);
   margin-bottom: 24px;
 }
-/* v3.0.6: line-height 1.6 (DESIGN.md body lineHeight); font uses Montserrat (English body spec) */
+/* body line-height 1.6; uses theme body token */
 .lb-row__desc {
-  font-family: var(--font-body, 'Montserrat', 'Inter'), sans-serif;
+  font-family: var(--font-body);
   font-size: var(--fs-body);
   font-weight: 400;
   line-height: 1.6;
@@ -3606,7 +3601,7 @@ body .hai-header__menu-toggle svg {
   min-height: 56px;
   padding: 16px 40px;
   border-radius: 999px;
-  font-family: var(--font-label, 'Montserrat', 'Inter'), sans-serif;
+  font-family: var(--font-label);
   font-size: var(--fs-button);
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -3658,17 +3653,15 @@ body .hai-header__menu-toggle svg {
   margin-inline: auto;
 }
 .lb-cta__heading {
-  font-style: italic;
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-serif);
   font-size: var(--fs-h1);
   font-weight: 600;
   line-height: 1.2;
-  font-style: italic;
   color: var(--lb-on-surface);
   margin-bottom: 32px;
 }
 .lb-cta__sub {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   font-size: var(--fs-body-lg);
   font-weight: 400;
   line-height: 1.6;
@@ -3696,7 +3689,7 @@ body .hai-header__menu-toggle svg {
   padding: 48px 0;
 }
 .lb-pagination a {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   font-size: var(--fs-nav);
   color: var(--lb-on-surface-variant);
   text-decoration: none;
@@ -3917,7 +3910,7 @@ main,
   min-height: 56px;
   padding: 16px 48px;
   border-radius: 999px;
-  font-family: var(--hp-font-body, var(--font-label, 'Montserrat', 'Inter')), sans-serif;
+  font-family: var(--hp-font-body, var(--font-label));
   font-size: var(--fs-button);
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -3958,7 +3951,7 @@ main,
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  font-family: var(--hp-font-body, var(--font-label, 'Montserrat', 'Inter')), sans-serif;
+  font-family: var(--hp-font-body, var(--font-label));
   font-size: var(--fs-label);
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -4545,7 +4538,7 @@ main,
 
 /* v3.0.6: letter-spacing 0.1em (DESIGN.md label-md letterSpacing) */
 .hp-contact__qr-label {
-  font-family: var(--hp-font-body, var(--font-label, 'Montserrat', 'Inter')), sans-serif;
+  font-family: var(--hp-font-body, var(--font-label));
   font-size: var(--fs-label);
   font-weight: 500;
   letter-spacing: 0.1em;
@@ -4596,7 +4589,7 @@ main,
 
 /* v3.0.6: letter-spacing 0.1em (DESIGN.md label-md letterSpacing) */
 .hp-form-label {
-  font-family: var(--hp-font-body, var(--font-label, 'Montserrat', 'Inter')), sans-serif;
+  font-family: var(--hp-font-body, var(--font-label));
   font-size: var(--fs-label);
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -4835,7 +4828,7 @@ main,
 }
 
 /* My Account button in header — 白底黑框黑字 */
-/* v3.0.6: letter-spacing 0.1em (DESIGN.md label-md letterSpacing) — was 0.08em; font uses Montserrat */
+/* label-md: 0.1em tracking — was 0.08em; uses theme label token */
 .hai-header__account {
   display: inline-flex;
   align-items: center;
@@ -4846,7 +4839,7 @@ main,
   color: #1a1a1a;
   border: 1px solid #1a1a1a;
   border-radius: 40px;
-  font-family: var(--font-label, 'Montserrat', 'Inter'), sans-serif;
+  font-family: var(--font-label);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -5073,7 +5066,6 @@ html[lang="en"] h2 {
     color: var(--on-surface-variant, #747878);
     font-family: var(--font-body-en, 'Inter', sans-serif);
     font-size: 16px;
-    font-style: italic;
 }
 
 /* 窄屏优化(< 720px):tab 缩小 */

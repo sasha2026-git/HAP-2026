@@ -13,7 +13,7 @@
  *   - 全 button 严格 label-md（14px / 600 / 0.1em uppercase）
  *   - 全 kicker 严格 label-sm（12px / 500 / 0.05em uppercase）
  *   - section gap 严格 120px（--gap: clamp(60px,8vw,120px)）
- *   - 金色斜体用 .hireai-fp__gold（纯色 #775a19，白底达标）
+ *   - 金色标题强调用 .hireai-fp__gold（纯色 #775a19，白底达标，非斜体）
  */
 get_header();
 
@@ -841,10 +841,10 @@ $t = [
     --btn-pad-y:16px; --btn-pad-x:clamp(28px,4vw,48px);
 }
 
-/* ── 通用：金质渐变斜体（hero accent 用） ──────────────────────── */
+/* ── 通用：品牌金标题强调（hero accent 用，非斜体） ────────────────── */
 .hireai-fp__gold{
     color:#775a19;
-    font-style:italic;font-weight:400;
+    font-weight:400;
     display:inline-block;
 }
 
@@ -857,7 +857,7 @@ $t = [
 }
 
 /* ── 通用：按钮 pill（label-md 严格对齐 DESIGN.md） ─────────────── */
-/* v3.0.6: min-height 56px (hireaipeople.txt 主按钮); font uses Montserrat (English body spec) */
+/* min-height 56px; uses theme label token */
 .hireai-fp__btn{
     display:inline-flex;align-items:center;justify-content:center;
     gap:8px;cursor:pointer;text-align:center;white-space:nowrap;
@@ -908,7 +908,6 @@ html[lang^="en"] .hireai-fp-hero__title{font-size:clamp(34px,4.55vw,49px);line-h
 .hireai-fp-products__head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:clamp(40px,5vw,72px);padding-bottom:48px;border-bottom:1px solid var(--line);}
 .hireai-fp-products__head-text{flex:1;min-width:280px;max-width:900px;}
 .hireai-fp-products__title{font-family:var(--f-headline);font-size:var(--sz-h1);font-weight:600;line-height:1.2;color:#000;margin:0 0 12px;}
-.hireai-fp-products__title .hireai-fp__gold{font-style:italic;font-weight:400;}
 .hireai-fp-products__sub{font-family:var(--f-body);font-size:var(--sz-bm);line-height:1.6;color:var(--ink-muted);margin:0;max-width:900px;}
 /* v3.14.35: 能力卡位于 5 人合影之后，桌面 4 列 / 平板与移动 2×2，压缩高度 */
 .hireai-fp-cap-card{margin-bottom:clamp(24px,3vw,40px);padding:clamp(24px,2.6vw,34px);border:1px solid var(--line);border-radius:20px;background:var(--surface-white,#fff);color:var(--ink);}
@@ -957,7 +956,6 @@ html[lang^="en"] .hireai-fp-hero__title{font-size:clamp(34px,4.55vw,49px);line-h
 .hireai-fp-solutions__head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:clamp(40px,5vw,64px);}
 .hireai-fp-solutions__head-text{flex:1;min-width:280px;max-width:900px;}
 .hireai-fp-solutions__title{font-family:var(--f-headline);font-size:var(--sz-h1);font-weight:600;line-height:1.2;color:#000;margin:0;}
-.hireai-fp-solutions__title .hireai-fp__gold{font-style:italic;font-weight:400;}
 .hireai-fp-solutions__sub{font-family:var(--f-body);font-size:var(--sz-bm);line-height:1.6;color:var(--ink-muted);margin:12px 0 0;max-width:900px;}
 
 .hireai-fp-solutions__grid{display:grid;grid-template-columns:1fr;gap:24px;margin-bottom:48px;}
@@ -989,7 +987,6 @@ html[lang^="en"] .hireai-fp-hero__title{font-size:clamp(34px,4.55vw,49px);line-h
 .hireai-fp-cases__head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:clamp(40px,5vw,64px);padding-bottom:48px;border-bottom:1px solid var(--line);}
 .hireai-fp-cases__head-text{flex:1;min-width:280px;max-width:900px;}
 .hireai-fp-cases__title{font-family:var(--f-headline);font-size:var(--sz-h1);font-weight:600;line-height:1.2;color:#000;margin:0;}
-.hireai-fp-cases__title .hireai-fp__gold{font-style:italic;font-weight:400;}
 .hireai-fp-cases__sub{font-family:var(--f-body);font-size:var(--sz-bm);line-height:1.6;color:var(--ink-muted);margin:12px 0 0;max-width:900px;}
 .hireai-fp-cases__grid{display:grid;grid-template-columns:1fr;gap:clamp(28px,3vw,40px);}
 @media(min-width:1024px){.hireai-fp-cases__grid{grid-template-columns:repeat(12,1fr);}}
@@ -1044,7 +1041,6 @@ html[lang^="en"] .hireai-fp-hero__title{font-size:clamp(34px,4.55vw,49px);line-h
    ═══════════════════════════════════════════════════════════════════════ */
 .hireai-fp-faq{background:var(--surface,#faf9f9);padding-block:var(--gap);padding-inline:var(--side);border-top:1px solid var(--line);text-align:center;}
 .hireai-fp-faq__title{font-family:var(--f-headline);font-size:var(--sz-h1);font-weight:600;line-height:1.2;color:#000;margin:0;}
-.hireai-fp-faq__title .hireai-fp__gold{font-style:italic;font-weight:400;}
 .hireai-fp-faq__sub{font-family:var(--f-body);font-size:var(--sz-bl);line-height:1.6;color:var(--ink-muted);margin:16px auto 0;max-width:640px;}
 .hireai-fp-faq__list{max-width:780px;margin:clamp(40px,5vw,72px) auto 0;text-align:left;}
 .hireai-fp-faq-item{border-bottom:1px solid var(--line);}

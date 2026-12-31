@@ -284,17 +284,17 @@ $logo_url = get_theme_mod('header_logo', get_stylesheet_directory_uri() . '/asse
 
 <style>
 /* Aurelian Prime digital-employee detail (3.0.3) */
-.emp-prime { color: var(--hai-text, #1a1410); font-family: var(--hai-font-body, 'Inter', sans-serif); }
+.emp-prime { color: var(--hai-text, #1a1410); font-family: var(--font-body); }
 .emp-prime__hero, .emp-prime__cap, .emp-prime__cases, .emp-prime__price, .emp-prime__cta { padding: 80px 24px; }
 .emp-prime__hero-inner, .emp-prime__cap-inner, .emp-prime__cases-inner, .emp-prime__price-inner, .emp-prime__cta-inner { max-width: 1180px; margin: 0 auto; }
-.emp-prime__kicker { font-family: var(--hai-font-display, 'Playfair Display', serif); font-style: italic; color: #775a19; letter-spacing: 0.1em; font-size: 13px; margin: 0 0 12px; text-transform: uppercase; }
+.emp-prime__kicker { font-family: var(--font-serif); color: #775a19; letter-spacing: 0.1em; font-size: 13px; margin: 0 0 12px; text-transform: uppercase; }
 .emp-prime__section-head { margin-bottom: 40px; }
-.emp-prime__section-title { font-family: var(--hai-font-display, serif); font-size: clamp(28px, 4vw, 44px); font-weight: 600; margin: 0; line-height: 1.2; color: #1a1410; }
+.emp-prime__section-title { font-family: var(--font-serif); font-size: clamp(28px, 4vw, 44px); font-weight: 600; margin: 0; line-height: 1.2; color: #1a1410; }
 
 .emp-prime__hero { background: linear-gradient(135deg, #fbf7ef 0%, #f3ead9 100%); }
 .emp-prime__hero-inner { display: grid; grid-template-columns: 1.05fr 1fr; gap: 60px; align-items: center; }
 @media (max-width: 880px) { .emp-prime__hero-inner { grid-template-columns: 1fr; gap: 32px; } }
-.emp-prime__name { font-family: var(--hai-font-display, serif); font-size: clamp(40px, 7vw, 84px); font-weight: 700; margin: 0 0 18px; line-height: 1.05; color: #1a1410; }
+.emp-prime__name { font-family: var(--font-serif); font-size: clamp(40px, 7vw, 84px); font-weight: 700; margin: 0 0 18px; line-height: 1.05; color: #1a1410; }
 .emp-prime__soul { font-size: 18px; line-height: 1.65; color: rgba(26,20,16,0.82); max-width: 540px; margin: 0 0 32px; }
 /* v3.13.1: 双按钮等宽等高、同一行；英文长文案不换行 */
 .emp-prime__hero-actions,
@@ -323,13 +323,13 @@ $logo_url = get_theme_mod('header_logo', get_stylesheet_directory_uri() . '/asse
 .emp-prime__cap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 40px; }
 @media (max-width: 720px) { .emp-prime__cap-grid { grid-template-columns: 1fr; } }
 .emp-prime__cap-card { background: #fbf7ef; padding: 28px; border-radius: 12px; border: 1px solid rgba(119,90,25,0.16); }
-.emp-prime__cap-title { font-family: var(--hai-font-display, serif); font-size: 24px; margin: 0 0 12px; color: #775a19; letter-spacing: 0.1em; }
+.emp-prime__cap-title { font-family: var(--font-serif); font-size: 24px; margin: 0 0 12px; color: #775a19; letter-spacing: 0.1em; }
 .emp-prime__cap-card p { margin: 0; line-height: 1.7; color: rgba(26,20,16,0.8); }
 .emp-prime__cap-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 @media (max-width: 720px) { .emp-prime__cap-list { grid-template-columns: 1fr; } }
 .emp-prime__cap-item { display: flex; align-items: baseline; gap: 14px; padding: 16px 20px; background: rgba(119,90,25,0.05); border-left: 2px solid #775a19; border-radius: 4px; transition: transform .3s, background .3s; }
 .emp-prime__cap-item:hover { background: rgba(119,90,25,0.10); transform: translateX(4px); }
-.emp-prime__cap-num { font-family: var(--hai-font-display, serif); font-style: italic; color: #775a19; font-size: 16px; min-width: 32px; }
+.emp-prime__cap-num { font-family: var(--font-serif); color: #775a19; font-size: 16px; min-width: 32px; }
 .emp-prime__cap-line { font-size: 15px; color: #1a1410; }
 
 .emp-prime__cases { background: #fbf7ef; }
@@ -340,24 +340,24 @@ $logo_url = get_theme_mod('header_logo', get_stylesheet_directory_uri() . '/asse
 .emp-prime__case-media { display: block; aspect-ratio: 16/10; overflow: hidden; }
 .emp-prime__case-image { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
 .emp-prime__case:hover .emp-prime__case-image { transform: scale(1.05); }
-.emp-prime__case-title { font-family: var(--hai-font-display, serif); font-size: 22px; margin: 18px 22px 8px; line-height: 1.3; }
+.emp-prime__case-title { font-family: var(--font-serif); font-size: 22px; margin: 18px 22px 8px; line-height: 1.3; }
 .emp-prime__case-title a { color: #1a1410; text-decoration: none; }
 .emp-prime__case-title a:hover { color: #775a19; }
 .emp-prime__case-excerpt { margin: 0 22px 22px; font-size: 14px; line-height: 1.6; color: rgba(26,20,16,0.7); }
-.emp-prime__cases-empty { text-align: center; color: rgba(26,20,16,0.6); font-style: italic; padding: 40px 0; }
+.emp-prime__cases-empty { text-align: center; color: rgba(26,20,16,0.6); padding: 40px 0; }
 
 .emp-prime__price { background: #1a1410; color: #fbf7ef; }
 .emp-prime__price .emp-prime__section-title { color: #fbf7ef; }
 .emp-prime__price .emp-prime__kicker { color: #e9c176; }
 .emp-prime__price-card { max-width: 560px; margin: 0 auto; padding: 48px 40px; background: rgba(255,255,255,0.04); border: 1px solid rgba(233,193,118,0.25); border-radius: 12px; text-align: center; }
-.emp-prime__price-retainer { font-family: var(--hai-font-display, serif); font-style: italic; color: #e9c176; letter-spacing: 0.1em; font-size: 12px; text-transform: uppercase; margin: 0 0 12px; }
-.emp-prime__price-amount { font-family: var(--hai-font-display, serif); font-size: 48px; font-weight: 600; margin: 0 0 32px; color: #fbf7ef; }
+.emp-prime__price-retainer { font-family: var(--font-serif); color: #e9c176; letter-spacing: 0.1em; font-size: 12px; text-transform: uppercase; margin: 0 0 12px; }
+.emp-prime__price-amount { font-family: var(--font-serif); font-size: 48px; font-weight: 600; margin: 0 0 32px; color: #fbf7ef; }
 .emp-prime__price-list { list-style: none; padding: 0; margin: 0 0 32px; text-align: left; }
 .emp-prime__price-list li { padding: 12px 0; border-top: 1px solid rgba(233,193,118,0.18); font-size: 15px; color: rgba(251,247,239,0.85); }
 .emp-prime__price-list li:first-child { border-top: 0; }
 
 .emp-prime__cta { background: linear-gradient(135deg, #775a19 0%, #1a1410 100%); color: #fff; text-align: center; }
-.emp-prime__cta-title { font-family: var(--hai-font-display, serif); font-size: clamp(32px, 5vw, 56px); margin: 0 0 18px; line-height: 1.15; }
+.emp-prime__cta-title { font-family: var(--font-serif); font-size: clamp(32px, 5vw, 56px); margin: 0 0 18px; line-height: 1.15; }
 .emp-prime__cta-sub { margin: 0 0 36px; max-width: 600px; margin-left: auto; margin-right: auto; opacity: 0.85; font-size: 17px; }
 .emp-prime__cta .emp-prime__btn--ghost { border-color: rgba(255,255,255,0.4); color: #fff; }
 .emp-prime__cta .emp-prime__btn--ghost:hover { background: rgba(255,255,255,0.1); border-color: #fff; color: #fff; }

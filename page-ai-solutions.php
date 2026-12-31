@@ -537,7 +537,7 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
     display: flex;
     flex-direction: column;
 }
-/* v3.0.6: letter-spacing 0.1em (DESIGN.md label-md letterSpacing); font uses Montserrat */
+/* label-md: 0.1em tracking; uses theme label token */
 .sols-card__kicker {
     color: var(--gold-leaf, #775a19);
     font-size: 12px;
@@ -545,7 +545,7 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
     letter-spacing: 0.1em;
     text-transform: uppercase;
     margin-bottom: 10px;
-    font-family: var(--font-label, 'Montserrat', 'Inter', sans-serif), sans-serif;
+    font-family: var(--font-label);
 }
 .sols-card__title {
     font-family: var(--font-serif, 'Playfair Display', serif);
@@ -573,14 +573,14 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
     font-size: 14px;
     letter-spacing: .08em;
 }
-/* v3.0.6: letter-spacing 0.1em (DESIGN.md label-md letterSpacing); font uses Montserrat */
+/* label-md: 0.1em tracking; uses theme label token */
 .sols-card__cta {
     display: inline-flex; align-items: center; gap: 8px;
     background: transparent;
     border: none;
     padding: 0;
     color: var(--primary, #1a1c1c);
-    font-family: var(--font-label, 'Montserrat', 'Inter', sans-serif), sans-serif;
+    font-family: var(--font-label);
     font-size: 13px;
     font-weight: 600;
     letter-spacing: 0.1em;

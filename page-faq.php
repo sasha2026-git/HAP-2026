@@ -471,7 +471,7 @@ foreach ($faq_categories as $category_index => $category) {
     padding: 0;
     list-style: none;
 }
-/* v3.0.6: letter-spacing 0.1em (DESIGN.md label-md letterSpacing) — was 0.18em; font uses Montserrat */
+/* label-md: 0.1em tracking — was 0.18em; uses theme label token */
 .hireai-faq-sidebar__btn {
     display: block;
     width: 100%;
@@ -482,7 +482,7 @@ foreach ($faq_categories as $category_index => $category) {
     border-left: 2px solid transparent;
     margin-left: -25px;
     padding-left: 24px;
-    font-family: var(--font-label, 'Montserrat', 'Inter', sans-serif), sans-serif;
+    font-family: var(--font-label);
     font-size: 13px;
     font-weight: 600;
     letter-spacing: 0.1em;
@@ -585,7 +585,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     background-color: #775a19;
     color: #ffffff;
     -webkit-text-fill-color: #ffffff;
-    font-family: var(--font-label, 'Montserrat', 'Inter', sans-serif), sans-serif;
+    font-family: var(--font-label);
     font-size: 14px;
     font-weight: 600;
     letter-spacing: 0.06em;
@@ -664,7 +664,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     background-image: none;
     color: #1a1c1c;
     -webkit-text-fill-color: #1a1c1c;
-    font-family: var(--font-label, 'Montserrat', 'Inter', sans-serif), sans-serif;
+    font-family: var(--font-label);
     font-size: 14px;
     font-weight: 500;
     letter-spacing: 0.04em;
@@ -835,7 +835,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.82);
     color: var(--on-surface, #1a1c1c);
-    font-family: var(--font-label, 'Montserrat', 'Inter', sans-serif), sans-serif;
+    font-family: var(--font-label);
     font-size: 13px;
     font-weight: 650;
     letter-spacing: 0.04em;

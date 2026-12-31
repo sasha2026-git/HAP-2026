@@ -393,7 +393,7 @@ function afaq_render() {
 
     <style>
       #afaq-root {
-        font-family: Inter, sans-serif;
+        font-family: var(--font-body, Inter, sans-serif);
         background: #faf9f9;
         color: #1a1c1c;
         margin: 0;
@@ -460,7 +460,7 @@ function afaq_render() {
         position: relative;
       }
       .afaq-hero-title {
-        font-family: 'Playfair Display', serif;
+        font-family: var(--font-serif, 'Playfair Display', serif);
         font-size: var(--fs-h1, clamp(36px, 5vw, 56px));
         font-weight: 700;
         line-height: 1.15;
@@ -530,7 +530,7 @@ function afaq_render() {
         scroll-margin-top: 32px;
       }
       .afaq-category-title {
-        font-family: 'Playfair Display', serif;
+        font-family: var(--font-serif, 'Playfair Display', serif);
         font-size: var(--fs-h3, 22px);
         font-weight: 600;
         color: var(--text-dark);
@@ -593,7 +593,7 @@ function afaq_render() {
         padding: 80px 24px;
       }
       .afaq-section-title {
-        font-family: 'Playfair Display', serif;
+        font-family: var(--font-serif, 'Playfair Display', serif);
         font-size: var(--fs-h2, clamp(28px, 3.5vw, 36px));
         font-weight: 600;
         line-height: 1.2;
@@ -639,7 +639,7 @@ function afaq_render() {
         display: block;
       }
       .afaq-sol-card-title {
-        font-family: 'Playfair Display', serif;
+        font-family: var(--font-serif, 'Playfair Display', serif);
         font-size: var(--fs-h3, 18px);
         font-weight: 600;
         margin-bottom: 12px;
@@ -694,14 +694,14 @@ function afaq_render() {
         border-radius: 9999px;
       }
       .afaq-price-name {
-        font-family: 'Playfair Display', serif;
+        font-family: var(--font-serif, 'Playfair Display', serif);
         font-size: var(--fs-h3, 22px);
         font-weight: 600;
         margin-bottom: 8px;
         color: var(--text-dark);
       }
       .afaq-price-amount {
-        font-family: 'Playfair Display', serif;
+        font-family: var(--font-serif, 'Playfair Display', serif);
         font-size: var(--fs-h2, 42px);
         font-weight: 700;
         color: var(--text-dark);
@@ -781,7 +781,7 @@ function afaq_render() {
         text-align: left;
       }
       .afaq-contact-info h3 {
-        font-family: 'Playfair Display', serif;
+        font-family: var(--font-serif, 'Playfair Display', serif);
         font-size: var(--fs-h2, 28px);
         font-weight: 600;
         margin-bottom: 16px;
@@ -834,7 +834,7 @@ function afaq_render() {
         border: 1px solid rgba(196,199,199,0.3);
       }
       .afaq-contact-form h4 {
-        font-family: 'Playfair Display', serif;
+        font-family: var(--font-serif, 'Playfair Display', serif);
         font-size: var(--fs-h3, 18px);
         font-weight: 600;
         margin-bottom: 20px;
@@ -856,7 +856,7 @@ function afaq_render() {
         border: 1px solid rgba(196,199,199,0.5);
         border-radius: var(--radius-md);
         font-size: var(--fs-body, 14px);
-        font-family: Inter, sans-serif;
+        font-family: var(--font-body, Inter, sans-serif);
         background: var(--bg-ivory);
         transition: border-color 0.25s;
         box-sizing: border-box;
@@ -899,7 +899,7 @@ function afaq_render() {
         gap: 40px;
       }
       .afaq-footer-brand {
-        font-family: 'Playfair Display', serif;
+        font-family: var(--font-serif, 'Playfair Display', serif);
         font-size: var(--fs-h3, 24px);
         font-weight: 500;
         color: var(--text-dark);
