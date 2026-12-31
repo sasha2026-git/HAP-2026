@@ -207,7 +207,7 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
     align-items: flex-end;
     flex-wrap: nowrap;
     gap: 6px;
-    height: 66px;
+    height: 53px;
     margin: 0 0 28px;
     padding: 0;
     border-bottom: 1px solid #cdb98f;
@@ -227,7 +227,7 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
     align-items: flex-end;
     align-self: stretch;
     flex: 0 0 auto;
-    height: 66px;
+    height: 53px;
 }
 .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab {
     position: relative;
@@ -235,8 +235,8 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
     align-items: center;
     justify-content: center;
     min-width: 132px;
-    height: 59px;
-    padding: 4px 24px 0;
+    height: 47px;
+    padding: 3px 24px 0;
     gap: 8px;
     border: 1px solid #af8431;
     border-bottom-color: transparent;
@@ -245,7 +245,7 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
     background-image: linear-gradient(180deg, #fffdf8 0%, #f4e7ce 100%);
     color: #725415;
     -webkit-text-fill-color: #725415;
-    clip-path: polygon(0 9px, 9px 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+    clip-path: polygon(0 7px, 7px 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .62);
     filter: drop-shadow(0 4px 5px rgba(73, 52, 14, .07));
     cursor: pointer;
@@ -262,8 +262,8 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
 .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab::after {
     content: "";
     position: absolute;
-    inset-inline-start: 15px;
-    inset-block-start: 10px;
+    inset-inline-start: 12px;
+    inset-block-start: 8px;
     width: 26px;
     height: 1px;
     background: rgba(119, 90, 25, .38);
@@ -286,8 +286,8 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
 .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab.is-active:focus,
 .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab[aria-expanded="true"]:hover,
 .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab[aria-expanded="true"]:focus {
-    height: 66px;
-    padding-top: 8px;
+    height: 53px;
+    padding-top: 6px;
     border-color: #8f681d;
     background-color: #765418;
     background-image: linear-gradient(108deg, #765418 0%, #9b6f20 56%, #dfb55f 100%);
@@ -303,8 +303,8 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
 }
 /* 展开任一下拉时，其他选中书签退回未选中态，展开中的书签保持金色激活态。 */
 .sols-tabs-wrap .sols-bookmark-tabs.is-menu-open .sols-bookmark-tab.is-active:not([aria-expanded="true"]) {
-    height: 59px;
-    padding-top: 4px;
+    height: 47px;
+    padding-top: 3px;
     border-color: #af8431;
     background-color: #fffdf8;
     background-image: linear-gradient(180deg, #fffdf8 0%, #f4e7ce 100%);
@@ -415,28 +415,28 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
     .sols-tabs-wrap .sols-tabs.sols-bookmark-tabs {
         display: grid;
         grid-template-columns: .84fr 1.08fr 1.08fr 1.08fr;
-        height: 57px;
+        height: 46px;
         gap: 3px;
         margin-bottom: 24px;
         overflow: visible;
     }
     .sols-tabs-wrap .sols-bookmark-item {
         min-width: 0;
-        height: 57px;
+        height: 46px;
     }
     .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab {
         width: 100%;
         min-width: 0;
-        height: 52px;
-        padding: 3px 8px 0;
+        height: 42px;
+        padding: 2px 8px 0;
         gap: 4px;
-        clip-path: polygon(0 7px, 7px 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+        clip-path: polygon(0 6px, 6px 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
         font-size: 13px;
         letter-spacing: 0;
     }
     .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab::after {
-        inset-inline-start: 10px;
-        inset-block-start: 8px;
+        inset-inline-start: 8px;
+        inset-block-start: 6px;
         width: 16px;
     }
     .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab.is-active,
@@ -445,12 +445,12 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
     .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab.is-active:focus,
     .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab[aria-expanded="true"]:hover,
     .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab[aria-expanded="true"]:focus {
-        height: 57px;
-        padding-top: 6px;
+        height: 46px;
+        padding-top: 5px;
     }
     .sols-tabs-wrap .sols-bookmark-tabs.is-menu-open .sols-bookmark-tab.is-active:not([aria-expanded="true"]) {
-        height: 52px;
-        padding-top: 3px;
+        height: 42px;
+        padding-top: 2px;
     }
     .sols-tabs-wrap .sols-bookmark-tabs .sols-bookmark-tab svg {
         width: 11px;
