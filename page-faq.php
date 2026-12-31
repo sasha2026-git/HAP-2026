@@ -351,13 +351,9 @@ foreach ($faq_categories as $category_index => $category) {
      ════════════════════════════════════════════════════════════════ -->
 <style id="hireai-faq-page-css">
 /* v3.5.7: 移除 italic（font-weight:700 + 非斜体 + 香槟金渐变）— Sasha brief 2026-09-01 */
-/* Gold leaf gradient text — 用于 Hero 大字 */
+/* Brand gold text — 用于 Hero 大字 */
 .hireai-faq-hero__title {
-    background: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
+    color: #775a19;
     display: inline-block;
     font-style: normal;
 }
@@ -508,7 +504,6 @@ foreach ($faq_categories as $category_index => $category) {
 .hireai-faq-sidebar__btn.is-active {
     color: #ffffff;
     background-color: #775a19;
-    background-image: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
     background-clip: padding-box;
     border-left-color: rgba(119, 90, 25, 0.65);
     font-weight: 700;
@@ -521,14 +516,12 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn:active {
     box-shadow: 0 0 0 3px rgba(233, 193, 118, 0.35) !important;
     color: #ffffff !important;
     background-color: #775a19 !important;
-    background-image: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%) !important;
     -webkit-text-fill-color: #ffffff !important;
 }
 html body .hireai-faq-page .hireai-faq-sidebar__btn:hover,
 html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     color: #ffffff !important;
     background-color: #775a19 !important;
-    background-image: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%) !important;
     -webkit-text-fill-color: #ffffff !important;
 }
 
@@ -555,7 +548,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
         white-space: nowrap;
     }
     .hireai-faq-sidebar__btn.is-active {
-        background-image: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
+        background-color: #775a19;
         border-color: rgba(119, 90, 25, 0.65);
         border-left-color: rgba(119, 90, 25, 0.65);
     }
@@ -590,7 +583,6 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     border: 1px solid rgba(119, 90, 25, 0.65);
     border-radius: 4px;
     background-color: #775a19;
-    background-image: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
     color: #ffffff;
     -webkit-text-fill-color: #ffffff;
     font-family: var(--font-label, 'Montserrat', 'Inter', sans-serif), sans-serif;
@@ -610,7 +602,6 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
 .hireai-faq-page .hireai-faq-filter__trigger[aria-expanded="true"] {
     border-color: rgba(119, 90, 25, 0.65);
     background-color: #775a19;
-    background-image: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
     color: #ffffff;
     -webkit-text-fill-color: #ffffff;
     outline: 0;
@@ -807,11 +798,7 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
 }
 .hireai-faq-item:hover .hireai-faq-item__q,
 .hireai-faq-item:focus-within .hireai-faq-item__q {
-    background-image: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
+    color: #775a19;
 }
 
 .hireai-faq-item__a {
@@ -870,7 +857,6 @@ html body .hireai-faq-page .hireai-faq-sidebar__btn.is-active {
     box-shadow: 0 0 0 3px rgba(233, 193, 118, 0.3) !important;
     color: #ffffff !important;
     background-color: #775a19 !important;
-    background-image: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%) !important;
     -webkit-text-fill-color: #ffffff !important;
 }
 .hireai-faq-pagination__button:disabled,

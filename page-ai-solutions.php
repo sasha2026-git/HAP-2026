@@ -149,19 +149,19 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
     width: 1px;
     height: 56px;
     margin: 32px auto 0;
-    background: linear-gradient(to bottom, transparent, var(--gold-leaf, #d4af37), transparent);
+    background: linear-gradient(to bottom, transparent, var(--gold-leaf, #775a19), transparent);
 }
 .sols-page-hero__kicker {
     display: inline-block;
     margin-bottom: 18px;
-    color: var(--gold-leaf, #d4af37);
+    color: var(--gold-leaf, #775a19);
     font-family: var(--font-label, 'Inter', sans-serif);
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
 }
-/* v3.5.7: 移除 italic（font-weight:700 + 非斜体 + 香槟金渐变）— Sasha brief 2026-09-01 */
+/* v3.5.7: 移除 italic（font-weight:700 + 非斜体 + 品牌金纯色）— Sasha brief 2026-09-01 */
 .sols-page-hero__title {
     margin: 0 auto 24px;
     max-width: 920px;
@@ -170,11 +170,7 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
     font-size: clamp(40px, 6vw, 72px);
     line-height: 1.1;
     letter-spacing: -0.01em;
-    background: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
+    color: #775a19;
     font-style: normal;
 }
 .sols-page-hero__subtitle {
@@ -572,7 +568,7 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
     border-top: 1px solid rgba(196, 199, 199, .4);
 }
 .sols-card__price {
-    color: var(--gold-leaf, #b58a2b);
+    color: var(--gold-leaf, #775a19);
     font-weight: 600;
     font-size: 14px;
     letter-spacing: .08em;
@@ -662,11 +658,7 @@ $pagination_links = $total_pages > 1 && function_exists('paginate_links')
     font-family: var(--font-serif, 'Playfair Display', serif);
     font-size: clamp(28px, 4vw, 44px);
     font-weight: 600;
-    background: linear-gradient(to right, #775a19, #e9c176, #775a19);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
+    color: #775a19;
 }
 .sols-cta__sub {
     margin: 0 0 32px;

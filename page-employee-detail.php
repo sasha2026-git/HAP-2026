@@ -313,7 +313,7 @@ $logo_url = get_theme_mod('header_logo', get_stylesheet_directory_uri() . '/asse
 .emp-prime__price .emp-prime__btn--ghost { border-color: rgba(233,193,118,0.5); color: #e9c176; }
 .emp-prime__price .emp-prime__btn--ghost:hover { background: rgba(233,193,118,0.12); border-color: #e9c176; color: #e9c176; }
 .emp-prime__cta .emp-prime__btn--primary { background: #e9c176; color: #1a1410; border-color: #e9c176; }
-.emp-prime__cta .emp-prime__btn--primary:hover { background: #f4dba8; border-color: #f4dba8; color: #1a1410; }
+.emp-prime__cta .emp-prime__btn--primary:hover { background: #e9c176; border-color: #e9c176; color: #1a1410; }
 .emp-prime__hero-media { position: relative; }
 .emp-prime__hero-image { width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; border-radius: 8px; box-shadow: 0 30px 80px rgba(26,20,16,0.18); }
 .emp-prime__hero-placeholder { aspect-ratio: 4/5; background: rgba(26,20,16,0.08); border: 1px dashed rgba(26,20,16,0.18); border-radius: 8px; }

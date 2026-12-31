@@ -78,7 +78,7 @@ body.consult-modal-open {
 .consult-modal .consult-modal__close:focus-visible {
   background: rgba(115, 92, 0, .08);
   color: var(--ink-charcoal, #1a1a1a);
-  outline: 2px solid var(--gold-leaf, #d4af37);
+  outline: 2px solid var(--gold-leaf, #775a19);
   outline-offset: 2px;
 }
 

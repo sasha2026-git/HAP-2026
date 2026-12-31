@@ -170,13 +170,9 @@ $raw_rows = array_slice($raw_rows, ($current_page - 1) * $per_page, $per_page);
 }
 
 /* Hero */
-/* v3.5.7: 移除 italic（font-weight:700 + 非斜体 + 香槟金渐变）— Sasha brief 2026-09-01 */
+/* v3.5.7: 移除 italic（font-weight:700 + 非斜体 + 品牌金纯色）— Sasha brief 2026-09-01 */
 .lb-att .lb-hero__title {
-    background: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
+    color: #775a19;
     font-style: normal;
 }
 .lb-att .lb-hero {
@@ -391,11 +387,7 @@ $raw_rows = array_slice($raw_rows, ($current_page - 1) * $per_page, $per_page);
 .lb-att .lb-cta__heading,
 .lb-att .lb-cta__heading span {
     font-style: italic;
-    background: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
+    color: #775a19;
 }
 
 /* v3.7.27: Employee introductions need editorial breathing room while the
@@ -444,7 +436,7 @@ $raw_rows = array_slice($raw_rows, ($current_page - 1) * $per_page, $per_page);
 }
 
 .lb-att .lb-btn--primary:hover {
-    background: linear-gradient(135deg, #775a19 0%, #a6842d 50%, #775a19 100%);
+    background: #775a19;
     box-shadow: 0 14px 30px rgba(119, 90, 25, 0.22), inset 0 0 0 1px rgba(233, 193, 118, 0.38);
 }
 

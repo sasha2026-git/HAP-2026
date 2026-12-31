@@ -115,7 +115,7 @@ $cta_assurance_2 = hireai_field('about_cta_assurance_2', $is_en ? 'Sovereign Arc
 .hireai-about-page>.hireai-page-hero{padding-bottom:27px !important;}
 .hireai-about-hero{padding-block:clamp(64px,8vw,120px) clamp(40px,5vw,72px);text-align:center;background:var(--hai-surface-lowest,#fff);}
 .hireai-about-hero .page-hero__kicker{display:inline-block;margin-bottom:24px;color:#775a19;}
-.hireai-about-hero .page-hero__title{display:inline-block;margin-bottom:28px;line-height:1.1;letter-spacing:-.01em;background:linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;font-style:normal;}
+.hireai-about-hero .page-hero__title{display:inline-block;margin-bottom:28px;line-height:1.1;letter-spacing:-.01em;color:#775a19;font-style:normal;}
 .hireai-about-hero .page-hero__subtitle{max-width:640px;margin-inline:auto;font-family:var(--font-body-en,'Inter'),sans-serif;font-size:16px;font-style:normal;color:var(--hai-on-surface,#1a1c1c);line-height:1.6;}
 .hireai-about-section{padding:120px 0;background:var(--hai-surface-low,#f9f9f9);}
 .hireai-about-section--white{background:var(--hai-surface-lowest,#fff);}

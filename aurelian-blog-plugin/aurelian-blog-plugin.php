@@ -597,10 +597,7 @@ function ahai_blog_shared_assets() {
 
 /* ── Burnished Gold Gradient Text ── */
 #aurelian-blog .burnished-gold-text {
-  background: linear-gradient(to right, #775a19, #e9c176, #775a19);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: #775a19;
 }
 
 /* ── Editorial Line ── */

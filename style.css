@@ -80,14 +80,14 @@ Text Domain:  hireaipeople
   --on-surface-variant: #4d4635;
   --outline: #7f7663;
   --outline-variant: #d0c5af;
-  --primary: #735c00;
+  --primary: #775a19;
   --on-primary: #ffffff;
-  --primary-container: #d4af37;
+  --primary-container: #e9c176;
   /* v3.0.6: DESIGN.md secondary-fixed-dim token (Burnished Gold dim variant) */
   --secondary-fixed-dim: #e9c176;
-  --on-primary-container: #554300;
-  --inverse-primary: #e9c349;
-  --gold-leaf: #d4af37;
+  --on-primary-container: #1a1c1c;
+  --inverse-primary: #e9c176;
+  --gold-leaf: #775a19;
   --platinum-grey: #b8b8b8;
   --ivory-white: #ffffff;
   --ink-charcoal: #1a1a1a;
@@ -172,7 +172,7 @@ Text Domain:  hireaipeople
   /* Elevation */
   --shadow-sm: 0 4px 6px -1px rgba(26, 26, 26, 0.05);
   --shadow-card: 0 24px 60px rgba(26, 26, 26, 0.045);
-  --shadow-hover: 0 32px 60px rgba(212, 175, 55, 0.07), 0 16px 40px rgba(26, 26, 26, 0.04);
+  --shadow-hover: 0 32px 60px rgba(119, 90, 25, 0.07), 0 16px 40px rgba(26, 26, 26, 0.04);
 
   --transition: 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
   color-scheme: light;
@@ -304,7 +304,7 @@ select option:hover {
 }
 
 ::selection {
-  background: rgba(212, 175, 55, 0.28);
+  background: rgba(119, 90, 25, 0.28);
   color: var(--ink-charcoal);
 }
 
@@ -451,12 +451,7 @@ html body .hireai-prose a:focus-visible {
   letter-spacing: -0.02em;
   text-wrap: balance;
 
-  /* v3.2.0 hotfix: 渐变金（模拟金属反射），仅 .display-lg 使用；fallback 兼容 background-clip:text 不支持的浏览器 */
-  background: linear-gradient(45deg, #775a19, #fed488, #785a1a);
-  -webkit-background-clip: text;
-          background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: #775a19; /* fallback（不支持 background-clip:text 的浏览器降级） */
+  color: #775a19;
 }
 
 /* v3.0.6: DESIGN.md headline-lg-mobile 32px — 中文环境用紧凑 H1 */
@@ -1292,10 +1287,7 @@ body .mobile-drawer .mobile-drawer__menu .current-menu-item > a {
   margin: 0 0 20px;
 }
 .hireai-page-hero h1 {
-  background: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: #775a19;
   font-style: normal;
 }
 .hireai-page-hero p {
@@ -1776,7 +1768,7 @@ body .mobile-drawer .mobile-drawer__menu .current-menu-item > a {
 }
 
 mark {
-  background: rgba(212, 175, 55, 0.28);
+  background: rgba(119, 90, 25, 0.28);
   color: var(--on-surface);
 }
 
@@ -3356,15 +3348,15 @@ html.js [data-reveal].is-visible {
 
 /* Elementor 导航菜单按钮：统一为设计稿金边风格，消除玫红/紫红边框 */
 .elementor-menu-toggle {
-  border: 1px solid rgba(212, 175, 55, 0.55) !important;
-  background: rgba(212, 175, 55, 0.08) !important;
+  border: 1px solid rgba(119, 90, 25, 0.55) !important;
+  background: rgba(119, 90, 25, 0.08) !important;
   color: var(--on-surface) !important;
   border-radius: 12px !important;
   transition: background 0.25s ease, border-color 0.25s ease;
 }
 .elementor-menu-toggle:hover,
 .elementor-menu-toggle:focus-visible {
-  background: rgba(212, 175, 55, 0.18) !important;
+  background: rgba(119, 90, 25, 0.18) !important;
   border-color: var(--gold-leaf) !important;
 }
 .elementor-menu-toggle .elementor-menu-toggle__icon--open,
@@ -3378,8 +3370,8 @@ button.menu-toggle,
 .navbar-toggle,
 .mobile-menu-toggle,
 button[aria-label*="menu" i][aria-expanded] {
-  border: 1px solid rgba(212, 175, 55, 0.55) !important;
-  background: rgba(212, 175, 55, 0.08) !important;
+  border: 1px solid rgba(119, 90, 25, 0.55) !important;
+  background: rgba(119, 90, 25, 0.08) !important;
   color: var(--on-surface) !important;
   border-radius: 12px !important;
 }
@@ -3408,7 +3400,7 @@ body button[aria-label="Close menu"]:active {
   background-color: rgba(233, 193, 118, 0.12) !important;
   border-color: rgba(233, 193, 118, 0.55) !important;
   color: var(--hai-secondary, #775a19) !important;
-  outline-color: var(--primary, #735c00);
+  outline-color: var(--primary, #775a19);
 }
 
 body .hai-header__menu-toggle svg {
@@ -5045,12 +5037,11 @@ html[lang="en"] h2 {
 .sols-tab:hover {
     background: rgba(119, 90, 25, 0.06);
 }
-/* v3.11.22: PC 激活态改为与移动端下拉一致的金色渐变（原来为纯色 #775a19） */
+/* PC 激活态使用品牌金纯色 */
 .sols-tab.is-active,
 .sols-tab[aria-selected="true"],
 .sols-tab[aria-current="true"] {
     background-color: #775a19;
-    background-image: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
     border-color: rgba(119, 90, 25, .65);
     color: #fff;
     -webkit-text-fill-color: #fff;
@@ -5061,7 +5052,6 @@ html[lang="en"] h2 {
 .sols-tab[aria-selected="true"]:hover,
 .sols-tab[aria-current="true"]:hover {
     background-color: #775a19;
-    background-image: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
     color: #fff;
     -webkit-text-fill-color: #fff;
 }
@@ -5366,7 +5356,7 @@ body.woocommerce-account .hireai-account .woocommerce-MyAccount-navigation li.wo
   color: #775a19;
 }
 body.woocommerce-account .hireai-account .woocommerce-MyAccount-navigation li.is-active a {
-  background: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
+  background: #775a19;
   color: #ffffff;
   font-weight: 600;
 }
@@ -5511,7 +5501,7 @@ body.woocommerce-account .woocommerce-error a.button {
   padding: 12px 26px;
   border: 0;
   border-radius: 3px;
-  background: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
+  background: #775a19;
   color: #ffffff;
   font-family: var(--font-label, 'Inter', sans-serif);
   font-size: 14px;
@@ -5530,7 +5520,6 @@ body.woocommerce-account .woocommerce-message a.button:hover,
 body.woocommerce-account .woocommerce-info a.button:hover,
 body.woocommerce-account .woocommerce-error a.button:hover {
   background-color: #775a19;
-  background-image: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
   opacity: 0.92;
   color: #ffffff;
   transform: translateY(-1px);
@@ -6129,8 +6118,8 @@ body.woocommerce-account .hireai-account .hireai-invoice__pagination .button {
 }
 
 .hireai-wc-scope .single_add_to_cart_button:hover {
-  background: #5C4A00;
-  border-color: #5C4A00;
+  background: #775A19;
+  border-color: #775A19;
   color: #FFFFFF;
 }
 
@@ -6431,7 +6420,6 @@ body.woocommerce-account .hireai-account .hireai-invoice__pagination .button {
 .hireai-invite-page .hireai-invite-page__button--primary {
   border: 1px solid #775a19;
   background-color: #775a19;
-  background-image: linear-gradient(135deg, #775a19 0%, #fed488 50%, #775a19 100%);
   color: #ffffff;
 }
 .hireai-invite-page .hireai-invite-page__button--secondary {

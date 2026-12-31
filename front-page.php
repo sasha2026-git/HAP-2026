@@ -816,7 +816,7 @@ $t = [
 
 /* ── Tokens（严格对齐 DESIGN.md） ─────────────────────────────────── */
 .hireai-fp{
-    --gold:#775a19; --gold-light:#e9c176; --gold-pale:#ffdea5;
+    --gold:#775a19; --gold-light:#e9c176; --gold-pale:#e9c176;
     --gold-line:rgba(119,90,25,.18);
     --ink:#1a1c1c; --ink-muted:#444748;
     --line:rgba(196,199,199,.30);
